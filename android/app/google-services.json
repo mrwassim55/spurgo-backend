@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "802299947481",
+    "project_id": "spurgo-7f85a",
+    "storage_bucket": "spurgo-7f85a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:802299947481:android:18132ea5ecdf1acd9cd1c8",
+        "android_client_info": {
+          "package_name": "com.spurgo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNG5cWAa71l4Bbr5gNVpg0yX11Qn7MKsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

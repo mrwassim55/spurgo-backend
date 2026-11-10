@@ -1,0 +1,560 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../routes/app_routes.dart';
+import '../models/accessory_request_model.dart';
+import 'package:spurgo/features/requests/services/request_api_service.dart';
+import 'package:spurgo/core/services/gemini_api_service.dart';
+import '../../../core/widgets/common_widgets.dart';
+
+import '../../auth/controllers/auth_controller.dart';
+import '../../../core/utils/phone_validator.dart';
+
+class CreateRequestController extends GetxController {
+  // Step 1: Scan State
+  final List<String> selectedImages = <String>[].obs;
+  final RxMap<String, dynamic> aiResults = <String, dynamic>{}.obs;
+  final RxBool isScanning = false.obs;
+  final RxBool hasAcceptedSuggestions = false.obs;
+  final RxBool isSubmitting = false.obs;
+
+  // Form State
+  final selectedVehicleType = 'Car'.obs;
+  final selectedCountry = 'Germany (European)'.obs;
+  final brandOriginCountry = 'Germany (European)'.obs;
+  final manufactureCountryOther = ''.obs;
+  final manufactureCountries = [
+    'Germany (European)',
+    'Japan (Asian)',
+    'USA (American)',
+    'South Korea (Asian)',
+    'Italy (European)',
+    'France (European)',
+    'UK (British)',
+    'China (Chinese)',
+    'Other'
+  ];
+  final vehicleBrand = ''.obs;
+  final modelName = ''.obs;
+  final manufactureYear = ''.obs;
+  final engineSize = ''.obs;
+  final selectedFuelType = 'Petrol'.obs;
+
+  final selectedCategory = 'Accessories'.obs;
+  final partDescription = ''.obs;
+  final selectedRegion = ''.obs;
+  final selectedCity = ''.obs;
+  final detailedAddress = ''.obs;
+  final rxPhoneCode = '+218'.obs;
+  final phoneNumber = ''.obs;
+
+  late final TextEditingController vehicleBrandCtrl;
+  late final TextEditingController modelNameCtrl;
+  late final TextEditingController manufactureYearCtrl;
+  late final TextEditingController engineSizeCtrl;
+  late final TextEditingController partDescriptionCtrl;
+  late final TextEditingController cityCtrl;
+  late final TextEditingController addressCtrl;
+  late final TextEditingController manufactureCountryOtherCtrl;
+  late final TextEditingController phoneCtrl;
+  // Client doc §4: quantity + optional part number.
+  final TextEditingController quantityCtrl = TextEditingController(text: '1');
+  final TextEditingController partNumberCtrl = TextEditingController();
+
+  @override
+  void onInit() {
+    super.onInit();
+    
+    final authController = Get.find<AuthController>();
+    final user = authController.currentUser.value;
+    final parsedPhone = PhoneValidator.parsePhoneNumber(user?.phoneNumber);
+    rxPhoneCode.value = parsedPhone['code']!;
+    phoneNumber.value = parsedPhone['number']!;
+
+    // Check if we are reordering an existing request
+    if (Get.arguments is AccessoryRequest) {
+      final req = Get.arguments as AccessoryRequest;
+      selectedVehicleType.value = req.vehicleType.isNotEmpty ? req.vehicleType : 'Car';
+      manufactureCountryOther.value = req.manufactureCountry;
+      vehicleBrand.value = req.vehicleBrand;
+      modelName.value = req.vehicleModel;
+      manufactureYear.value = req.vehicleYear;
+      engineSize.value = req.vehicleEngine;
+      selectedFuelType.value = req.fuelType.isNotEmpty ? req.fuelType : 'Petrol';
+      selectedCategory.value = req.category.isNotEmpty ? req.category : 'Accessories';
+      partDescription.value = req.description;
+      selectedRegion.value = req.region ?? '';
+      selectedCity.value = req.city;
+      detailedAddress.value = req.address;
+      if (req.phoneNumber != null && req.phoneNumber!.isNotEmpty) {
+        final reqParsed = PhoneValidator.parsePhoneNumber(req.phoneNumber);
+        rxPhoneCode.value = reqParsed['code']!;
+        phoneNumber.value = reqParsed['number']!;
+      }
+    }
+
+    _initControllers();
+  }
+
+  bool _isDisposed(TextEditingController ctrl) {
+    try {
+      final _ = ctrl.text;
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  void ensureControllersValid() {
+    if (_isDisposed(vehicleBrandCtrl)) {
+      vehicleBrandCtrl = TextEditingController(text: vehicleBrand.value)
+        ..addListener(() => vehicleBrand.value = vehicleBrandCtrl.text);
+    }
+    if (_isDisposed(modelNameCtrl)) {
+      modelNameCtrl = TextEditingController(text: modelName.value)
+        ..addListener(() => modelName.value = modelNameCtrl.text);
+    }
+    if (_isDisposed(manufactureYearCtrl)) {
+      manufactureYearCtrl = TextEditingController(text: manufactureYear.value)
+        ..addListener(() => manufactureYear.value = manufactureYearCtrl.text);
+    }
+    if (_isDisposed(engineSizeCtrl)) {
+      engineSizeCtrl = TextEditingController(text: engineSize.value)
+        ..addListener(() => engineSize.value = engineSizeCtrl.text);
+    }
+    if (_isDisposed(partDescriptionCtrl)) {
+      partDescriptionCtrl = TextEditingController(text: partDescription.value)
+        ..addListener(() => partDescription.value = partDescriptionCtrl.text);
+    }
+    if (_isDisposed(cityCtrl)) {
+      cityCtrl = TextEditingController(text: selectedCity.value)
+        ..addListener(() => selectedCity.value = cityCtrl.text);
+    }
+    if (_isDisposed(addressCtrl)) {
+      addressCtrl = TextEditingController(text: detailedAddress.value)
+        ..addListener(() => detailedAddress.value = addressCtrl.text);
+    }
+    if (_isDisposed(manufactureCountryOtherCtrl)) {
+      manufactureCountryOtherCtrl = TextEditingController(text: manufactureCountryOther.value)
+        ..addListener(() => manufactureCountryOther.value = manufactureCountryOtherCtrl.text);
+    }
+    if (_isDisposed(phoneCtrl)) {
+      phoneCtrl = TextEditingController(text: phoneNumber.value)
+        ..addListener(() => phoneNumber.value = phoneCtrl.text);
+    }
+  }
+
+  void _initControllers() {
+    vehicleBrandCtrl = TextEditingController(text: vehicleBrand.value)
+      ..addListener(() => vehicleBrand.value = vehicleBrandCtrl.text);
+    modelNameCtrl = TextEditingController(text: modelName.value)
+      ..addListener(() => modelName.value = modelNameCtrl.text);
+    manufactureYearCtrl = TextEditingController(text: manufactureYear.value)
+      ..addListener(() => manufactureYear.value = manufactureYearCtrl.text);
+    engineSizeCtrl = TextEditingController(text: engineSize.value)
+      ..addListener(() => engineSize.value = engineSizeCtrl.text);
+    partDescriptionCtrl = TextEditingController(text: partDescription.value)
+      ..addListener(() => partDescription.value = partDescriptionCtrl.text);
+    cityCtrl = TextEditingController(text: selectedCity.value)
+      ..addListener(() => selectedCity.value = cityCtrl.text);
+    addressCtrl = TextEditingController(text: detailedAddress.value)
+      ..addListener(() => detailedAddress.value = addressCtrl.text);
+    manufactureCountryOtherCtrl = TextEditingController(text: manufactureCountryOther.value)
+      ..addListener(() => manufactureCountryOther.value = manufactureCountryOtherCtrl.text);
+    phoneCtrl = TextEditingController(text: phoneNumber.value)
+      ..addListener(() => phoneNumber.value = phoneCtrl.text);
+  }
+
+  @override
+  void onClose() {
+    // When GetX lazyPut with fenix:true is active, we don't dispose controllers prematurely
+    super.onClose();
+  }
+
+  // Step 2 Form validation
+  bool get isStep2Valid {
+    final phoneErr = PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
+    return vehicleBrand.value.trim().isNotEmpty && 
+        modelName.value.trim().isNotEmpty &&
+        manufactureYear.value.trim().isNotEmpty &&
+        engineSize.value.trim().isNotEmpty &&
+        selectedCategory.value.isNotEmpty && 
+        partDescription.value.trim().isNotEmpty && 
+        selectedRegion.value.trim().isNotEmpty && 
+        selectedCity.value.trim().isNotEmpty &&
+        phoneErr == null;
+  }
+
+  // Navigation logic
+  Future<void> nextStep() async {
+    if (Get.currentRoute == AppRoutes.createRequestStep1) {
+      Get.toNamed(AppRoutes.createRequestStep2);
+    } else if (Get.currentRoute == AppRoutes.createRequestStep2) {
+      final phoneErr = PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
+      if (phoneErr != null) {
+        Get.snackbar(
+          'invalid_phone'.tr,
+          phoneErr,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return;
+      }
+      Get.toNamed(AppRoutes.createRequestStep3);
+    }
+  }
+
+  void previousStep() {
+    Get.back();
+  }
+
+  // Step 1: Piece / Accessory Photo
+  void removeAccessoryPhoto() {
+    selectedImages.clear();
+  }
+
+  Future<void> pickAccessoryPhoto() async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+      selectedImages.clear();
+      selectedImages.add(image.path);
+    } catch (e) {
+      Get.snackbar(
+        'error'.tr,
+        e.toString(),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  // Step 2: Car / Vehicle Photo
+  final List<String> selectedCarImages = <String>[].obs;
+
+  void removeCarPhoto() {
+    selectedCarImages.clear();
+  }
+
+  Future<void> pickCarPhoto() async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+      selectedCarImages.clear();
+      selectedCarImages.add(image.path);
+    } catch (e) {
+      Get.snackbar(
+        'error'.tr,
+        e.toString(),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  // AI Scanning Native logic
+  Future<void> pickImageAndScan() async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+
+      selectedImages.clear();
+      selectedImages.add(image.path);
+      
+      isScanning.value = true;
+      aiResults.clear();
+      hasAcceptedSuggestions.value = false;
+
+      final geminiService = Get.find<GeminiApiService>();
+      final results = await geminiService.analyzePartImage(image.path);
+
+      isScanning.value = false;
+
+      if (results != null) {
+        aiResults.value = results;
+      } else {
+        Get.snackbar(
+          'scan_failed_title'.tr,
+          'scan_failed_desc'.tr,
+          backgroundColor: Colors.amber.shade700,
+          colorText: Colors.white,
+        );
+      }
+    } on GeminiException {
+      isScanning.value = false;
+      _showAiUnavailableDialog();
+    } catch (e) {
+      isScanning.value = false;
+      Get.snackbar(
+        'error'.tr,
+        'scan_error_desc'.trParams({'error': e.toString()}),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  void _showAiUnavailableDialog() {
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            const Icon(Icons.info_outline, color: Colors.amber, size: 28),
+            const SizedBox(width: 12),
+            Text('ai_unavailable'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text(
+          'ai_unavailable_desc'.tr,
+          style: const TextStyle(height: 1.4, fontSize: 14),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Get.back(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF7A00),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text('fill_manually'.tr, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _safeClearController(TextEditingController ctrl) {
+    try {
+      ctrl.clear();
+    } catch (_) {}
+  }
+
+  void _safeSetControllerText(TextEditingController ctrl, String text) {
+    try {
+      ctrl.text = text;
+    } catch (_) {}
+  }
+
+  void applyAiSuggestions() {
+    if (aiResults.isEmpty) return;
+
+    ensureControllersValid();
+
+    selectedVehicleType.value = _sanitizeVehicleType(aiResults['vehicleType']);
+    selectedCountry.value = _sanitizeCountry(aiResults['manufactureCountry']);
+    brandOriginCountry.value = _sanitizeCountry(aiResults['brandOriginCountry']);
+
+    _safeSetControllerText(vehicleBrandCtrl, (aiResults['vehicleBrand'] ?? '').toString());
+    _safeSetControllerText(modelNameCtrl, (aiResults['modelName'] ?? '').toString());
+    _safeSetControllerText(manufactureYearCtrl, (aiResults['manufactureYear'] ?? '').toString());
+    _safeSetControllerText(engineSizeCtrl, (aiResults['engineSize'] ?? '').toString());
+    selectedFuelType.value = _sanitizeFuelType(aiResults['fuelType']);
+    selectedCategory.value = _sanitizeCategory(aiResults['category']);
+    
+    final partName = (aiResults['partName'] ?? '').toString();
+    final desc = (aiResults['description'] ?? '').toString();
+    final combinedDesc = partName.isNotEmpty && desc.isNotEmpty ? '$partName: $desc' : (partName.isNotEmpty ? partName : desc);
+    _safeSetControllerText(partDescriptionCtrl, combinedDesc);
+
+    hasAcceptedSuggestions.value = true;
+
+    Get.snackbar(
+      'suggestions_applied_title'.tr,
+      'request_suggestions_applied_desc'.tr,
+      backgroundColor: const Color(0xFFE8F5E9),
+      colorText: Colors.green.shade800,
+      icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+    );
+  }
+
+  void discardAiSuggestions() {
+    aiResults.clear();
+    hasAcceptedSuggestions.value = false;
+    
+    vehicleBrand.value = '';
+    modelName.value = '';
+    manufactureYear.value = '';
+    engineSize.value = '';
+    partDescription.value = '';
+
+    ensureControllersValid();
+
+    _safeClearController(vehicleBrandCtrl);
+    _safeClearController(modelNameCtrl);
+    _safeClearController(manufactureYearCtrl);
+    _safeClearController(engineSizeCtrl);
+    _safeClearController(partDescriptionCtrl);
+    
+    Get.snackbar(
+      'suggestions_discarded_title'.tr,
+      'request_suggestions_discarded_desc'.tr,
+      backgroundColor: Colors.grey.shade800,
+      colorText: Colors.white,
+    );
+  }
+
+  Future<void> submitRequest() async {
+    if (isSubmitting.value) return;
+    if (partDescription.value.isEmpty) {
+      Get.snackbar(
+        'required_field_title'.tr,
+        'part_description_required_desc'.tr,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    isSubmitting.value = true;
+
+    try {
+      Get.dialog(
+        const LoadingWidget(),
+        barrierDismissible: false,
+      );
+
+      final apiService = Get.find<RequestApiService>();
+      
+      String country = selectedCountry.value;
+      if (country == 'Other' && manufactureCountryOther.value.isNotEmpty) {
+        country = manufactureCountryOther.value;
+      }
+
+      // If an accessory/part image is attached (local file), upload it first
+      String? uploadedImageUrl;
+      if (selectedImages.isNotEmpty) {
+        final imgPath = selectedImages.first;
+        if (imgPath.startsWith('http') || imgPath.startsWith('/uploads/')) {
+          uploadedImageUrl = imgPath;
+        } else {
+          try {
+            final uploadResp = await apiService.uploadImage(imgPath);
+            if (uploadResp.data != null && uploadResp.data['url'] != null) {
+              uploadedImageUrl = uploadResp.data['url'].toString();
+            }
+          } catch (e) {
+            print('Request image upload error: $e');
+          }
+        }
+      }
+
+      // If a car image is attached (local file), upload it
+      String? uploadedCarImageUrl;
+      if (selectedCarImages.isNotEmpty) {
+        final imgPath = selectedCarImages.first;
+        if (imgPath.startsWith('http') || imgPath.startsWith('/uploads/')) {
+          uploadedCarImageUrl = imgPath;
+        } else {
+          try {
+            final uploadResp = await apiService.uploadImage(imgPath);
+            if (uploadResp.data != null && uploadResp.data['url'] != null) {
+              uploadedCarImageUrl = uploadResp.data['url'].toString();
+            }
+          } catch (e) {
+            print('Car image upload error: $e');
+          }
+        }
+      }
+
+      final requestData = {
+        'vehicleType': selectedVehicleType.value,
+        'manufactureCountry': country,
+        'brandOriginCountry': brandOriginCountry.value,
+        'vehicleYear': manufactureYear.value,
+        'vehicleBrand': vehicleBrand.value,
+        'vehicleModel': modelName.value,
+        'vehicleEngine': engineSize.value,
+        'fuelType': selectedFuelType.value,
+        'category': selectedCategory.value,
+        'description': partDescription.value,
+        'region': selectedRegion.value,
+        'city': selectedCity.value,
+        'address': '',
+        'imageUrl': uploadedImageUrl ?? uploadedCarImageUrl,
+        'vehicleImageUrl': uploadedCarImageUrl,
+        'phoneNumber': rxPhoneCode.value + phoneNumber.value.trim(),
+        'quantity': (int.tryParse(quantityCtrl.text.trim()) ?? 1).clamp(1, 999),
+        if (partNumberCtrl.text.trim().isNotEmpty) 'partNumber': partNumberCtrl.text.trim(),
+      };
+
+      await apiService.createRequest(requestData);
+      quantityCtrl.text = '1';
+      partNumberCtrl.clear();
+
+      if (Get.isDialogOpen ?? false) Get.back(); // Close loading dialog safely
+      isSubmitting.value = false;
+      Get.toNamed(AppRoutes.createRequestSuccess);
+    } catch (e) {
+      if (Get.isDialogOpen ?? false) Get.back(); // Close loading dialog safely
+      isSubmitting.value = false;
+      Get.snackbar(
+        'error'.tr,
+        'request_submit_failed_desc'.tr,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  String _sanitizeCountry(dynamic value) {
+    if (value == null) return 'Germany (European)';
+    final valStr = value.toString().toLowerCase().trim();
+    
+    for (final country in manufactureCountries) {
+      final baseCountry = country.toLowerCase().split(' ').first;
+      if (country.toLowerCase().contains(valStr) || valStr.contains(baseCountry)) {
+        return country;
+      }
+    }
+    return 'Other';
+  }
+
+  String _sanitizeFuelType(dynamic value) {
+    if (value == null) return 'Petrol';
+    final valStr = value.toString().toLowerCase().trim();
+    if (valStr.contains('petrol') || valStr.contains('gasoline')) return 'Petrol';
+    if (valStr.contains('diesel')) return 'Diesel';
+    if (valStr.contains('hybrid') || valStr.contains('ev') || valStr.contains('electric')) return 'Hybrid/EV';
+    return 'Petrol';
+  }
+
+  String _sanitizeVehicleType(dynamic value) {
+    if (value == null) return 'Car';
+    final valStr = value.toString().toLowerCase().trim();
+    if (valStr.contains('car') || valStr.contains('auto') || valStr.contains('sedan') || valStr.contains('suv')) return 'Car';
+    if (valStr.contains('truck') || valStr.contains('pickup') || valStr.contains('lorry')) return 'Truck';
+    if (valStr.contains('bike') || valStr.contains('motorcycle')) return 'Bike';
+    return 'Car';
+  }
+
+  String _sanitizeCategory(dynamic value) {
+    if (value == null) return 'Accessories';
+    final valStr = value.toString().toLowerCase().trim();
+    final categories = ['Engine Parts', 'Body Parts', 'Brake System', 'Suspension', 'Electrical', 'Accessories'];
+    for (final cat in categories) {
+      final baseCat = cat.toLowerCase().split(' ').first;
+      if (cat.toLowerCase().contains(valStr) || valStr.contains(baseCat)) {
+        return cat;
+      }
+    }
+    return 'Accessories';
+  }
+}

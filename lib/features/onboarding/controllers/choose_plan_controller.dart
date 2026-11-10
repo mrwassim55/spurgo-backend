@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../core/network/api_result.dart';
+import '../../../routes/app_routes.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../auth/services/auth_api_service.dart';
+import '../../points/widgets/payment_checkout_dialog.dart';
+
+class ChoosePlanController extends GetxController {
+  final isLoading = true.obs;
+  final errorMessage = RxnString();
+  final isYearly = false.obs;
+  final plans = <Map<String, dynamic>>[].obs;
+  final selectedPlanId = 'search_smart'.obs; // Default selected plan
+  final selectedCategory = 'search'.obs; // 'search' or 'points'
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchPlans();
+  }
+
+  void setCategory(String category) {
+    selectedCategory.value = category;
+    if (category == 'search' && !selectedPlanId.value.startsWith('search_')) {
+      selectedPlanId.value = 'search_smart';
+    } else if (category == 'points' && selectedPlanId.value.startsWith('search_')) {
+      selectedPlanId.value = 'pro';
+    }
+  }
+
+  List<Map<String, dynamic>> get currentCategoryPlans {
+    if (selectedCategory.value == 'search') {
+      return plans.where((p) => (p['planId'] ?? '').toString().startsWith('search_')).toList();
+    } else {
+      return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
+    }
+  }
+
+  List<Map<String, dynamic>> get searchPlans {
+    return plans.where((p) => (p['planId'] ?? '').toString().startsWith('search_')).toList();
+  }
+
+  List<Map<String, dynamic>> get pointsPlans {
+    return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
+  }
+
+  Future<void> fetchPlans() async {
+    isLoading.value = true;
+    errorMessage.value = null;
+
+    try {
+      final AuthApiService authApiService = Get.find<AuthApiService>();
+      final ApiResult<List<dynamic>> result = await authApiService.getPaymentPlans();
+
+      final defaultPlans = _getDefaultPlans();
+      if (result.isSuccess && result.data != null && result.data!.isNotEmpty) {
+        final serverPlans = result.data!.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        
+        // Merge & sanitize: ensure all search plans and points plans exist in Libyan Dinars (LYD)
+        final Map<String, Map<String, dynamic>> planMap = {};
+        for (final def in defaultPlans) {
+          planMap[def['planId'].toString()] = Map<String, dynamic>.from(def);
+        }
+
+        for (final sp in serverPlans) {
+          final pid = (sp['planId'] ?? '').toString();
+          final curr = (sp['currency'] ?? '').toString();
+          final price = (sp['price'] is num) ? (sp['price'] as num).toDouble() : 0.0;
+          // Ignore outdated USD or legacy decimal test pricing
+          if (curr != 'USD' && price != 9.99 && price != 19.99 && price != 39.99 && pid.isNotEmpty) {
+            planMap[pid] = sp;
+          }
+        }
+
+        // Keep sorted by defined order: search_normal, search_smart, basic, pro, elite
+        final orderedKeys = ['search_normal', 'search_smart', 'basic', 'pro', 'elite'];
+        final List<Map<String, dynamic>> resolved = [];
+        for (final k in orderedKeys) {
+          if (planMap.containsKey(k)) resolved.add(planMap[k]!);
+        }
+        for (final entry in planMap.entries) {
+          if (!orderedKeys.contains(entry.key)) resolved.add(entry.value);
+        }
+
+        plans.value = resolved;
+      } else {
+        plans.value = defaultPlans;
+      }
+    } catch (e) {
+      plans.value = _getDefaultPlans();
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void toggleBillingCycle(bool value) {
+    isYearly.value = value;
+  }
+
+  void selectPlanId(String planId) {
+    selectedPlanId.value = planId;
+    if (planId.startsWith('search_')) {
+      selectedCategory.value = 'search';
+    } else {
+      selectedCategory.value = 'points';
+    }
+  }
+
+  void openMissingPartRequest() {
+    Get.toNamed(AppRoutes.createRequestStep1);
+  }
+
+  Future<void> skip() async {
+    try {
+      final authController = Get.find<AuthController>();
+      await authController.markPlansAsSeen();
+    } catch (_) {}
+    Get.offAllNamed(AppRoutes.dashboard);
+  }
+
+  void openCheckout(BuildContext context, Map<String, dynamic> plan) {
+    final planId = (plan['planId'] ?? 'search_normal').toString();
+    final isArabic = Get.locale?.languageCode == 'ar';
+    final name = isArabic
+        ? (plan['nameAr'] ?? plan['nameEn'] ?? 'search_normal'.tr).toString()
+        : (plan['nameEn'] ?? 'search_normal'.tr).toString();
+
+    double basePrice = (plan['price'] is num) ? (plan['price'] as num).toDouble() : 10.0;
+    final int points = (plan['points'] is num) ? (plan['points'] as num).toInt() : 0;
+
+    PaymentCheckoutDialog.show(
+      context,
+      planId: planId,
+      planName: name,
+      amountLYD: basePrice,
+      points: points,
+    );
+  }
+
+  List<Map<String, dynamic>> _getDefaultPlans() {
+    return [
+      {
+        'planId': 'search_normal',
+        'nameEn': 'Normal Search',
+        'nameAr': 'البحث العادي',
+        'price': 10.0,
+        'currency': 'LYD',
+        'points': 0,
+        'isPopular': false,
+        'tagEn': 'STANDARD',
+        'tagAr': 'الأساسي',
+        'featuresEn': [
+          'Unlock the store details of one offer',
+          'Search direct marketplace listings',
+          'Suitable for common and readily available parts',
+        ],
+        'featuresAr': [
+          'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
+          'البحث في العروض المباشرة والمخزون المتاح',
+          'مناسب للقطع الشائعة والمتوفرة بكثرة في السوق',
+        ],
+      },
+      {
+        'planId': 'search_smart',
+        'nameEn': 'Smart Search',
+        'nameAr': 'البحث الذكي',
+        'price': 20.0,
+        'currency': 'LYD',
+        'points': 0,
+        'isPopular': true,
+        'tagEn': 'RECOMMENDED',
+        'tagAr': 'الأكثر طلباً',
+        'featuresEn': [
+          'Unlock the store details of one offer',
+          'Advanced compatibility matching across store network',
+          'Priority store alerts and fast response',
+          'Ideal for rare or specific parts',
+        ],
+        'featuresAr': [
+          'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
+          'مطابقة ذكية متقدمة مع شبكة المتاجر وتدقيق التوافق',
+          'أولوية إرسال وتنبيه المتاجر وسرعة الردود',
+          'مناسب للقطع النادرة التي تتطلب دقة عالية',
+        ],
+      },
+      {
+        'planId': 'basic',
+        'nameEn': '50 Points Package',
+        'nameAr': 'باقة 50 نقطة',
+        'price': 25.0,
+        'currency': 'LYD',
+        'points': 50,
+        'isPopular': false,
+        'tagEn': 'POINTS',
+        'tagAr': 'نقاط إضافية',
+        'featuresEn': [
+          '50 instant reward points added to wallet',
+          'Enables unlocking 2 store contacts',
+          'Valid for all services with no expiry',
+        ],
+        'featuresAr': [
+          'إضافة 50 نقطة فورية لرصيد المحفظة',
+          'تتيح فتح بيانات التواصل لمتجرين إضافيين',
+          'صالحة لجميع الخدمات وبدون تاريخ انتهاء',
+        ],
+      },
+      {
+        'planId': 'pro',
+        'nameEn': '120 Points Package',
+        'nameAr': 'باقة 120 نقطة',
+        'price': 50.0,
+        'currency': 'LYD',
+        'points': 120,
+        'isPopular': false,
+        'tagEn': 'VALUE PACK',
+        'tagAr': 'توفير أكبر',
+        'featuresEn': [
+          '120 points added (includes 20 bonus points)',
+          'Enables unlocking 5 store contacts',
+          'Priority support and store alerts',
+        ],
+        'featuresAr': [
+          'إضافة 120 نقطة (شاملة 20 نقطة مكافأة)',
+          'تتيح فتح بيانات التواصل لـ 5 متاجر',
+          'أولوية الدعم الفني وتنبيهات المتاجر',
+        ],
+      },
+      {
+        'planId': 'elite',
+        'nameEn': '300 Points Package',
+        'nameAr': 'باقة 300 نقطة',
+        'price': 100.0,
+        'currency': 'LYD',
+        'points': 300,
+        'isPopular': false,
+        'tagEn': 'MAX POINTS',
+        'tagAr': 'أعلى رصيد',
+        'featuresEn': [
+          '300 points added (includes 50 bonus points)',
+          'Enables unlocking 12 store contacts',
+          'Best value for businesses and workshops',
+        ],
+        'featuresAr': [
+          'إضافة 300 نقطة (شاملة 50 نقطة مكافأة)',
+          'تتيح فتح بيانات التواصل لـ 12 متجراً',
+          'أفضل قيمة للورش والمستخدمين المتكررين',
+        ],
+      },
+    ];
+  }
+}

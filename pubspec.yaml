@@ -1,0 +1,65 @@
+name: spurgo
+description: "Spurgo - Car accessories exchange app powered by AI."
+publish_to: 'none'
+
+version: 1.0.0+2
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management, routing, dependency injection
+  get: ^4.7.2
+
+  # HTTP client
+  dio: ^5.8.0+1
+
+  # Environment config (.env files)
+  flutter_dotenv: ^5.2.1
+
+  # Secure local storage (tokens etc.)
+  flutter_secure_storage: ^9.2.4
+  intl: ^0.19.0
+  image_picker: ^1.1.2
+  lottie: ^3.1.2
+  geolocator: ^13.0.1
+  geocoding: ^3.0.0
+  firebase_core: ^3.12.0
+  firebase_messaging: ^15.2.0
+  flutter_local_notifications: ^17.2.4
+  url_launcher: ^6.3.0
+  google_fonts: ^6.1.0
+
+dependency_overrides:
+  geolocator_android: 4.6.1
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "lib/assets/spurgoLogo.png"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # Environment files loaded at runtime
+    - .env.dev
+    - .env.staging
+    - .env.prod
+    - lib/assets/
+    - assets/data/
+    - assets/sounds/
