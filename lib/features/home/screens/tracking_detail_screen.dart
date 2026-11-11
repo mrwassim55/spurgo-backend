@@ -66,12 +66,15 @@ class TrackingDetailScreen extends StatelessWidget {
                   border: Border.all(color: const Color(0xFFFFEDD5), width: 1),
                 ),
                 child: Center(
-                  child: Icon(
-                    (Directionality.of(context) == TextDirection.rtl || (Get.locale?.languageCode ?? 'ar') == 'ar')
-                        ? Icons.chevron_right_rounded
-                        : Icons.chevron_left_rounded,
-                    color: const Color(0xFFFF7A00),
-                    size: 18,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Icon(
+                      (Get.locale?.languageCode == 'en')
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      color: const Color(0xFFFF7A00),
+                      size: 18,
+                    ),
                   ),
                 ),
               ),

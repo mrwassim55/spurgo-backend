@@ -75,13 +75,15 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
                         border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                       ),
                       child: Center(
-                        child: Icon(
-                          (Directionality.of(context) == TextDirection.rtl ||
-                                  (Get.locale?.languageCode ?? 'ar') == 'ar')
-                              ? Icons.chevron_right_rounded
-                              : Icons.chevron_left_rounded,
-                          color: const Color(0xFF0F172A),
-                          size: 20,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Icon(
+                            (Get.locale?.languageCode == 'en')
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: const Color(0xFF0F172A),
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
