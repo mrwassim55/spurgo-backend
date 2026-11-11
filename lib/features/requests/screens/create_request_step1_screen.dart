@@ -40,7 +40,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
-                          _tr('scan_upload_part', 'Scan & Upload Part Photo', 'فحص وتحميل صورة القطعة'),
+                          _tr('scan_upload_part', 'Upload Part Photo (Smart Search)', 'إرفاق صورة القطعة (البحث الذكي)'),
                           textAlign: TextAlign.center,
                           style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
                         ),
@@ -48,8 +48,8 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                         Text(
                           _tr(
                             'scan_upload_desc',
-                            'Upload a photo of the spare part. Our advanced AI will analyze compatibility and auto-fill details.',
-                            'قم بتحميل صورة لقطعة الغيار. سيقوم نظام الذكاء الاصطناعي المتقدم لدينا بتحليل التوافق وتعبئة النماذج تلقائياً.',
+                            'Attach a photo of the spare part so suppliers and Spurgo rep can match it accurately.',
+                            'أرفق صورة لقطعة الغيار المطلوبة لتمكين الموردين ومندوب سبورجو من مطابقتها بدقة وسرعة.',
                           ),
                           textAlign: TextAlign.center,
                           style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF64748B), height: 1.5),
@@ -111,7 +111,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStepPill(1, _tr('step1_label', 'Photo Upload', 'الصورة والذكاء'), isActive: true, isDone: false),
+          _buildStepPill(1, _tr('step1_label', 'Photo & Smart Search', 'صورة القطعة'), isActive: true, isDone: false),
           Container(width: 1, height: 16, color: const Color(0xFFE2E8F0)),
           _buildStepPill(2, _tr('step2_label', 'Part Specs', 'التفاصيل والسيارة'), isActive: false, isDone: false),
           Container(width: 1, height: 16, color: const Color(0xFFE2E8F0)),
@@ -289,7 +289,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _tr('ai_scanning_hint', 'Clicking here starts automatic AI scanning', 'الضغط هنا سيبدأ الفحص التلقائي بالذكاء الاصطناعي'),
+                        _tr('smart_search_photo_hint', 'Attaching a photo enables fast visual matching by stores', 'إرفاق الصورة يتيح للمتاجر ومندوب السوق مطابقة القطعة بدقة'),
                         style: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
                         textAlign: TextAlign.center,
                       ),

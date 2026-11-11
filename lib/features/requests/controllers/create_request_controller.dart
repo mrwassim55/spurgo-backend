@@ -265,7 +265,7 @@ class CreateRequestController extends GetxController {
     }
   }
 
-  // AI Scanning Native logic
+  // Smart Search: User attaches product/part photo for visual matching by stores & market rep
   Future<void> pickImageAndScan() async {
     final ImagePicker picker = ImagePicker();
     try {
@@ -273,40 +273,20 @@ class CreateRequestController extends GetxController {
         source: ImageSource.gallery,
         maxWidth: 1024,
         maxHeight: 1024,
-        imageQuality: 80,
+        imageQuality: 85,
       );
       if (image == null) return;
 
       selectedImages.clear();
       selectedImages.add(image.path);
-      
-      isScanning.value = true;
+      isScanning.value = false;
       aiResults.clear();
       hasAcceptedSuggestions.value = false;
-
-      final geminiService = Get.find<GeminiApiService>();
-      final results = await geminiService.analyzePartImage(image.path);
-
-      isScanning.value = false;
-
-      if (results != null) {
-        aiResults.value = results;
-      } else {
-        Get.snackbar(
-          'scan_failed_title'.tr,
-          'scan_failed_desc'.tr,
-          backgroundColor: Colors.amber.shade700,
-          colorText: Colors.white,
-        );
-      }
-    } on GeminiException {
-      isScanning.value = false;
-      _showAiUnavailableDialog();
     } catch (e) {
       isScanning.value = false;
       Get.snackbar(
         'error'.tr,
-        'scan_error_desc'.trParams({'error': e.toString()}),
+        e.toString(),
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
