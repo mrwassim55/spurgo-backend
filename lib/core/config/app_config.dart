@@ -17,8 +17,12 @@ class AppConfig {
   static Future<void> loadBaseUrlOverride() async {
     _baseUrlOverride = await AppStorage.getString('api_url_override');
     if (_baseUrlOverride != null && 
-        (_baseUrlOverride!.contains('trycloudflare') || _baseUrlOverride!.contains('any-stay-pros-thursday') || _baseUrlOverride!.contains('lhr.life') || _baseUrlOverride!.contains('loca.lt'))) {
-      print('DEBUG: Clearing legacy dead URL override');
+        (_baseUrlOverride!.contains('trycloudflare') || 
+         _baseUrlOverride!.contains('any-stay-pros-thursday') || 
+         _baseUrlOverride!.contains('lhr.life') || 
+         _baseUrlOverride!.contains('loca.lt') ||
+         _baseUrlOverride!.startsWith('http://do3irru0qn2gt6vlj5chfhur'))) {
+      print('DEBUG: Clearing legacy dead or insecure URL override');
       await setBaseUrlOverride(null);
     }
     print('DEBUG: Loaded Base URL Override: $_baseUrlOverride');
@@ -34,10 +38,17 @@ class AppConfig {
   }
 
   static String get apiBaseUrl {
+    String url = '';
     if (_baseUrlOverride != null && _baseUrlOverride!.isNotEmpty) {
-      return _baseUrlOverride!;
+      url = _baseUrlOverride!;
+    } else {
+      url = dotenv.env['API_BASE_URL'] ?? 'https://do3irru0qn2gt6vlj5chfhur.62.72.19.46.sslip.io/api';
     }
-    return dotenv.env['API_BASE_URL'] ?? 'http://do3irru0qn2gt6vlj5chfhur.62.72.19.46.sslip.io/api';
+    // Always enforce HTTPS for the production server
+    if (url.startsWith('http://do3irru0qn2gt6vlj5chfhur.62.72.19.46.sslip.io')) {
+      url = url.replaceFirst('http://', 'https://');
+    }
+    return url;
   }
 
   static String get appName => dotenv.env['APP_NAME'] ?? 'Spurgo';
