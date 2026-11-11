@@ -5,11 +5,11 @@ import 'package:image_picker/image_picker.dart';
 import '../../../routes/app_routes.dart';
 import '../models/accessory_request_model.dart';
 import 'package:spurgo/features/requests/services/request_api_service.dart';
-import 'package:spurgo/core/services/gemini_api_service.dart';
 import '../../../core/widgets/common_widgets.dart';
 
 import '../../auth/controllers/auth_controller.dart';
 import '../../../core/utils/phone_validator.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 class CreateRequestController extends GetxController {
   // Step 1: Scan State
@@ -95,6 +95,14 @@ class CreateRequestController extends GetxController {
     }
 
     _initControllers();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (Get.isRegistered<InAppPopupService>()) {
+      InAppPopupService.to.checkAndShowPopup(page: 'create_request');
+    }
   }
 
   bool _isDisposed(TextEditingController ctrl) {

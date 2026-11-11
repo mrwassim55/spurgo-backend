@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/services/auth_api_service.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 /// Wallet & points screen (Requirements §8–9):
 /// Displays user points balance, earning rules, redemption policy,
@@ -23,6 +24,11 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
   void initState() {
     super.initState();
     _future = _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.isRegistered<InAppPopupService>()) {
+        InAppPopupService.to.checkAndShowPopup(page: 'points_history');
+      }
+    });
   }
 
   Future<List<dynamic>> _load() async {

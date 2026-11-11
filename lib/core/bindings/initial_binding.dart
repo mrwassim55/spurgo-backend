@@ -12,12 +12,14 @@ import 'package:spurgo/core/services/gemini_api_service.dart';
 import 'package:spurgo/core/services/libya_location_repository.dart';
 
 import 'package:spurgo/core/services/fcm_service.dart';
+import 'package:spurgo/core/services/in_app_popup_service.dart';
 
 class InitialBinding extends Bindings {
   @override
   void dependencies() {
     // 1. Core
     final dioClient = Get.put(DioClient(), permanent: true);
+    Get.put(InAppPopupService(), permanent: true);
     Get.put(GeminiApiService(), permanent: true);
     Get.putAsync<LibyaLocationRepository>(() => LibyaLocationRepository().init(), permanent: true);
     Get.putAsync<FcmService>(() => FcmService().init(), permanent: true);

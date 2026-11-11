@@ -8,6 +8,7 @@ import '../../../core/utils/app_storage.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/screens/upload_supplier_documents_screen.dart';
 import '../../auth/screens/supplier_pending_approval_screen.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 class DashboardController extends GetxController {
   final _currentIndex = 0.obs;
@@ -41,6 +42,9 @@ class DashboardController extends GetxController {
 
       _refreshCurrentTabData(_currentIndex.value);
       _checkAndShowWelcomePopup();
+      if (Get.isRegistered<InAppPopupService>()) {
+        InAppPopupService.to.checkAndShowPopup(page: 'home');
+      }
     });
   }
 

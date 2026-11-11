@@ -5,6 +5,7 @@ import '../models/offer_model.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../requests/models/accessory_request_model.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 class OffersController extends GetxController {
   final OfferApiService _apiService = Get.find<OfferApiService>();
@@ -27,6 +28,14 @@ class OffersController extends GetxController {
       fetchMyOffers();
       fetchOffersForCustomerRequests();
     });
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (Get.isRegistered<InAppPopupService>()) {
+      InAppPopupService.to.checkAndShowPopup(page: 'offers');
+    }
   }
 
   Future<void> fetchMyOffers() async {

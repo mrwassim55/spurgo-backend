@@ -5,6 +5,7 @@ import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/services/auth_api_service.dart';
 import '../../points/widgets/payment_checkout_dialog.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 class ChoosePlanController extends GetxController {
   final isLoading = true.obs;
@@ -18,6 +19,14 @@ class ChoosePlanController extends GetxController {
   void onInit() {
     super.onInit();
     fetchPlans();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (Get.isRegistered<InAppPopupService>()) {
+      InAppPopupService.to.checkAndShowPopup(page: 'choose_plan');
+    }
   }
 
   void setCategory(String category) {

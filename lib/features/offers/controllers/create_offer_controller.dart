@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../routes/app_routes.dart';
 import '../services/offer_api_service.dart';
-import 'package:spurgo/core/services/gemini_api_service.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../requests/models/accessory_request_model.dart';
 

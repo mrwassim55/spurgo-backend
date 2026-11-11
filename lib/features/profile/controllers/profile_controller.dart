@@ -3,6 +3,7 @@ import '../../auth/controllers/auth_controller.dart';
 import '../../auth/models/user_model.dart';
 import '../services/profile_api_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/services/in_app_popup_service.dart';
 
 class ProfileController extends GetxController {
   final ProfileApiService _profileService = Get.find<ProfileApiService>();
@@ -10,6 +11,14 @@ class ProfileController extends GetxController {
 
   RxBool get isLoading => _authController.isLoading;
   Rxn<UserModel> get currentUser => _authController.currentUser;
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (Get.isRegistered<InAppPopupService>()) {
+      InAppPopupService.to.checkAndShowPopup(page: 'profile');
+    }
+  }
 
   Future<void> logout() => _authController.logout();
 

@@ -59,6 +59,10 @@ abstract class ApiEndpoints {
   static String acceptNotification(String id) => '/notifications/$id/accept';
   static String declineNotification(String id) => '/notifications/$id/decline';
 
+  // ── Popups ────────────────────────────────────────────────
+  static const String activePopup = '/popups/active';
+  static String popupClick(String id) => '/popups/$id/click';
+
   // ── Admin ─────────────────────────────────────────────────
   static const String adminUsers = '/users/admin/users';
   static const String adminStats = '/users/admin/stats';
