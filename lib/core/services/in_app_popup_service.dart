@@ -221,3 +221,4 @@ class InAppPopupService extends GetxService {
     }
   }
 }
+
