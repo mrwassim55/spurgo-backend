@@ -282,11 +282,13 @@ class _OfferDetailsScreenState extends State<OfferDetailsScreen> {
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: const Color(0xFFFFEDD5), width: 1),
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Color(0xFFFF7A00),
-                    size: 14,
+                    (Directionality.of(context) == TextDirection.rtl || (Get.locale?.languageCode ?? 'ar') == 'ar')
+                        ? Icons.chevron_right_rounded
+                        : Icons.chevron_left_rounded,
+                    color: const Color(0xFFFF7A00),
+                    size: 18,
                   ),
                 ),
               ),

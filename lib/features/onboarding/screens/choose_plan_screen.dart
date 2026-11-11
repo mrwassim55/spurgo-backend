@@ -37,10 +37,12 @@ class ChoosePlanScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 15,
-                        color: Color(0xFF334155),
+                      child: Icon(
+                        (Directionality.of(context) == TextDirection.rtl || isArabic)
+                            ? Icons.chevron_right_rounded
+                            : Icons.chevron_left_rounded,
+                        size: 18,
+                        color: const Color(0xFF334155),
                       ),
                     ),
                   ),
