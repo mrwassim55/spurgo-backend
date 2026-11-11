@@ -150,9 +150,30 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
       backgroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.close_rounded, color: Color(0xFF0F172A), size: 20),
-        onPressed: () => Get.back(),
+      leading: Center(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12),
+          child: InkWell(
+            onTap: () => Get.back(),
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.close_rounded,
+                  color: Color(0xFF0F172A),
+                  size: 18,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       title: Text(
         _tr('new_request', 'New Request', 'طلب جديد'),

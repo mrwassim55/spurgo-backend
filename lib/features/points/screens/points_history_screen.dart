@@ -73,7 +73,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
-        toolbarHeight: 46,
+        toolbarHeight: 52,
         leading: Navigator.canPop(context)
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -150,13 +150,13 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            padding: const EdgeInsets.fromLTRB(16.0, 22.0, 16.0, 24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Top Spurgo Pill Badge (Consistent with ChoosePlanScreen)
                 Container(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(top: 6, bottom: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(

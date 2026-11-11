@@ -21,7 +21,7 @@ class ChoosePlanScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
-        toolbarHeight: 46,
+        toolbarHeight: 52,
         leading: Navigator.canPop(context)
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -163,12 +163,12 @@ class ChoosePlanScreen extends StatelessWidget {
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                  padding: const EdgeInsets.fromLTRB(16.0, 22.0, 16.0, 24.0),
                   child: Column(
                     children: [
                       // Spurgo Header Pill Badge
                       Container(
-                        margin: const EdgeInsets.only(bottom: 8),
+                        margin: const EdgeInsets.only(top: 6, bottom: 12),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
