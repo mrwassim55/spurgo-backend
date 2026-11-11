@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/choose_plan_controller.dart';
@@ -14,14 +15,27 @@ class ChoosePlanScreen extends StatelessWidget {
 
     final isArabic = Get.locale?.languageCode == 'ar';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        toolbarHeight: 52,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+            statusBarBrightness: Brightness.light,
+            statusBarIconBrightness: Brightness.dark,
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          toolbarHeight: 52,
         leading: Navigator.canPop(context)
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -476,8 +490,9 @@ class ChoosePlanScreen extends StatelessWidget {
           );
         }),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // Category Selector Toggle (Search Services vs Points Top-Up Packages)
   Widget _buildCategoryToggle(ChoosePlanController controller, bool isArabic) {
