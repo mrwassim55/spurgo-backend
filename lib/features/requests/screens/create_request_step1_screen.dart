@@ -35,18 +35,27 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                   _buildWizardStepsHeader(),
                   const SizedBox(height: 16),
 
-                  Text(
-                    _tr('scan_upload_part', 'Scan & Upload Part Photo', 'فحص وتحميل صورة القطعة'),
-                    style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _tr(
-                      'scan_upload_desc',
-                      'Upload a photo of the spare part. Our advanced AI will analyze compatibility and auto-fill details.',
-                      'قم بتحميل صورة لقطعة الغيار. سيقوم نظام الذكاء الاصطناعي المتقدم لدينا بتحليل التوافق وتعبئة النماذج تلقائياً.',
+                  Center(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          _tr('scan_upload_part', 'Scan & Upload Part Photo', 'فحص وتحميل صورة القطعة'),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _tr(
+                            'scan_upload_desc',
+                            'Upload a photo of the spare part. Our advanced AI will analyze compatibility and auto-fill details.',
+                            'قم بتحميل صورة لقطعة الغيار. سيقوم نظام الذكاء الاصطناعي المتقدم لدينا بتحليل التوافق وتعبئة النماذج تلقائياً.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF64748B), height: 1.5),
+                        ),
+                      ],
                     ),
-                    style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF64748B), height: 1.5),
                   ),
 
                   const SizedBox(height: 20),
@@ -117,18 +126,24 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
           width: 20,
           height: 20,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
           ),
-          child: Center(
-            child: Text(
-              '$stepNum',
-              style: GoogleFonts.cairo(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+          child: Text(
+            '$stepNum',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              height: 1.1,
             ),
           ),
         ),
@@ -139,6 +154,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
             color: isActive ? const Color(0xFFFF7A00) : const Color(0xFF64748B),
+            height: 1.2,
           ),
         ),
       ],
@@ -268,6 +284,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                       const SizedBox(height: 14),
                       Text(
                         _tr('capture_upload_photo', 'Capture or Upload Photo', 'التقاط أو تحميل صورة القطعة'),
+                        textAlign: TextAlign.center,
                         style: GoogleFonts.cairo(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A)),
                       ),
                       const SizedBox(height: 4),
@@ -374,20 +391,21 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
         border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: const Color(0xFFE2E8F0),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.info_outline_rounded, color: Color(0xFF64748B), size: 18),
+            child: const Icon(Icons.info_outline_rounded, color: Color(0xFF64748B), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   _tr('skip_photo_upload', 'Skip Photo Upload?', 'تخطي تحميل الصورة؟'),
@@ -543,10 +561,10 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
         border: Border.all(color: const Color(0xFFFFEDD5), width: 1.2),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(6),
@@ -555,13 +573,14 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
             child: const Icon(
               Icons.lightbulb_rounded,
               color: Color(0xFFFF7A00),
-              size: 18,
+              size: 20,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   _tr('pro_tip', 'Pro Tip', 'نصيحة محترفة'),
