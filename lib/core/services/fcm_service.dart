@@ -149,4 +149,33 @@ class FcmService extends GetxService {
     print('Notification tapped with payload: $payload');
     Get.toNamed(AppRoutes.notifications);
   }
+
+  /// Triggers a local popup notification with Shopify "Cha-Ching" sound
+  Future<void> showTestPopupNotification() async {
+    final isAr = Get.locale?.languageCode == 'ar';
+    await _localNotifications.show(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      isAr ? '🔔 إشعار سبورجو (صوت Shopify)' : '🔔 Spurgo Alert (Shopify Sound)',
+      isAr ? 'تم استلام استجابة جديدة لطلبك! 💰' : 'A new offer response has arrived! 💰',
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channel.id,
+          _channel.name,
+          channelDescription: _channel.description,
+          icon: '@mipmap/launcher_icon',
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: const RawResourceAndroidNotificationSound('shopify_chaching'),
+          playSound: true,
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          sound: 'shopify_chaching.wav',
+        ),
+      ),
+      payload: 'test_shopify_sound',
+    );
+  }
 }

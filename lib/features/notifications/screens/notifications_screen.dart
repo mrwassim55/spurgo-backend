@@ -14,6 +14,7 @@ import '../../requests/models/accessory_request_model.dart';
 import '../../offers/models/offer_model.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
+import '../../../core/services/fcm_service.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -64,31 +65,67 @@ class NotificationsScreen extends StatelessWidget {
                         fontSize: 19,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => controller.fetchNotifications(),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFFFEDD5)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.refresh_rounded, color: Color(0xFFFF7A00), size: 16),
-                            const SizedBox(width: 4),
-                            Text(
-                              Get.locale?.languageCode == 'ar' ? 'تحديث' : 'Refresh',
-                              style: GoogleFonts.cairo(
-                                color: const Color(0xFFFF7A00),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                              ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            try {
+                              Get.find<FcmService>().showTestPopupNotification();
+                            } catch (_) {}
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFA7F3D0)),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.volume_up_rounded, color: Color(0xFF059669), size: 15),
+                                const SizedBox(width: 4),
+                                Text(
+                                  Get.locale?.languageCode == 'ar' ? 'صوت التنبيه' : 'Sound Test',
+                                  style: GoogleFonts.cairo(
+                                    color: const Color(0xFF059669),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
+                        GestureDetector(
+                          onTap: () => controller.fetchNotifications(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFFFEDD5)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.refresh_rounded, color: Color(0xFFFF7A00), size: 16),
+                                const SizedBox(width: 4),
+                                Text(
+                                  Get.locale?.languageCode == 'ar' ? 'تحديث' : 'Refresh',
+                                  style: GoogleFonts.cairo(
+                                    color: const Color(0xFFFF7A00),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

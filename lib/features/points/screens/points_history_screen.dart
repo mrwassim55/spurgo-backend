@@ -99,31 +99,22 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                 ),
               )
             : null,
-        title: Text(
-          'wallet_points'.tr,
-          style: GoogleFonts.cairo(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: const Color(0xFF0F172A),
-          ),
-        ),
-        centerTitle: true,
         actions: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => Get.toNamed(AppRoutes.choosePlan),
                 borderRadius: BorderRadius.circular(6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF7EF),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: const Color(0xFFFF7A00).withOpacity(0.3),
+                      color: const Color(0xFFFF7A00).withOpacity(0.25),
                       width: 1.0,
                     ),
                   ),
@@ -159,14 +150,14 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Top Spurgo Pill Badge
+                // Top Spurgo Pill Badge (Consistent with ChoosePlanScreen)
                 Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)],
@@ -191,24 +182,48 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                   ),
                 ),
 
-                // Hero Points Balance Card
+                // Page Title & Subtitle Header (Identical typographic hierarchy to ChoosePlanScreen)
+                Text(
+                  'wallet_points'.tr,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isArabic
+                      ? 'تتبع رصيدك وسجل حركات النقاط ومكافآت العمليات في سبورجو.'
+                      : 'wallet_points_desc'.tr,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    fontSize: 12.5,
+                    color: const Color(0xFF64748B),
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Hero Points Balance Card (Border-radius reduced to 7px, matching ChoosePlan cards)
                 Obx(() {
                   final int points = auth.currentUser.value?.points ?? 0;
                   return Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFFFF7A00), Color(0xFFFF9500)],
                         begin: Alignment.topRight,
                         end: Alignment.bottomLeft,
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(7),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF7A00).withOpacity(0.30),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
+                          color: const Color(0xFFFF7A00).withOpacity(0.24),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
@@ -218,7 +233,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.2),
                                 shape: BoxShape.circle,
@@ -226,7 +241,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                               child: const Icon(
                                 Icons.stars_rounded,
                                 color: Colors.white,
-                                size: 24,
+                                size: 22,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -238,7 +253,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                     'your_balance_label'.tr,
                                     style: GoogleFonts.cairo(
                                       color: Colors.white.withOpacity(0.85),
-                                      fontSize: 13,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -246,7 +261,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                     '$points ${'pts'.tr}',
                                     style: GoogleFonts.cairo(
                                       color: Colors.white,
-                                      fontSize: 32,
+                                      fontSize: 28,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 0.5,
                                       height: 1.15,
@@ -257,9 +272,9 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         const Divider(height: 1, thickness: 0.8, color: Colors.white24),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         Row(
                           children: [
                             Expanded(
@@ -276,9 +291,9 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                       borderRadius: BorderRadius.circular(6),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withOpacity(0.06),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
+                                          color: Colors.black.withOpacity(0.05),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
                                         ),
                                       ],
                                     ),
@@ -287,7 +302,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                       children: [
                                         const Icon(
                                           Icons.add_shopping_cart_rounded,
-                                          size: 16,
+                                          size: 15,
                                           color: Color(0xFFFF7A00),
                                         ),
                                         const SizedBox(width: 6),
@@ -296,7 +311,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                           style: GoogleFonts.cairo(
                                             color: const Color(0xFFFF7A00),
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 13,
+                                            fontSize: 12.5,
                                           ),
                                         ),
                                       ],
@@ -312,21 +327,21 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                   );
                 }),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
-                // Requirement #8 Points Rules & Redemption Policy Card
+                // Requirement #8 Points Rules & Policy Box (Border-radius reduced to 6px)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withOpacity(0.03),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                        color: const Color(0xFF0F172A).withOpacity(0.02),
+                        blurRadius: 6,
+                        offset: const Offset(0, 1),
                       ),
                     ],
                   ),
@@ -336,25 +351,25 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(5),
+                            padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFF7A00).withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFFFF7A00)),
+                            child: const Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFFFF7A00)),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             isArabic ? 'قواعد نقاط ومكافآت سبورجو' : 'Spurgo Points & Reward Rules',
                             style: GoogleFonts.cairo(
-                              fontSize: 13,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF0F172A),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 9),
 
                       // Rule 1: Paid subscription / search
                       Row(
@@ -375,7 +390,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
 
                       // Rule 2: Review bonus
                       Row(
@@ -396,19 +411,19 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 7),
                       const Divider(height: 12, thickness: 0.8, color: Color(0xFFF1F5F9)),
 
                       // Redemption notice
                       Row(
                         children: [
-                          const Icon(Icons.campaign_outlined, size: 14, color: Color(0xFF64748B)),
+                          const Icon(Icons.campaign_outlined, size: 13, color: Color(0xFF64748B)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               'points_redeem_later'.tr,
                               style: GoogleFonts.cairo(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 color: const Color(0xFF64748B),
                                 fontStyle: FontStyle.italic,
                               ),
@@ -420,20 +435,20 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
                 // Requirement #9: History Section Header
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(5),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: const Color(0xFF0284C7).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: const Icon(
                         Icons.receipt_long_rounded,
-                        size: 15,
+                        size: 14,
                         color: Color(0xFF0284C7),
                       ),
                     ),
@@ -441,22 +456,22 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                     Text(
                       isArabic ? 'سجل حركات وعمليات النقاط' : 'Points Movements History',
                       style: GoogleFonts.cairo(
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF0F172A),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
-                // Points History Ledger List
+                // Points History Ledger List (Cards reduced to 6px radius)
                 FutureBuilder<List<dynamic>>(
                   future: _future,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
                       return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 32),
+                        padding: EdgeInsets.symmetric(vertical: 28),
                         child: Center(
                           child: CircularProgressIndicator(color: Color(0xFFFF7A00)),
                         ),
@@ -467,16 +482,16 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                     if (rows.isEmpty) {
                       return Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
                         child: Column(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(10),
                               decoration: const BoxDecoration(
                                 color: Color(0xFFF1F5F9),
                                 shape: BoxShape.circle,
@@ -484,26 +499,26 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                               child: const Icon(
                                 Icons.history_rounded,
                                 color: Color(0xFF94A3B8),
-                                size: 32,
+                                size: 28,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
                               'no_points_yet'.tr,
                               style: GoogleFonts.cairo(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
                                 color: const Color(0xFF475569),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               isArabic
                                   ? 'ستظهر هنا كل النقاط المكتسبة والمستخدمة لفتح بيانات المتاجر.'
                                   : 'All earned and spent points will appear here.',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.cairo(
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 color: const Color(0xFF94A3B8),
                               ),
                             ),
@@ -520,12 +535,12 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                         final isCredit = amount >= 0;
 
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 7),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF0F172A).withOpacity(0.02),
@@ -538,13 +553,13 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                             children: [
                               // Type Icon Indicator
                               Container(
-                                width: 36,
-                                height: 36,
+                                width: 34,
+                                height: 34,
                                 decoration: BoxDecoration(
                                   color: isCredit
                                       ? const Color(0xFFECFDF5)
                                       : const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: isCredit
                                         ? const Color(0xFFA7F3D0)
@@ -558,7 +573,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                   color: isCredit
                                       ? const Color(0xFF059669)
                                       : const Color(0xFFDC2626),
-                                  size: 18,
+                                  size: 17,
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -572,33 +587,33 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                       _reason('${r['reason']}'),
                                       style: GoogleFonts.cairo(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                        fontSize: 12.5,
                                         color: const Color(0xFF0F172A),
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 1),
                                     Row(
                                       children: [
                                         if (date != null)
                                           Text(
                                             DateFormat('dd/MM/yyyy • hh:mm a').format(date),
                                             style: GoogleFonts.cairo(
-                                              fontSize: 11,
+                                              fontSize: 10.5,
                                               color: const Color(0xFF64748B),
                                             ),
                                           ),
                                         if (requestId != null && requestId.length >= 8) ...[
-                                          const SizedBox(width: 6),
+                                          const SizedBox(width: 5),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFF1F5F9),
-                                              borderRadius: BorderRadius.circular(4),
+                                              borderRadius: BorderRadius.circular(3),
                                             ),
                                             child: Text(
                                               '#${requestId.substring(0, 8).toUpperCase()}',
                                               style: GoogleFonts.cairo(
-                                                fontSize: 10,
+                                                fontSize: 9.5,
                                                 fontWeight: FontWeight.bold,
                                                 color: const Color(0xFF475569),
                                               ),
@@ -613,17 +628,17 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
 
                               // Amount Pill
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                                 decoration: BoxDecoration(
                                   color: isCredit
                                       ? const Color(0xFFECFDF5)
                                       : const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(5),
                                 ),
                                 child: Text(
                                   '${isCredit ? '+' : ''}$amount ${'pts'.tr}',
                                   style: GoogleFonts.cairo(
-                                    fontSize: 13.5,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w800,
                                     color: isCredit
                                         ? const Color(0xFF059669)
@@ -638,7 +653,7 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
               ],
             ),
           ),
