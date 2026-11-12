@@ -1,9 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:spurgo/core/config/api_endpoints.dart';
+import 'package:spurgo/core/network/dio_client.dart';
 
-class PrivacyPolicyScreen extends StatelessWidget {
+class PrivacyPolicyScreen extends StatefulWidget {
   const PrivacyPolicyScreen({super.key});
+
+  @override
+  State<PrivacyPolicyScreen> createState() => _PrivacyPolicyScreenState();
+}
+
+class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
+  bool _isLoading = true;
+  String? _remoteContent;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPrivacyPolicy();
+  }
+
+  Future<void> _fetchPrivacyPolicy() async {
+    try {
+      final dioClient = Get.find<DioClient>();
+      final lang = Get.locale?.languageCode ?? 'ar';
+      final res = await dioClient.get(
+        ApiEndpoints.legalPrivacyPolicy,
+        queryParameters: {'lang': lang.startsWith('ar') ? 'ar' : 'en'},
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final policy = res.data['policy']?.toString().trim();
+        if (policy != null && policy.isNotEmpty) {
+          if (mounted) {
+            setState(() {
+              _remoteContent = policy;
+              _isLoading = false;
+            });
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching remote privacy policy: $e');
+    }
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
     try {
@@ -60,45 +104,103 @@ class PrivacyPolicyScreen extends StatelessWidget {
           child: Container(color: const Color(0xFFE2E8F0), height: 1),
         ),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
-          children: [
-            _buildLegalCard([
-              _buildSectionHeader(_tr('privacy_sec1_title', '1. Information We Collect', '1. المعلومات التي نجمعها')),
-              _buildParagraph(_tr('privacy_sec1_p1', '', 'نحن نجمع المعلومات الشخصية التي تقدمها لنا عندما تسجل في التطبيق، أو تنشئ طلبات، أو تقدم عروضاً، أو تتواصل معنا.')),
-              _buildParagraph(_tr('privacy_sec1_p2', '', 'قد تشمل هذه البيانات اسمك الكامل، وعنوان بريدك الإلكتروني، ورقم هاتفك، وموقعك الجغرافي، ومعلومات عن المركبات وقطع الغيار المطلوبة.')),
-            ]),
-            const SizedBox(height: 12),
-            _buildLegalCard([
-              _buildSectionHeader(_tr('privacy_sec2_title', '2. How We Use Your Information', '2. كيف نستخدم معلوماتك')),
-              _buildParagraph(_tr('privacy_sec2_p1', '', 'نستخدم المعلومات لتقديم وتسهيل خدمات المنصة، بما في ذلك:')),
-              _buildBulletPoint(_tr('privacy_sec2_b1', '', 'ربط طلبيات العملاء مع الموردين المناسبين.')),
-              _buildBulletPoint(_tr('privacy_sec2_b2', '', 'إدارة وتتبع رصيد نقاط المحفظة والاشتراكات.')),
-              _buildBulletPoint(_tr('privacy_sec2_b3', '', 'إرسال التنبيهات والإشعارات الهامة حول طلباتك وعروضك.')),
-              _buildBulletPoint(_tr('privacy_sec2_b4', '', 'تحسين أمن وجودة الخدمة ومنع الاحتيال.')),
-            ]),
-            const SizedBox(height: 12),
-            _buildLegalCard([
-              _buildSectionHeader(_tr('privacy_sec3_title', '3. Sharing Your Information', '3. مشاركة معلوماتك')),
-              _buildParagraph(_tr('privacy_sec3_p1', '', 'نحن لا نبيع أو نؤجر معلوماتك الشخصية لأطراف ثالثة. يتم مشاركة معلومات الاتصال والطلبات فقط بين العملاء والموردين المتطابقين لتسهيل المعاملات المباشرة.')),
-            ]),
-            const SizedBox(height: 12),
-            _buildLegalCard([
-              _buildSectionHeader(_tr('privacy_sec4_title', '4. Data Security', '4. أمان البيانات')),
-              _buildParagraph(_tr('privacy_sec4_p1', '', 'نتخذ إجراءات أمنية وتقنية مناسبة لحماية معلوماتك الشخصية من الوصول غير المصرح به، أو التغيير، أو الإفصاح، أو الإتلاف.')),
-            ]),
-            const SizedBox(height: 12),
-            _buildLegalCard([
-              _buildSectionHeader(_tr('privacy_sec5_title', '5. Your Privacy Rights', '5. حقوق الخصوصية الخاصة بك')),
-              _buildParagraph(_tr('privacy_sec5_p1', '', 'يحق لك تعديل أو تحديث معلوماتك الشخصية في أي وقت من خلال إعدادات حسابك داخل التطبيق أو بالتواصل مع فريق الدعم.')),
-            ]),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
+      body: _isLoading && _remoteContent == null
+          ? const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF7A00)),
+              ),
+            )
+          : SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Column(
+                children: [
+                  if (_remoteContent != null && _remoteContent!.isNotEmpty)
+                    ..._buildDynamicContent(_remoteContent!)
+                  else ..._buildStaticCards(),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
     );
+  }
+
+  List<Widget> _buildDynamicContent(String raw) {
+    final blocks = raw.split(RegExp(r'\n\s*\n+'));
+    final widgets = <Widget>[];
+
+    for (final block in blocks) {
+      final trimmed = block.trim();
+      if (trimmed.isEmpty) continue;
+
+      final lines = trimmed.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+      if (lines.isEmpty) continue;
+
+      final cardChildren = <Widget>[];
+      int startIndex = 0;
+
+      // Check if first line is a title/header
+      final firstLine = lines.first;
+      final isHeader = RegExp(r'^(\d+[\.\-\)]|#+)\s+').hasMatch(firstLine) ||
+          firstLine.endsWith(':') ||
+          lines.length > 1;
+
+      if (isHeader && lines.length > 1) {
+        cardChildren.add(_buildSectionHeader(firstLine.replaceFirst(RegExp(r'^#+\s*'), '')));
+        startIndex = 1;
+      }
+
+      for (int i = startIndex; i < lines.length; i++) {
+        final line = lines[i];
+        if (RegExp(r'^[-*•]\s+').hasMatch(line)) {
+          cardChildren.add(_buildBulletPoint(line.replaceFirst(RegExp(r'^[-*•]\s*'), '')));
+        } else {
+          cardChildren.add(_buildParagraph(line));
+        }
+      }
+
+      if (cardChildren.isNotEmpty) {
+        widgets.add(_buildLegalCard(cardChildren));
+        widgets.add(const SizedBox(height: 12));
+      }
+    }
+
+    return widgets;
+  }
+
+  List<Widget> _buildStaticCards() {
+    return [
+      _buildLegalCard([
+        _buildSectionHeader(_tr('privacy_sec1_title', '1. Information We Collect', '1. المعلومات التي نجمعها')),
+        _buildParagraph(_tr('privacy_sec1_p1', '', 'نحن نجمع المعلومات الشخصية التي تقدمها لنا عندما تسجل في التطبيق، أو تنشئ طلبات، أو تقدم عروضاً، أو تتواصل معنا.')),
+        _buildParagraph(_tr('privacy_sec1_p2', '', 'قد تشمل هذه البيانات اسمك الكامل، وعنوان بريدك الإلكتروني، ورقم هاتفك، وموقعك الجغرافي، ومعلومات عن المركبات وقطع الغيار المطلوبة.')),
+      ]),
+      const SizedBox(height: 12),
+      _buildLegalCard([
+        _buildSectionHeader(_tr('privacy_sec2_title', '2. How We Use Your Information', '2. كيف نستخدم معلوماتك')),
+        _buildParagraph(_tr('privacy_sec2_p1', '', 'نستخدم المعلومات لتقديم وتسهيل خدمات المنصة، بما في ذلك:')),
+        _buildBulletPoint(_tr('privacy_sec2_b1', '', 'ربط طلبيات العملاء مع الموردين المناسبين.')),
+        _buildBulletPoint(_tr('privacy_sec2_b2', '', 'إدارة وتتبع رصيد نقاط المحفظة والاشتراكات.')),
+        _buildBulletPoint(_tr('privacy_sec2_b3', '', 'إرسال التنبيهات والإشعارات الهامة حول طلباتك وعروضك.')),
+        _buildBulletPoint(_tr('privacy_sec2_b4', '', 'تحسين أمن وجودة الخدمة ومنع الاحتيال.')),
+      ]),
+      const SizedBox(height: 12),
+      _buildLegalCard([
+        _buildSectionHeader(_tr('privacy_sec3_title', '3. Sharing Your Information', '3. مشاركة معلوماتك')),
+        _buildParagraph(_tr('privacy_sec3_p1', '', 'نحن لا نبيع أو نؤجر معلوماتك الشخصية لأطراف ثالثة. يتم مشاركة معلومات الاتصال والطلبات فقط بين العملاء والموردين المتطابقين لتسهيل المعاملات المباشرة.')),
+      ]),
+      const SizedBox(height: 12),
+      _buildLegalCard([
+        _buildSectionHeader(_tr('privacy_sec4_title', '4. Data Security', '4. أمان البيانات')),
+        _buildParagraph(_tr('privacy_sec4_p1', '', 'نتخذ إجراءات أمنية وتقنية مناسبة لحماية معلوماتك الشخصية من الوصول غير المصرح به، أو التغيير، أو الإفصاح، أو الإتلاف.')),
+      ]),
+      const SizedBox(height: 12),
+      _buildLegalCard([
+        _buildSectionHeader(_tr('privacy_sec5_title', '5. Your Privacy Rights', '5. حقوق الخصوصية الخاصة بك')),
+        _buildParagraph(_tr('privacy_sec5_p1', '', 'يحق لك تعديل أو تحديث معلوماتك الشخصية في أي وقت من خلال إعدادات حسابك داخل التطبيق أو بالتواصل مع فريق الدعم.')),
+      ]),
+    ];
   }
 
   Widget _buildLegalCard(List<Widget> children) {

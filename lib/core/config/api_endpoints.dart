@@ -71,4 +71,8 @@ abstract class ApiEndpoints {
   static String adminToggleActive(String id) => '/users/admin/users/$id/active';
   static const String adminNotifications = '/users/admin/notifications';
   static const String adminNotificationsReadAll = '/users/admin/notifications/read-all';
+
+  // ── Legal & Policies ───────────────────────────────────────
+  static const String legalPrivacyPolicy = '/legal/privacy-policy';
+  static const String legalTermsOfService = '/legal/terms-of-service';
 }
