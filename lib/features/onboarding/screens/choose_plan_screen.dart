@@ -163,12 +163,7 @@ class ChoosePlanScreen extends StatelessWidget {
             orElse: () => controller.plans.isNotEmpty ? controller.plans[0] : {},
           );
 
-          List<String> selectedFeatures = [];
-          if (isArabic && selectedPlan['featuresAr'] is List) {
-            selectedFeatures = (selectedPlan['featuresAr'] as List).map((e) => e.toString()).toList();
-          } else if (selectedPlan['featuresEn'] is List) {
-            selectedFeatures = (selectedPlan['featuresEn'] as List).map((e) => e.toString()).toList();
-          }
+          final List<String> selectedFeatures = controller.getPlanFeatures(selectedPlan, isArabic);
 
           final visiblePlans = controller.currentCategoryPlans;
           final double currentPrice = (selectedPlan['price'] is num) ? (selectedPlan['price'] as num).toDouble() : 10.0;
@@ -256,7 +251,7 @@ class ChoosePlanScreen extends StatelessWidget {
 
                       // Difference between Normal & Smart Search (Requirement #2 Mandatory Clarification)
                       if (controller.selectedCategory.value == 'search') ...[
-                        _buildSearchComparisonBox(isArabic),
+                        _buildSearchComparisonBox(controller, isArabic),
                         const SizedBox(height: 12),
                         _buildUnavailablePartBanner(controller, isArabic),
                         const SizedBox(height: 12),
@@ -857,8 +852,27 @@ class ChoosePlanScreen extends StatelessWidget {
     );
   }
 
-  // Requirement #2: Difference Between Normal and Smart Search Explanation Box
-  Widget _buildSearchComparisonBox(bool isArabic) {
+  // Requirement #2: Difference Between Normal and Smart Search Explanation Box (Dynamically reflecting Admin Dashboard settings)
+  Widget _buildSearchComparisonBox(ChoosePlanController controller, bool isArabic) {
+    final normal = controller.normalSearchPlan;
+    final smart = controller.smartSearchPlan;
+
+    final String normalName = isArabic
+        ? (normal?['nameAr'] ?? normal?['nameEn'] ?? 'البحث العادي').toString()
+        : (normal?['nameEn'] ?? 'Normal Search').toString();
+    final double normalPrice = (normal?['price'] is num) ? (normal?['price'] as num).toDouble() : 10.0;
+    final String normalPriceStr = (normalPrice % 1 == 0) ? normalPrice.toInt().toString() : normalPrice.toStringAsFixed(1);
+    final List<String> normalFeatures = controller.getPlanFeatures(normal, isArabic);
+
+    final String smartName = isArabic
+        ? (smart?['nameAr'] ?? smart?['nameEn'] ?? 'البحث الذكي').toString()
+        : (smart?['nameEn'] ?? 'Smart Search').toString();
+    final double smartPrice = (smart?['price'] is num) ? (smart?['price'] as num).toDouble() : 20.0;
+    final String smartPriceStr = (smartPrice % 1 == 0) ? smartPrice.toInt().toString() : smartPrice.toStringAsFixed(1);
+    final List<String> smartFeatures = controller.getPlanFeatures(smart, isArabic);
+
+    final String currencySymbol = isArabic ? 'د.ل' : 'LYD';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
@@ -890,6 +904,7 @@ class ChoosePlanScreen extends StatelessWidget {
 
           // Normal Search Summary
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -911,7 +926,7 @@ class ChoosePlanScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'search_diff_normal_title'.tr,
+                      '$normalName ($normalPriceStr $currencySymbol)',
                       style: GoogleFonts.cairo(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -920,15 +935,38 @@ class ChoosePlanScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'search_diff_normal_desc'.tr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 11,
-                    color: const Color(0xFF475569),
-                    height: 1.4,
+                const SizedBox(height: 4),
+                if (normalFeatures.isNotEmpty) ...[
+                  for (final feat in normalFeatures)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('• ', style: GoogleFonts.cairo(fontSize: 11, color: const Color(0xFF0284C7), fontWeight: FontWeight.bold)),
+                          Expanded(
+                            child: Text(
+                              feat,
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                color: const Color(0xFF475569),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ] else ...[
+                  Text(
+                    'search_diff_normal_desc'.tr,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      color: const Color(0xFF475569),
+                      height: 1.4,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -936,6 +974,7 @@ class ChoosePlanScreen extends StatelessWidget {
 
           // Smart Search Summary
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -957,24 +996,63 @@ class ChoosePlanScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'search_diff_smart_title'.tr,
+                      '$smartName ($smartPriceStr $currencySymbol)',
                       style: GoogleFonts.cairo(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFFB45309),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF7A00),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: Text(
+                        isArabic ? 'الأكثر طلباً' : 'RECOMMENDED',
+                        style: GoogleFonts.cairo(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'search_diff_smart_desc'.tr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 11,
-                    color: const Color(0xFF475569),
-                    height: 1.4,
+                const SizedBox(height: 4),
+                if (smartFeatures.isNotEmpty) ...[
+                  for (final feat in smartFeatures)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('• ', style: GoogleFonts.cairo(fontSize: 11, color: const Color(0xFFFF7A00), fontWeight: FontWeight.bold)),
+                          Expanded(
+                            child: Text(
+                              feat,
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                color: const Color(0xFF475569),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ] else ...[
+                  Text(
+                    'search_diff_smart_desc'.tr,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      color: const Color(0xFF475569),
+                      height: 1.4,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

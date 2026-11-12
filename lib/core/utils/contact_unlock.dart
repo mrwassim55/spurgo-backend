@@ -147,8 +147,14 @@ class ContactUnlock {
   }
 
   static Widget _planTile(Map<String, dynamic> plan) {
-    final name = (_isAr ? plan['nameAr'] : plan['nameEn'])?.toString() ?? plan['planId'].toString();
-    final features = ((_isAr ? plan['featuresAr'] : plan['featuresEn']) as List? ?? []).map((e) => e.toString());
+    final name = (_isAr ? (plan['nameAr'] ?? plan['nameEn']) : (plan['nameEn'] ?? plan['nameAr']))?.toString() ?? plan['planId'].toString();
+    final rawFeatures = _isAr ? (plan['featuresAr'] ?? plan['featuresEn']) : (plan['featuresEn'] ?? plan['featuresAr']);
+    final List<String> features = [];
+    if (rawFeatures is List) {
+      features.addAll(rawFeatures.map((e) => e.toString().trim()).where((e) => e.isNotEmpty));
+    } else if (rawFeatures is String && rawFeatures.trim().isNotEmpty) {
+      features.addAll(rawFeatures.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty));
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(

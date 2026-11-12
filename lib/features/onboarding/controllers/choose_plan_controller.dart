@@ -54,6 +54,49 @@ class ChoosePlanController extends GetxController {
     return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
   }
 
+  Map<String, dynamic>? get normalSearchPlan {
+    for (final p in plans) {
+      if ((p['planId'] ?? '').toString() == 'search_normal') return p;
+    }
+    for (final p in plans) {
+      if ((p['planId'] ?? '').toString().startsWith('search_')) return p;
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? get smartSearchPlan {
+    for (final p in plans) {
+      if ((p['planId'] ?? '').toString() == 'search_smart') return p;
+    }
+    Map<String, dynamic>? last;
+    for (final p in plans) {
+      if ((p['planId'] ?? '').toString().startsWith('search_')) last = p;
+    }
+    return last;
+  }
+
+  static List<String> parseFeatures(dynamic raw) {
+    if (raw == null) return [];
+    if (raw is List) {
+      return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+    }
+    if (raw is String) {
+      return raw.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    }
+    return [];
+  }
+
+  List<String> getPlanFeatures(Map<String, dynamic>? plan, bool isArabic) {
+    if (plan == null) return [];
+    final ar = parseFeatures(plan['featuresAr']);
+    final en = parseFeatures(plan['featuresEn']);
+    if (isArabic) {
+      return ar.isNotEmpty ? ar : en;
+    } else {
+      return en.isNotEmpty ? en : ar;
+    }
+  }
+
   Future<void> fetchPlans() async {
     isLoading.value = true;
     errorMessage.value = null;
@@ -66,7 +109,6 @@ class ChoosePlanController extends GetxController {
       if (result.isSuccess && result.data != null && result.data!.isNotEmpty) {
         final serverPlans = result.data!.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         
-        // Merge & sanitize: ensure all search plans and points plans exist in Libyan Dinars (LYD)
         final Map<String, Map<String, dynamic>> planMap = {};
         for (final def in defaultPlans) {
           planMap[def['planId'].toString()] = Map<String, dynamic>.from(def);
@@ -74,15 +116,30 @@ class ChoosePlanController extends GetxController {
 
         for (final sp in serverPlans) {
           final pid = (sp['planId'] ?? '').toString();
+          if (pid.isEmpty) continue;
+
           final curr = (sp['currency'] ?? '').toString();
-          final price = (sp['price'] is num) ? (sp['price'] as num).toDouble() : 0.0;
-          // Ignore outdated USD or legacy decimal test pricing
-          if (curr != 'USD' && price != 9.99 && price != 19.99 && price != 39.99 && pid.isNotEmpty) {
-            planMap[pid] = sp;
+          final rawPrice = (sp['price'] is num) ? (sp['price'] as num).toDouble() : 0.0;
+          if (curr == 'USD' || rawPrice == 9.99 || rawPrice == 19.99 || rawPrice == 39.99) {
+            continue;
           }
+
+          final base = planMap[pid] ?? {};
+          final double price = (sp['price'] is num) ? (sp['price'] as num).toDouble() : ((base['price'] as num?)?.toDouble() ?? 10.0);
+          final int points = (sp['points'] is num) ? (sp['points'] as num).toInt() : ((base['points'] as num?)?.toInt() ?? 0);
+          final List<String> fAr = parseFeatures(sp['featuresAr']);
+          final List<String> fEn = parseFeatures(sp['featuresEn']);
+
+          planMap[pid] = {
+            ...base,
+            ...sp,
+            'price': price,
+            'points': points,
+            'featuresAr': fAr.isNotEmpty ? fAr : (base['featuresAr'] ?? <String>[]),
+            'featuresEn': fEn.isNotEmpty ? fEn : (base['featuresEn'] ?? <String>[]),
+          };
         }
 
-        // Keep sorted by defined order: search_normal, search_smart, basic, pro, elite
         final orderedKeys = ['search_normal', 'search_smart', 'basic', 'pro', 'elite'];
         final List<Map<String, dynamic>> resolved = [];
         for (final k in orderedKeys) {
