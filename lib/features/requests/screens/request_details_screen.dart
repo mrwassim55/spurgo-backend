@@ -89,7 +89,7 @@ class RequestDetailsScreen extends StatelessWidget {
                   child: const Center(
                     child: Directionality(
                       textDirection: TextDirection.ltr,
-                      child: Icon(Icons.chevron_right_rounded, color: Color(0xFF0F172A), size: 20),
+                      child: Icon(Icons.chevron_left_rounded, color: Color(0xFF0F172A), size: 20),
                     ),
                   ),
                 ),
@@ -136,7 +136,7 @@ class RequestDetailsScreen extends StatelessWidget {
                 child: const Center(
                   child: Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Icon(Icons.chevron_right_rounded, color: Color(0xFF0F172A), size: 20),
+                    child: Icon(Icons.chevron_left_rounded, color: Color(0xFF0F172A), size: 20),
                   ),
                 ),
               ),

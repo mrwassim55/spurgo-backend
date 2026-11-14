@@ -109,12 +109,12 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: Directionality(
+                      child: const Directionality(
                         textDirection: TextDirection.ltr,
                         child: Icon(
-                          isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-                          size: 18,
-                          color: const Color(0xFF334155),
+                          Icons.chevron_left_rounded,
+                          size: 20,
+                          color: Color(0xFF0F172A),
                         ),
                       ),
                     ),

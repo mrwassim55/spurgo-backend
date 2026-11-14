@@ -82,14 +82,19 @@ class MarketplaceScreen extends StatelessWidget {
 
               // 80px bottom padding to stay completely clear of the floating lock action button
               if (controller.isGridView.value) {
+                final screenWidth = MediaQuery.of(context).size.width;
+                final cardWidth = (screenWidth - 42) / 2;
+                const cardHeight = 216.0;
+                final gridAspectRatio = (cardWidth / cardHeight).clamp(0.68, 0.85);
+
                 return SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 85),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      childAspectRatio: 0.69,
+                      childAspectRatio: gridAspectRatio,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -602,7 +607,7 @@ class MarketplaceScreen extends StatelessWidget {
     );
   }
 
-  /// 2-Column Grid Piece Card (Fixed 110px image, stable contents, fully visible WhatsApp button)
+  /// 2-Column Grid Piece Card (Fixed 104px image, compact contents, zero wasted whitespace)
   Widget _buildGridCard(
     BuildContext context,
     MarketplaceItemModel item,
@@ -623,9 +628,9 @@ class MarketplaceScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Fixed-height Image Container (110px) with Badges
+              // Fixed-height Image Container (104px) with Badges
               SizedBox(
-                height: 110,
+                height: 104,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
@@ -638,15 +643,15 @@ class MarketplaceScreen extends StatelessWidget {
                         errorBuilder: (_, __, ___) => Container(
                           color: const Color(0xFFF1F5F9),
                           child: const Center(
-                            child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 30),
+                            child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 28),
                           ),
                         ),
                       ),
                     ),
                     // Condition badge
                     Positioned(
-                      top: 6,
-                      left: 6,
+                      top: 5,
+                      left: 5,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
@@ -656,7 +661,7 @@ class MarketplaceScreen extends StatelessWidget {
                         child: Text(
                           item.conditionLabel(isArabic),
                           style: GoogleFonts.cairo(
-                            fontSize: 8.5,
+                            fontSize: 8,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
@@ -666,10 +671,10 @@ class MarketplaceScreen extends StatelessWidget {
                     // Discount badge
                     if (item.hasDiscount)
                       Positioned(
-                        top: 6,
-                        right: 6,
+                        top: 5,
+                        right: 5,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDC2626),
                             borderRadius: BorderRadius.circular(3),
@@ -677,7 +682,7 @@ class MarketplaceScreen extends StatelessWidget {
                           child: Text(
                             '-${item.discountPercentage}%',
                             style: GoogleFonts.cairo(
-                              fontSize: 8.5,
+                              fontSize: 8,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
@@ -687,9 +692,9 @@ class MarketplaceScreen extends StatelessWidget {
                     // City badge
                     Positioned(
                       bottom: 5,
-                      left: 6,
+                      left: 5,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(3),
@@ -698,12 +703,12 @@ class MarketplaceScreen extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.location_on_rounded, size: 9, color: Color(0xFFFF7A00)),
+                            const Icon(Icons.location_on_rounded, size: 8.5, color: Color(0xFFFF7A00)),
                             const SizedBox(width: 2),
                             Text(
                               item.city,
                               style: GoogleFonts.cairo(
-                                fontSize: 8.5,
+                                fontSize: 8,
                                 fontWeight: FontWeight.bold,
                                 color: const Color(0xFF334155),
                               ),
@@ -719,83 +724,79 @@ class MarketplaceScreen extends StatelessWidget {
               // Item Details & Action Button
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Text(
+                        item.displayTitle(isArabic),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          height: 1.25,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.compatibilityText(isArabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 9,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                      const Spacer(),
+                      // Price
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            item.displayTitle(isArabic),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            '${item.price.toStringAsFixed(0)} ',
                             style: GoogleFonts.cairo(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFFFF7A00),
                             ),
                           ),
-                          const SizedBox(height: 2),
                           Text(
-                            item.compatibilityText(isArabic),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            item.currency,
                             style: GoogleFonts.cairo(
-                              fontSize: 9.5,
-                              color: const Color(0xFF64748B),
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFFF7A00),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          // Price
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                '${item.price.toStringAsFixed(0)} ',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: const Color(0xFFFF7A00),
-                                ),
+                          if (item.hasDiscount) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '${item.originalPrice?.toStringAsFixed(0)}',
+                              style: GoogleFonts.cairo(
+                                fontSize: 8.5,
+                                color: const Color(0xFF94A3B8),
+                                decoration: TextDecoration.lineThrough,
                               ),
-                              Text(
-                                item.currency,
-                                style: GoogleFonts.cairo(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFF7A00),
-                                ),
-                              ),
-                              if (item.hasDiscount) ...[
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${item.originalPrice?.toStringAsFixed(0)}',
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 9,
-                                    color: const Color(0xFF94A3B8),
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                            ),
+                          ],
                         ],
                       ),
+                      const SizedBox(height: 5),
 
                       // Stable Full-Width WhatsApp Purchase Button
                       SizedBox(
                         width: double.infinity,
-                        height: 28,
+                        height: 26,
                         child: ElevatedButton.icon(
                           onPressed: () => controller.openWhatsApp(item),
-                          icon: const Icon(Icons.chat_bubble_rounded, size: 12, color: Colors.white),
+                          icon: const Icon(Icons.chat_bubble_rounded, size: 11, color: Colors.white),
                           label: Text(
                             isArabic ? 'شراء عبر واتساب' : 'Buy via WhatsApp',
                             style: GoogleFonts.cairo(
-                              fontSize: 10,
+                              fontSize: 9.5,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
