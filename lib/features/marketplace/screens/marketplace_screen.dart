@@ -37,7 +37,7 @@ class MarketplaceScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Hero Market Banner (Spurgo standard: 6px border radius, no shadow)
+                    // 1. Hero Market Banner (Spurgo standard: 6px border radius, slate border)
                     _buildHeroHeader(isArabic),
                     const SizedBox(height: 12),
 
@@ -45,25 +45,24 @@ class MarketplaceScreen extends StatelessWidget {
                     _buildSearchBar(controller, isArabic),
                     const SizedBox(height: 10),
 
-                    // 3. Condition Filters (Spurgo standard: 6px radius buttons, NOT pill chips)
+                    // 3. Condition Filters (Clean 6px buttons)
                     _buildConditionFilterTabs(controller, isArabic),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
 
-                    // 4. Makes / Brands Horizontal Scroll Bar
+                    // 4. Makes / Brands Horizontal Scroll Bar (Only if multiple brands)
                     _buildMakesFilterBar(controller),
-                    const SizedBox(height: 14),
 
                     // 5. Featured Deals Carousel (if available)
                     _buildFeaturedSection(context, controller, isArabic),
 
-                    // 6. Section Header with vertical bar indicator
+                    // 6. Section Header with vertical bar indicator & View Toggle
                     _buildSectionHeader(controller, isArabic),
                   ],
                 ),
               ),
             ),
 
-            // Pieces Grid or Empty State
+            // Pieces Content (Grid or List or Empty State)
             Obx(() {
               if (controller.isLoading.value && controller.items.isEmpty) {
                 return const SliverFillRemaining(
@@ -81,24 +80,43 @@ class MarketplaceScreen extends StatelessWidget {
                 );
               }
 
-              return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.62,
+              // 80px bottom padding to stay completely clear of the floating lock action button
+              if (controller.isGridView.value) {
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 85),
+                  sliver: SliverGrid(
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.69,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final item = controller.items[index];
+                        return _buildGridCard(context, item, controller, isArabic);
+                      },
+                      childCount: controller.items.length,
+                    ),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final item = controller.items[index];
-                      return _buildItemCard(context, item, controller, isArabic);
-                    },
-                    childCount: controller.items.length,
+                );
+              } else {
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 85),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final item = controller.items[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _buildListCard(context, item, controller, isArabic),
+                        );
+                      },
+                      childCount: controller.items.length,
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             }),
           ],
         ),
@@ -276,11 +294,12 @@ class MarketplaceScreen extends StatelessWidget {
     });
   }
 
-  /// 4. Makes / Brands Bar (6px radius chips)
+  /// 4. Makes / Brands Bar (Only if multiple brands available)
   Widget _buildMakesFilterBar(MarketplaceController controller) {
     return Obx(() {
-      if (controller.makes.isEmpty) return const SizedBox.shrink();
-      return SizedBox(
+      if (controller.makes.length <= 1) return const SizedBox.shrink();
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
         height: 30,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
@@ -358,7 +377,7 @@ class MarketplaceScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 135,
+            height: 110,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: controller.featuredItems.length,
@@ -375,7 +394,7 @@ class MarketplaceScreen extends StatelessWidget {
     });
   }
 
-  /// 6. Section Header with vertical bar indicator (Spurgo standard)
+  /// 6. Section Header with vertical bar indicator & View Toggle
   Widget _buildSectionHeader(MarketplaceController controller, bool isArabic) {
     return Obx(() {
       final count = controller.items.length;
@@ -421,7 +440,7 @@ class MarketplaceScreen extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          if (hasActiveFilters)
+          if (hasActiveFilters) ...[
             GestureDetector(
               onTap: controller.clearFilters,
               child: Text(
@@ -433,12 +452,32 @@ class MarketplaceScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(width: 10),
+          ],
+          // View Switcher (Grid vs List)
+          InkWell(
+            onTap: controller.toggleView,
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Icon(
+                controller.isGridView.value ? Icons.view_list_rounded : Icons.grid_view_rounded,
+                size: 16,
+                color: const Color(0xFFFF7A00),
+              ),
+            ),
+          ),
         ],
       );
     });
   }
 
-  /// Featured Spotlight Card
+  /// Featured Spotlight Card (Clean 110px height, fixed 260px width)
   Widget _buildFeaturedCard(
     BuildContext context,
     MarketplaceItemModel item,
@@ -446,7 +485,8 @@ class MarketplaceScreen extends StatelessWidget {
     bool isArabic,
   ) {
     return Container(
-      width: 250,
+      width: 260,
+      height: 110,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(6),
@@ -457,26 +497,26 @@ class MarketplaceScreen extends StatelessWidget {
         child: InkWell(
           onTap: () => Get.toNamed(AppRoutes.marketplaceDetails, arguments: item),
           borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: Image.network(
-                    item.primaryImage,
-                    width: 85,
-                    height: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 85,
-                      color: const Color(0xFFF1F5F9),
-                      child: const Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 28),
-                    ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
+                child: Image.network(
+                  item.primaryImage,
+                  width: 90,
+                  height: 110,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 90,
+                    height: 110,
+                    color: const Color(0xFFF1F5F9),
+                    child: const Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 28),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -499,42 +539,54 @@ class MarketplaceScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 2),
                           Text(
                             item.displayTitle(isArabic),
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF0F172A),
-                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            item.compatibilityText(isArabic),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 9.5,
+                              color: const Color(0xFF64748B),
                             ),
                           ),
                         ],
                       ),
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             '${item.price.toStringAsFixed(0)} ${item.currency}',
                             style: GoogleFonts.cairo(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w900,
                               color: const Color(0xFFFF7A00),
                             ),
                           ),
-                          const Spacer(),
                           SizedBox(
                             height: 24,
-                            child: ElevatedButton(
+                            child: ElevatedButton.icon(
                               onPressed: () => controller.openWhatsApp(item),
+                              icon: const Icon(Icons.chat_bubble_rounded, size: 10, color: Colors.white),
+                              label: Text(
+                                isArabic ? 'شراء' : 'Buy',
+                                style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF059669),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                 elevation: 0,
                               ),
-                              child: const Icon(Icons.chat_bubble_rounded, size: 11, color: Colors.white),
                             ),
                           ),
                         ],
@@ -542,16 +594,16 @@ class MarketplaceScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// Piece Card in Grid (Spurgo standard: 6px radius, slate border, no shadow)
-  Widget _buildItemCard(
+  /// 2-Column Grid Piece Card (Fixed 110px image, stable contents, fully visible WhatsApp button)
+  Widget _buildGridCard(
     BuildContext context,
     MarketplaceItemModel item,
     MarketplaceController controller,
@@ -571,9 +623,10 @@ class MarketplaceScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Image Container
-              Expanded(
-                flex: 5,
+              // Fixed-height Image Container (110px) with Badges
+              SizedBox(
+                height: 110,
+                width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -585,7 +638,7 @@ class MarketplaceScreen extends StatelessWidget {
                         errorBuilder: (_, __, ___) => Container(
                           color: const Color(0xFFF1F5F9),
                           child: const Center(
-                            child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 32),
+                            child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 30),
                           ),
                         ),
                       ),
@@ -595,10 +648,10 @@ class MarketplaceScreen extends StatelessWidget {
                       top: 6,
                       left: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
                           color: const Color(0xFF0F172A).withOpacity(0.85),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(3),
                         ),
                         child: Text(
                           item.conditionLabel(isArabic),
@@ -616,10 +669,10 @@ class MarketplaceScreen extends StatelessWidget {
                         top: 6,
                         right: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDC2626),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(3),
                           ),
                           child: Text(
                             '-${item.discountPercentage}%',
@@ -633,13 +686,13 @@ class MarketplaceScreen extends StatelessWidget {
                       ),
                     // City badge
                     Positioned(
-                      bottom: 6,
+                      bottom: 5,
                       left: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(3),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
                         child: Row(
@@ -663,11 +716,10 @@ class MarketplaceScreen extends StatelessWidget {
                 ),
               ),
 
-              // Item Details
+              // Item Details & Action Button
               Expanded(
-                flex: 5,
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -677,13 +729,12 @@ class MarketplaceScreen extends StatelessWidget {
                         children: [
                           Text(
                             item.displayTitle(isArabic),
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF0F172A),
-                              height: 1.2,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -696,12 +747,7 @@ class MarketplaceScreen extends StatelessWidget {
                               color: const Color(0xFF64748B),
                             ),
                           ),
-                        ],
-                      ),
-
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                          const SizedBox(height: 4),
                           // Price
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -710,7 +756,7 @@ class MarketplaceScreen extends StatelessWidget {
                               Text(
                                 '${item.price.toStringAsFixed(0)} ',
                                 style: GoogleFonts.cairo(
-                                  fontSize: 14,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.w900,
                                   color: const Color(0xFFFF7A00),
                                 ),
@@ -728,7 +774,7 @@ class MarketplaceScreen extends StatelessWidget {
                                 Text(
                                   '${item.originalPrice?.toStringAsFixed(0)}',
                                   style: GoogleFonts.cairo(
-                                    fontSize: 9.5,
+                                    fontSize: 9,
                                     color: const Color(0xFF94A3B8),
                                     decoration: TextDecoration.lineThrough,
                                   ),
@@ -736,53 +782,257 @@ class MarketplaceScreen extends StatelessWidget {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 6),
+                        ],
+                      ),
 
-                          // Action Buttons: Details & WhatsApp
+                      // Stable Full-Width WhatsApp Purchase Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 28,
+                        child: ElevatedButton.icon(
+                          onPressed: () => controller.openWhatsApp(item),
+                          icon: const Icon(Icons.chat_bubble_rounded, size: 12, color: Colors.white),
+                          label: Text(
+                            isArabic ? 'شراء عبر واتساب' : 'Buy via WhatsApp',
+                            style: GoogleFonts.cairo(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            backgroundColor: const Color(0xFF059669),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Full-Width Horizontal List Card (Spacious, elegant, matching Spurgo offer cards)
+  Widget _buildListCard(
+    BuildContext context,
+    MarketplaceItemModel item,
+    MarketplaceController controller,
+    bool isArabic,
+  ) {
+    return Container(
+      height: 116,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => Get.toNamed(AppRoutes.marketplaceDetails, arguments: item),
+          borderRadius: BorderRadius.circular(6),
+          child: Row(
+            children: [
+              // Image with Badges
+              SizedBox(
+                width: 105,
+                height: 116,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
+                      child: Image.network(
+                        item.primaryImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: const Color(0xFFF1F5F9),
+                          child: const Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 32),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A).withOpacity(0.85),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: Text(
+                          item.conditionLabel(isArabic),
+                          style: GoogleFonts.cairo(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (item.hasDiscount)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: Text(
+                            '-${item.discountPercentage}%',
+                            style: GoogleFonts.cairo(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
+              // Content & Actions
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: 28,
-                                  child: OutlinedButton(
-                                    onPressed: () => Get.toNamed(AppRoutes.marketplaceDetails, arguments: item),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                child: Text(
+                                  item.displayTitle(isArabic),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Row(
+                                children: [
+                                  const Icon(Icons.location_on_rounded, size: 10, color: Color(0xFFFF7A00)),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    item.city,
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF64748B),
                                     ),
-                                    child: Text(
-                                      isArabic ? 'تفاصيل' : 'Details',
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF334155),
-                                      ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.compatibilityText(isArabic),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 10,
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '${item.price.toStringAsFixed(0)} ',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  color: const Color(0xFFFF7A00),
+                                ),
+                              ),
+                              Text(
+                                item.currency,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFFF7A00),
+                                ),
+                              ),
+                              if (item.hasDiscount) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${item.originalPrice?.toStringAsFixed(0)}',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 10,
+                                    color: const Color(0xFF94A3B8),
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+
+                          Row(
+                            children: [
+                              SizedBox(
+                                height: 28,
+                                child: OutlinedButton(
+                                  onPressed: () => Get.toNamed(AppRoutes.marketplaceDetails, arguments: item),
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                                  ),
+                                  child: Text(
+                                    isArabic ? 'تفاصيل' : 'Details',
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF334155),
                                     ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Expanded(
-                                child: SizedBox(
-                                  height: 28,
-                                  child: ElevatedButton.icon(
-                                    onPressed: () => controller.openWhatsApp(item),
-                                    icon: const Icon(Icons.chat_bubble_rounded, size: 11, color: Colors.white),
-                                    label: Text(
-                                      isArabic ? 'شراء' : 'Buy',
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
+                              SizedBox(
+                                height: 28,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => controller.openWhatsApp(item),
+                                  icon: const Icon(Icons.chat_bubble_rounded, size: 11, color: Colors.white),
+                                  label: Text(
+                                    isArabic ? 'شراء' : 'Buy',
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
                                     ),
-                                    style: ElevatedButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      backgroundColor: const Color(0xFF059669),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                      elevation: 0,
-                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    backgroundColor: const Color(0xFF059669),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                                    elevation: 0,
                                   ),
                                 ),
                               ),

@@ -20,6 +20,7 @@ class MarketplaceController extends GetxController {
   final RxString selectedMake = 'الكل'.obs;
   final RxString selectedCondition = 'all'.obs;
   final RxString searchQuery = ''.obs;
+  final RxBool isGridView = true.obs;
 
   final RxBool isLoading = false.obs;
   final RxBool isFeaturedLoading = false.obs;
@@ -324,6 +325,10 @@ class MarketplaceController extends GetxController {
     if (selectedCondition.value == cond) return;
     selectedCondition.value = cond;
     fetchItems();
+  }
+
+  void toggleView() {
+    isGridView.value = !isGridView.value;
   }
 
   void clearFilters() {
