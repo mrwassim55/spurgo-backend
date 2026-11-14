@@ -134,7 +134,7 @@ class MarketplaceScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
       ),
       child: Row(
@@ -148,7 +148,7 @@ class MarketplaceScreen extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 22),
           ),

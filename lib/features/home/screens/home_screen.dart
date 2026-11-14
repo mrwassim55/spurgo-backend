@@ -502,16 +502,16 @@ class HomeScreen extends GetView<HomeController> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFF334155), width: 1.2),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => Get.toNamed(AppRoutes.marketplace),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(4),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -523,7 +523,7 @@ class HomeScreen extends GetView<HomeController> {
                       gradient: const LinearGradient(
                         colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 24),
                   ),
@@ -579,7 +579,7 @@ class HomeScreen extends GetView<HomeController> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFF7A00),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
