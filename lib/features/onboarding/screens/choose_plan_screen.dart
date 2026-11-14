@@ -51,12 +51,12 @@ class ChoosePlanScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: const Directionality(
+                      child: Directionality(
                         textDirection: TextDirection.ltr,
                         child: Icon(
                           Icons.chevron_left_rounded,
-                          size: 20,
-                          color: Color(0xFF0F172A),
+                          size: 18,
+                          color: const Color(0xFF334155),
                         ),
                       ),
                     ),

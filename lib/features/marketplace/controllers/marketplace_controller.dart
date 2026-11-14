@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/marketplace_item_model.dart';
+import '../models/category_model.dart';
 import '../services/marketplace_api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 
@@ -13,6 +14,7 @@ class MarketplaceController extends GetxController {
 
   final RxList<MarketplaceItemModel> items = <MarketplaceItemModel>[].obs;
   final RxList<MarketplaceItemModel> featuredItems = <MarketplaceItemModel>[].obs;
+  final RxList<CategoryModel> categoryModels = <CategoryModel>[].obs;
   final RxList<String> categories = <String>['الكل'].obs;
   final RxList<String> makes = <String>['الكل'].obs;
 
@@ -273,12 +275,31 @@ class MarketplaceController extends GetxController {
 
   Future<void> fetchCategories() async {
     try {
-      final response = await _apiService.getCategories();
+      final response = await _apiService.getCategories(scope: 'marketplace');
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
-        final parsed = list.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
-        if (parsed.isNotEmpty) {
-          categories.assignAll(['الكل', ...parsed]);
+        if (list.isNotEmpty) {
+          final List<CategoryModel> models = [];
+          final List<String> names = [];
+          for (final item in list) {
+            if (item is Map<String, dynamic>) {
+              final cat = CategoryModel.fromJson(item);
+              models.add(cat);
+              names.add(cat.nameAr);
+            } else if (item is Map) {
+              final cat = CategoryModel.fromJson(Map<String, dynamic>.from(item));
+              models.add(cat);
+              names.add(cat.nameAr);
+            } else if (item is String && item.isNotEmpty) {
+              names.add(item);
+            }
+          }
+          if (models.isNotEmpty) {
+            categoryModels.assignAll(models);
+          }
+          if (names.isNotEmpty) {
+            categories.assignAll(['الكل', ...names]);
+          }
         }
       }
     } catch (e) {

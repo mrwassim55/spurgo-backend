@@ -48,9 +48,16 @@ class MarketplaceApiService {
     return await _dioClient.get(ApiEndpoints.marketplaceFeatured);
   }
 
-  /// Get distinct available categories
-  Future<Response> getCategories() async {
-    return await _dioClient.get(ApiEndpoints.marketplaceCategories);
+  /// Get distinct available categories (managed from admin)
+  Future<Response> getCategories({String? scope}) async {
+    final Map<String, dynamic> params = {};
+    if (scope != null && scope.isNotEmpty) {
+      params['scope'] = scope;
+    }
+    return await _dioClient.get(
+      ApiEndpoints.categories,
+      queryParameters: params.isNotEmpty ? params : null,
+    );
   }
 
   /// Get distinct makes/brands

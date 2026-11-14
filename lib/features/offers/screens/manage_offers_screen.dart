@@ -57,17 +57,17 @@ class _ManageOffersScreenState extends State<ManageOffersScreen> with SingleTick
               onTap: () => Get.back(),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0xFFFFEDD5), width: 1),
                 ),
-                child: const Center(
+                child: Center(
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: Icon(
                       Icons.chevron_left_rounded,
-                      color: Color(0xFF0F172A),
-                      size: 20,
+                      color: const Color(0xFFFF7A00),
+                      size: 18,
                     ),
                   ),
                 ),

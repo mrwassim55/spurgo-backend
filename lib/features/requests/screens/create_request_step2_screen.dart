@@ -849,17 +849,25 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
   String _formatCategoryLabel(String category) {
     switch (category) {
       case 'Accessories':
-        return '⚙️  ${_tr('Accessories', 'Accessories', 'كماليات إكسسوارات')}';
+        return '⚙️  ${_tr('Accessories', 'Accessories', 'كماليات وإكسسوارات')}';
       case 'Engine Parts':
         return '🔧  ${_tr('Engine Parts', 'Engine Parts', 'قطع المحرك')}';
       case 'Body Parts':
-        return '🚗  ${_tr('Body Parts', 'Body Parts', 'قطع الهيكل والفيبر')}';
+        return '🚗  ${_tr('Body Parts', 'Body Parts', 'الهيكل الخارجي والإنارة')}';
       case 'Brake System':
         return '🛞  ${_tr('Brake System', 'Brake System', 'نظام المكابح (فرامل)')}';
       case 'Suspension':
         return '↕️  ${_tr('Suspension', 'Suspension', 'نظام التعليق والمساعدات')}';
       case 'Electrical':
-        return '⚡  ${_tr('Electrical', 'Electrical Parts', 'الكهرباء والحساسات')}';
+        return '⚡  ${_tr('Electrical', 'Electrical Parts', 'الكهرباء والإلكترونيات')}';
+      case 'Transmission':
+        return '⚙️  ${_tr('Transmission', 'Transmission', 'ناقل الحركة والدوران')}';
+      case 'Cooling & AC':
+        return '❄️  ${_tr('Cooling & AC', 'Cooling & AC', 'نظام التبريد والتكييف')}';
+      case 'Filters & Fluids':
+        return '🛢️  ${_tr('Filters & Fluids', 'Filters & Fluids', 'فلاتر وزيوت وسوائل')}';
+      case 'Wheels & Tires':
+        return '🔘  ${_tr('Wheels & Tires', 'Wheels & Tires', 'إطارات وجنوط')}';
       default:
         return _tr(category, category, category);
     }
@@ -951,17 +959,22 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
   }
 
   Widget _buildCategoryDropdown() {
-    final categories = ["Accessories", "Engine Parts", "Body Parts", "Brake System", "Suspension", "Electrical"];
-    return Obx(() => _buildStyledDropdown<String>(
-      value: controller.selectedCategory.value,
-      items: categories,
-      labelFormatter: _formatCategoryLabel,
-      onChanged: (String? newValue) {
-        if (newValue != null) {
-          controller.selectedCategory.value = newValue;
-        }
-      },
-    ));
+    return Obx(() {
+      final categories = controller.availableCategories.toList();
+      final currentValue = categories.contains(controller.selectedCategory.value)
+          ? controller.selectedCategory.value
+          : (categories.isNotEmpty ? categories.first : controller.selectedCategory.value);
+      return _buildStyledDropdown<String>(
+        value: currentValue,
+        items: categories,
+        labelFormatter: _formatCategoryLabel,
+        onChanged: (String? newValue) {
+          if (newValue != null) {
+            controller.selectedCategory.value = newValue;
+          }
+        },
+      );
+    });
   }
 
   Widget _buildFuelTypeSelector() {

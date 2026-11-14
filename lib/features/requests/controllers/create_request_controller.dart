@@ -10,6 +10,8 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../core/utils/phone_validator.dart';
 import '../../../core/services/in_app_popup_service.dart';
+import '../../../core/network/dio_client.dart';
+import '../../../core/config/api_endpoints.dart';
 
 class CreateRequestController extends GetxController {
   // Step 1: Scan State
@@ -42,6 +44,18 @@ class CreateRequestController extends GetxController {
   final selectedFuelType = 'Petrol'.obs;
 
   final selectedCategory = 'Accessories'.obs;
+  final availableCategories = <String>[
+    'Accessories',
+    'Engine Parts',
+    'Body Parts',
+    'Brake System',
+    'Suspension',
+    'Electrical',
+    'Transmission',
+    'Cooling & AC',
+    'Filters & Fluids',
+    'Wheels & Tires',
+  ].obs;
   final partDescription = ''.obs;
   final selectedRegion = ''.obs;
   final selectedCity = ''.obs;
@@ -95,6 +109,30 @@ class CreateRequestController extends GetxController {
     }
 
     _initControllers();
+    fetchDynamicCategories();
+  }
+
+  Future<void> fetchDynamicCategories() async {
+    try {
+      final dioClient = DioClient();
+      final response = await dioClient.get(
+        ApiEndpoints.categories,
+        queryParameters: {'scope': 'requests'},
+      );
+      if (response.statusCode == 200 && response.data is List) {
+        final List<dynamic> list = response.data;
+        final names = list
+            .map((c) => c is Map ? (c['nameEn'] ?? c['nameAr'] ?? '').toString() : c.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        if (names.isNotEmpty) {
+          availableCategories.assignAll(names);
+          if (!availableCategories.contains(selectedCategory.value) && availableCategories.isNotEmpty) {
+            selectedCategory.value = availableCategories.first;
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   @override
