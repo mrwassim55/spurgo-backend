@@ -337,6 +337,8 @@ class AuthApiService {
     required String planId,
     double? amountLYD,
     int? points,
+    String? phone,
+    String? paymentMethod,
   }) async {
     try {
       final response = await _dio.post(
@@ -345,6 +347,32 @@ class AuthApiService {
           'planId': planId,
           if (amountLYD != null) 'amountLYD': amountLYD,
           if (points != null) 'points': points,
+          if (phone != null) 'phone': phone,
+          if (paymentMethod != null) 'paymentMethod': paymentMethod,
+        },
+      );
+      return ApiResult.success(
+        response.data as Map<String, dynamic>,
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  Future<ApiResult<Map<String, dynamic>>> verifyPayment({
+    required String customRef,
+    String? otp,
+    String? identityCard,
+    String? phone,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/payments/verify/$customRef',
+        data: {
+          if (otp != null) 'otp': otp,
+          if (identityCard != null) 'identityCard': identityCard,
+          if (phone != null) 'phone': phone,
         },
       );
       return ApiResult.success(

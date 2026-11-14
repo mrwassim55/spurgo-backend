@@ -468,8 +468,8 @@ class ChoosePlanScreen extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           isArabic
-                              ? 'دفع آمن 100% بالدينار الليبي عبر Pay.net.ly (سداد، تداول، إدفع لي)'
-                              : '100% Secure Payment in LYD via Pay.net.ly (Sadad, Tadawul, Edfaly)',
+                              ? 'دفع آمن 100% بالدينار الليبي عبر إدفع لي (Edfaly)، سداد، وتداول'
+                              : '100% Secure Payment in LYD via Edfaly, Sadad, & Tadawul',
                           style: GoogleFonts.cairo(
                             fontSize: 10,
                             color: const Color(0xFF94A3B8),

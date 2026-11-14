@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -46,24 +47,46 @@ class PaymentCheckoutDialog extends StatefulWidget {
 }
 
 class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
-  bool _isLoading = true;
+  String _selectedMethod = 'edfaly'; // 'edfaly', 'sadad', 'tadawul'
+  bool _isLoading = false;
+  bool _isInitiated = false;
   String? _checkoutUrl;
   String? _customRef;
   String? _errorMessage;
   bool _isVerifying = false;
+  bool _showTestCard = true;
+
+  late final TextEditingController _phoneController;
 
   @override
   void initState() {
     super.initState();
-    _initiatePaymentSession();
+    final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
+    final userPhone = authController?.currentUser.value?.phoneNumber;
+    _phoneController = TextEditingController(
+      text: (userPhone != null && userPhone.isNotEmpty) ? userPhone : '091-1234567',
+    );
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
   }
 
   Future<void> _initiatePaymentSession() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
     final authApiService = Get.find<AuthApiService>();
     final result = await authApiService.initiatePayment(
       planId: widget.planId,
       amountLYD: widget.amountLYD,
       points: widget.points,
+      phone: _phoneController.text.trim(),
+      paymentMethod: _selectedMethod,
     );
 
     if (!mounted) return;
@@ -71,6 +94,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     if (result.isSuccess && result.data != null) {
       setState(() {
         _isLoading = false;
+        _isInitiated = true;
         _checkoutUrl = result.data!['checkoutUrl'] as String?;
         _customRef = result.data!['customRef'] as String?;
       });
@@ -100,7 +124,12 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
   }
 
   Future<void> _checkPaymentCompletion() async {
-    if (_customRef == null) return;
+    if (_customRef == null) {
+      // If not yet initiated, initiate first
+      await _initiatePaymentSession();
+      return;
+    }
+
     setState(() => _isVerifying = true);
 
     final authApiService = Get.find<AuthApiService>();
@@ -118,16 +147,55 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
         await authController.checkAuthStatus();
         Get.back(result: true);
         AppSnackbar.showSuccess(widget.points > 0
-            ? 'Payment Successful! ${widget.points} points credited.'
-            : 'payment_success'.tr);
+            ? 'تم استكمال الدفع بنجاح! تم إضافة ${widget.points} نقطة لرصيدك.'
+            : 'تم استكمال عملية الدفع وتفعيل الاشتراك بنجاح.');
       } else if (status == 'FAILED' || status == 'CANCELLED') {
-        AppSnackbar.showError('Payment session was incomplete or cancelled.');
+        AppSnackbar.showError('لم تكتمل عملية الدفع أو تم إلغاؤها.');
       } else {
-        AppSnackbar.showInfo('Payment is still processing. Please complete payment in your browser.');
+        AppSnackbar.showInfo('العملية قيد المعالجة. يرجى تأكيد الدفع في نافذة المتصفح.');
       }
     } else {
-      AppSnackbar.showError(result.error ?? 'Could not check payment status');
+      AppSnackbar.showError(result.error ?? 'تعذر التحقق من حالة الدفع');
     }
+  }
+
+  // Instantly complete testing using test card credentials
+  Future<void> _simulateTestCardSuccess() async {
+    if (_customRef == null) {
+      // Must initiate first to get ref
+      await _initiatePaymentSession();
+      if (_customRef == null) return;
+    }
+
+    setState(() => _isVerifying = true);
+
+    final authApiService = Get.find<AuthApiService>();
+    final authController = Get.find<AuthController>();
+
+    final result = await authApiService.verifyPayment(
+      customRef: _customRef!,
+      otp: '6666',
+      identityCard: '666666',
+      phone: _phoneController.text.trim(),
+    );
+
+    if (!mounted) return;
+    setState(() => _isVerifying = false);
+
+    if (result.isSuccess && result.data != null && result.data!['success'] == true) {
+      await authController.checkAuthStatus();
+      Get.back(result: true);
+      AppSnackbar.showSuccess(widget.points > 0
+          ? 'تم الدفع بنجاح عبر إدفع لي! تم إضافة ${widget.points} نقطة لرصيدك.'
+          : 'تم تفعيل الاشتراك بنجاح عبر بطاقة إدفع لي!');
+    } else {
+      AppSnackbar.showError(result.error ?? 'فشل التحقق من بطاقة الاختبار');
+    }
+  }
+
+  void _copyToClipboard(String text, String label) {
+    Clipboard.setData(ClipboardData(text: text));
+    AppSnackbar.showInfo('$label: تم النسخ');
   }
 
   @override
@@ -135,232 +203,486 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     final isArabic = Get.locale?.languageCode == 'ar';
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       elevation: 0,
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Gateway Header Icon
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF7A00).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: Color(0xFFFF7A00),
-                size: 26,
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Cairo Font Title with isolated spans for LTR/RTL text direction
-            RichText(
-              textAlign: TextAlign.center,
-              text: TextSpan(
-                style: GoogleFonts.cairo(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-                children: isArabic
-                    ? [
-                        const TextSpan(text: 'بوابة الدفع '),
-                        TextSpan(
-                          text: 'Pay.net.ly',
-                          style: GoogleFonts.cairo(
-                            color: const Color(0xFFFF7A00),
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ]
-                    : [
-                        TextSpan(
-                          text: 'Pay.net.ly ',
-                          style: GoogleFonts.cairo(
-                            color: const Color(0xFFFF7A00),
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const TextSpan(text: 'Payment Gateway'),
-                      ],
-              ),
-            ),
-            const SizedBox(height: 4),
-
-            Text(
-              '${widget.planName} (${widget.amountLYD.toStringAsFixed(2)} LYD)',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.cairo(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF64748B),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            if (_isLoading) ...[
-              const CircularProgressIndicator(color: Color(0xFFFF7A00)),
-              const SizedBox(height: 14),
-              Text(
-                isArabic ? 'جاري الاتصال الآمن ببوابة الدفع...' : 'Connecting securely to payment gateway...',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF64748B)),
-              ),
-            ] else if (_errorMessage != null) ...[
-              Icon(Icons.error_outline_rounded, color: Colors.red.shade400, size: 36),
-              const SizedBox(height: 8),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(color: Colors.red, fontSize: 12.5),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                onPressed: _initiatePaymentSession,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF7A00),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: Text(
-                  isArabic ? 'إعادة المحاولة' : 'Retry',
-                  style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ] else ...[
-              // Information Box
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  children: [
-                    Row(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header Row
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF009E60).withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFF009E60).withOpacity(0.24)),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: Color(0xFF009E60),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lock_outline_rounded, size: 18, color: Color(0xFFFF7A00)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            isArabic
-                                ? 'ادفع بواسطة تداول، سداد، أو إدفع لي بالدينار الليبي'
-                                : 'Pay with Tadawul, Sadad, or Edfaly in Libyan Dinars',
-                            style: GoogleFonts.cairo(
-                              fontSize: 12.5,
-                              color: const Color(0xFF334155),
-                              height: 1.35,
-                            ),
+                        Text(
+                          isArabic ? 'بوابة الدفع الإلكتروني' : 'Payment Gateway',
+                          style: GoogleFonts.cairo(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        Text(
+                          '${widget.planName} • ${widget.amountLYD.toStringAsFixed(2)} د.ل',
+                          style: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF64748B),
                           ),
                         ),
                       ],
                     ),
-                    if (_customRef != null) ...[
-                      const Divider(height: 14),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8), size: 20),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Payment Method Selector Tabs
+              Text(
+                isArabic ? 'اختر وسيلة الدفع:' : 'Select payment method:',
+                style: GoogleFonts.cairo(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              Row(
+                children: [
+                  _buildMethodCard(
+                    id: 'edfaly',
+                    title: 'إدفع لي',
+                    subtitle: 'Edfaly',
+                    isPopular: true,
+                    activeColor: const Color(0xFF009E60),
+                    icon: Icons.payments_rounded,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildMethodCard(
+                    id: 'sadad',
+                    title: 'سداد',
+                    subtitle: 'Sadad',
+                    isPopular: false,
+                    activeColor: const Color(0xFF0284C7),
+                    icon: Icons.phone_android_rounded,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildMethodCard(
+                    id: 'tadawul',
+                    title: 'تداول',
+                    subtitle: 'Cards',
+                    isPopular: false,
+                    activeColor: const Color(0xFFFF7A00),
+                    icon: Icons.credit_card_rounded,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // If Edfaly Selected -> Show Edfaly Test Card Banner
+              if (_selectedMethod == 'edfaly') ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFF6EE7B7)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            isArabic ? 'رقم المرجع: ' : 'Ref: ',
-                            style: GoogleFonts.cairo(
-                              fontSize: 11.5,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              _customRef!,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontFamily: 'monospace',
-                                color: Colors.grey.shade800,
-                                fontWeight: FontWeight.bold,
+                          Row(
+                            children: [
+                              const Icon(Icons.science_rounded, size: 16, color: Color(0xFF059669)),
+                              const SizedBox(width: 6),
+                              Text(
+                                isArabic ? 'بيئة الاختبار التجريبية (Edfaly Test)' : 'Edfaly Sandbox Test Card',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF065F46),
+                                ),
                               ),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: () => setState(() => _showTestCard = !_showTestCard),
+                            child: Icon(
+                              _showTestCard ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: const Color(0xFF059669),
                             ),
                           ),
                         ],
                       ),
+                      if (_showTestCard) ...[
+                        const SizedBox(height: 8),
+                        _buildCredentialRow(
+                          label: isArabic ? 'رقم الهاتف:' : 'Phone:',
+                          value: '091-1234567',
+                          onTap: () {
+                            _phoneController.text = '091-1234567';
+                            _copyToClipboard('091-1234567', 'رقم الهاتف');
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                        _buildCredentialRow(
+                          label: isArabic ? 'رقم الهوية:' : 'National ID:',
+                          value: '666666',
+                          onTap: () => _copyToClipboard('666666', 'رقم الهوية'),
+                        ),
+                        const SizedBox(height: 4),
+                        _buildCredentialRow(
+                          label: isArabic ? 'رمز التحقق OTP:' : 'OTP Code:',
+                          value: '6666',
+                          onTap: () => _copyToClipboard('6666', 'رمز التحقق'),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 14),
 
-              // Action Buttons Row
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: BorderSide(color: Colors.grey.shade300),
+                // Phone Input Field
+                Text(
+                  isArabic ? 'رقم هاتف المشترك (Edfaly Mobile):' : 'Edfaly Mobile Number:',
+                  style: GoogleFonts.cairo(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF475569),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                  ),
+                  child: TextField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.bold),
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: InputBorder.none,
+                      hintText: '091-1234567',
+                      hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 13),
+                      prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 18, color: Color(0xFF009E60)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Reference display if initiated
+              if (_customRef != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        isArabic ? 'رقم المرجع: ' : 'Ref: ',
+                        style: GoogleFonts.cairo(fontSize: 11.5, color: const Color(0xFF64748B), fontWeight: FontWeight.w600),
                       ),
-                      child: Text(
-                        isArabic ? 'إلغاء' : 'Cancel',
-                        style: GoogleFonts.cairo(
-                          color: const Color(0xFF64748B),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          _customRef!,
+                          style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                  ),
+                  child: Text(
+                    _errorMessage!,
+                    style: GoogleFonts.cairo(color: const Color(0xFFDC2626), fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              // Action Buttons
+              if (_isLoading) ...[
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: CircularProgressIndicator(color: Color(0xFF009E60)),
+                  ),
+                ),
+              ] else if (!_isInitiated) ...[
+                // Main Initiate Button
+                SizedBox(
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: _initiatePaymentSession,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _selectedMethod == 'edfaly' ? const Color(0xFF009E60) : const Color(0xFFFF7A00),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.lock_rounded, size: 16, color: Colors.white),
+                        const SizedBox(width: 6),
+                        Text(
+                          isArabic
+                              ? 'المتابعة والدفع (${widget.amountLYD.toStringAsFixed(2)} د.ل)'
+                              : 'Proceed to Pay (${widget.amountLYD.toStringAsFixed(2)} LYD)',
+                          style: GoogleFonts.cairo(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else ...[
+                // Initiated State: Launch Checkout / Verify
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _launchCheckoutGateway,
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          side: const BorderSide(color: Color(0xFF009E60)),
+                        ),
+                        child: Text(
+                          isArabic ? 'فتح بوابة الدفع' : 'Open Gateway',
+                          style: GoogleFonts.cairo(
+                            color: const Color(0xFF009E60),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _isVerifying ? null : _checkPaymentCompletion,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7A00),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      child: _isVerifying
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : Text(
-                              isArabic ? 'التحقق من الدفع' : 'Verify Payment',
-                              style: GoogleFonts.cairo(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.5,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _isVerifying ? null : _checkPaymentCompletion,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF009E60),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        ),
+                        child: _isVerifying
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : Text(
+                                isArabic ? 'التحقق من الدفع' : 'Verify Payment',
+                                style: GoogleFonts.cairo(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              // One-click quick test button for Sandbox environment
+              if (_selectedMethod == 'edfaly') ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 38,
+                  child: OutlinedButton.icon(
+                    onPressed: _isVerifying ? null : _simulateTestCardSuccess,
+                    icon: const Icon(Icons.flash_on_rounded, size: 16, color: Color(0xFF059669)),
+                    label: Text(
+                      isArabic ? 'إتمام الاختبار ببطاقة إدفع لي (6666)' : 'Test Complete with Card (6666)',
+                      style: GoogleFonts.cairo(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF059669),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF0FDF4),
+                      side: const BorderSide(color: Color(0xFFA7F3D0)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 12),
+              // Security Guarantee Footer
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.verified_user_rounded, size: 12, color: Color(0xFF94A3B8)),
+                  const SizedBox(width: 4),
+                  Text(
+                    isArabic
+                        ? 'معاملة مشفرة وآمنة بالدينار الليبي عبر T-Lync'
+                        : 'Secure LYD transaction encrypted via T-Lync',
+                    style: GoogleFonts.cairo(
+                      fontSize: 10.5,
+                      color: const Color(0xFF94A3B8),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _launchCheckoutGateway,
-                child: Text(
-                  isArabic ? 'إعادة فتح صفحة الدفع' : 'Re-open Payment Page',
-                  style: GoogleFonts.cairo(
-                    color: const Color(0xFFFF7A00),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                  ),
+  Widget _buildMethodCard({
+    required String id,
+    required String title,
+    required String subtitle,
+    required bool isPopular,
+    required Color activeColor,
+    required IconData icon,
+  }) {
+    final isSelected = _selectedMethod == id;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedMethod = id;
+            _isInitiated = false;
+            _customRef = null;
+            _checkoutUrl = null;
+            _errorMessage = null;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? activeColor.withOpacity(0.08) : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isSelected ? activeColor : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.8 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: isSelected ? activeColor : const Color(0xFF64748B)),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.cairo(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  color: isSelected ? activeColor : const Color(0xFF1E293B),
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                  color: isSelected ? activeColor.withOpacity(0.8) : const Color(0xFF94A3B8),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCredentialRow({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+        child: Row(
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.cairo(fontSize: 11.5, color: const Color(0xFF047857), fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 6),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                value,
+                style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
+              ),
+            ),
+            const Spacer(),
+            const Icon(Icons.copy_rounded, size: 12, color: Color(0xFF059669)),
           ],
         ),
       ),
