@@ -63,6 +63,14 @@ abstract class ApiEndpoints {
   static const String activePopup = '/popups/active';
   static String popupClick(String id) => '/popups/$id/click';
 
+  // ── Marketplace ───────────────────────────────────────────
+  static const String marketplaceItems = '/marketplace/items';
+  static const String marketplaceFeatured = '/marketplace/featured';
+  static const String marketplaceCategories = '/marketplace/categories';
+  static const String marketplaceMakes = '/marketplace/makes';
+  static String marketplaceItem(String id) => '/marketplace/items/$id';
+  static const String marketplaceInquire = '/marketplace/inquire';
+
   // ── Admin ─────────────────────────────────────────────────
   static const String adminUsers = '/users/admin/users';
   static const String adminStats = '/users/admin/stats';

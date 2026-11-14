@@ -983,6 +983,13 @@ class AppTranslations extends Translations {
           'follow_up_log': 'Follow-up log',
           'choose_store': 'Choose store',
           'confirm_sale': 'Confirm sale',
+          'spurgo_marketplace': 'Spurgo Marketplace',
+          'spurgo_marketplace_desc': 'Browse and buy ready in-stock pieces directly',
+          'marketplace': 'Marketplace',
+          'in_stock_parts': 'In-Stock Parts',
+          'buy_via_whatsapp': 'Buy via WhatsApp',
+          'direct_call': 'Direct Call',
+          'reserve_piece': 'Reserve Piece',
         },
         'ar': {
           'bottom_home': 'الرئيسية',
@@ -1959,6 +1966,13 @@ class AppTranslations extends Translations {
           'follow_up_log': 'سجل المتابعة',
           'choose_store': 'اختر المتجر',
           'confirm_sale': 'تأكيد البيع',
+          'spurgo_marketplace': 'سوق سبورجو (قطع للبيع)',
+          'spurgo_marketplace_desc': 'تصفح واشترِ قطع الغيار الجاهزة والمتوفرة فوراً',
+          'marketplace': 'سوق سبورجو',
+          'in_stock_parts': 'قطع جاهزة للتسليم',
+          'buy_via_whatsapp': 'شراء عبر واتساب',
+          'direct_call': 'اتصال مباشر',
+          'reserve_piece': 'حجز القطعة',
         },
       };
 }

@@ -40,6 +40,10 @@ abstract class AppRoutes {
   static const createListing = '/listings/create';
   static const notifications = '/notifications';
   static const trackingDetail = '/tracking/detail';
+  // ── Marketplace ──────────────────────────────────────────
+  static const marketplace = '/marketplace';
+  static const marketplaceDetails = '/marketplace/details';
+
   // ── Points and Subscriptions ──────────────────────────────
   static const pointsCongrats = '/points-congrats';
   static const choosePlan = '/choose-plan';
