@@ -86,11 +86,13 @@ class RequestDetailsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Directionality(
                       textDirection: TextDirection.ltr,
                       child: Icon(
-                        isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                        ((Get.locale?.languageCode ?? 'ar').startsWith('ar'))
+                            ? Icons.chevron_right_rounded
+                            : Icons.chevron_left_rounded,
                         color: const Color(0xFF0F172A),
                         size: 20,
                       ),
@@ -137,11 +139,13 @@ class RequestDetailsScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                 ),
-                child: const Center(
+                child: Center(
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: Icon(
-                      isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                      ((Get.locale?.languageCode ?? 'ar').startsWith('ar'))
+                          ? Icons.chevron_right_rounded
+                          : Icons.chevron_left_rounded,
                       color: const Color(0xFF0F172A),
                       size: 20,
                     ),
