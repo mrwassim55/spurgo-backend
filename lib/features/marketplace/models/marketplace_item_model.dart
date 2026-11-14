@@ -141,3 +141,4 @@ class MarketplaceItemModel {
     return text.isNotEmpty ? text : (isArabic ? 'متوافق مع عدة موديلات' : 'Multi-model compatibility');
   }
 }
+

@@ -188,6 +188,31 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
 
                 const SizedBox(width: 8),
 
+                // Marketplace Quick Access Button
+                GestureDetector(
+                  onTap: () {
+                    if (Get.currentRoute != AppRoutes.marketplace) {
+                      Get.toNamed(AppRoutes.marketplace);
+                    }
+                  },
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFFF7A00).withOpacity(0.5), width: 1.2),
+                    ),
+                    child: const Icon(
+                      Icons.storefront_rounded,
+                      color: Color(0xFFFF7A00),
+                      size: 19,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
                 // 4. Notifications Button (38x38, 6px rounded, White BG, Slate Border)
                 GestureDetector(
                   onTap: () {

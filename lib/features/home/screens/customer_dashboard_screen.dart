@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/dashboard_controller.dart';
 import 'home_screen.dart';
+import '../../marketplace/screens/marketplace_screen.dart';
 import '../../requests/screens/requests_screen.dart';
 import '../../offers/screens/recommended_offers_screen.dart';
 import 'customer_menu_screen.dart';
@@ -15,6 +16,7 @@ class CustomerDashboardScreen extends GetView<DashboardController> {
 
   static const List<Widget> _screens = [
     HomeScreen(),
+    MarketplaceScreen(),
     RequestsScreen(),
     RecommendedOffersScreen(),
     TrackScreen(),
@@ -99,26 +101,33 @@ class CustomerDashboardScreen extends GetView<DashboardController> {
                   _buildNavItem(
                     index: 1,
                     currentIndex: currentIndex,
+                    icon: Icons.storefront_rounded,
+                    unselectedIcon: Icons.storefront_outlined,
+                    label: 'bottom_marketplace'.tr,
+                  ),
+                  _buildNavItem(
+                    index: 2,
+                    currentIndex: currentIndex,
                     icon: Icons.build_rounded,
                     unselectedIcon: Icons.build_outlined,
                     label: 'bottom_requests'.tr,
                   ),
                   _buildNavItem(
-                    index: 2,
+                    index: 3,
                     currentIndex: currentIndex,
                     icon: Icons.local_offer_rounded,
                     unselectedIcon: Icons.local_offer_outlined,
                     label: 'bottom_offers'.tr,
                   ),
                   _buildNavItem(
-                    index: 3,
+                    index: 4,
                     currentIndex: currentIndex,
                     icon: Icons.local_shipping_rounded,
                     unselectedIcon: Icons.local_shipping_outlined,
                     label: 'bottom_track'.tr,
                   ),
                   _buildNavItem(
-                    index: 4,
+                    index: 5,
                     currentIndex: currentIndex,
                     icon: Icons.grid_view_rounded,
                     unselectedIcon: Icons.grid_view_outlined,

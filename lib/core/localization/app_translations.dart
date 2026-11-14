@@ -5,6 +5,7 @@ class AppTranslations extends Translations {
   Map<String, Map<String, String>> get keys => {
         'en': {
           'bottom_home': 'Home',
+          'bottom_marketplace': 'Market',
           'bottom_requests': 'Search',
           'bottom_offers': 'Offers',
           'bottom_track': 'Track',
@@ -993,6 +994,7 @@ class AppTranslations extends Translations {
         },
         'ar': {
           'bottom_home': 'الرئيسية',
+          'bottom_marketplace': 'السوق',
           'bottom_requests': 'البحث',
           'bottom_offers': 'العروض',
           'bottom_track': 'التتبع',
