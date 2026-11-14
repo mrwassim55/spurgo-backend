@@ -54,7 +54,7 @@ class ChoosePlanScreen extends StatelessWidget {
                       child: Directionality(
                         textDirection: TextDirection.ltr,
                         child: Icon(
-                          Icons.chevron_left_rounded,
+                          isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
                           size: 18,
                           color: const Color(0xFF334155),
                         ),

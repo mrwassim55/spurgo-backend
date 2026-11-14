@@ -69,7 +69,9 @@ class TrackingDetailScreen extends StatelessWidget {
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: Icon(
-                      Icons.chevron_left_rounded,
+                      (Get.locale?.languageCode == 'en')
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
                       color: const Color(0xFFFF7A00),
                       size: 18,
                     ),
