@@ -49,3 +49,4 @@ class CategoryModel {
 
   String localizedName(bool isArabic) => isArabic ? nameAr : (nameEn.isNotEmpty ? nameEn : nameAr);
 }
+
