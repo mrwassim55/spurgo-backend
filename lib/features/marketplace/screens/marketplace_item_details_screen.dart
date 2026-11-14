@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/marketplace_controller.dart';
 import '../models/marketplace_item_model.dart';
+import '../../../core/widgets/spurgo_top_bar.dart';
 
 class MarketplaceItemDetailsScreen extends StatefulWidget {
   const MarketplaceItemDetailsScreen({super.key});
@@ -94,7 +95,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
@@ -111,7 +112,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
@@ -127,7 +128,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
@@ -144,7 +145,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
@@ -152,7 +153,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
 
               Obx(() => SizedBox(
                 width: double.infinity,
-                height: 46,
+                height: 44,
                 child: ElevatedButton(
                   onPressed: controller.isSubmittingInquiry.value
                       ? null
@@ -180,7 +181,8 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFFF7A00),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    elevation: 0,
                   ),
                   child: controller.isSubmittingInquiry.value
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
@@ -218,42 +220,11 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
+      appBar: SpurgoTopBar(
+        showBackButton: true,
+        onBack: () => Get.back(),
         backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          isArabic ? 'تفاصيل القطعة' : 'Part Details',
-          style: GoogleFonts.cairo(
-            color: const Color(0xFF0F172A),
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share_outlined, color: Color(0xFF0F172A), size: 20),
-            onPressed: () {
-              Clipboard.setData(ClipboardData(
-                text: 'قطعة غيار معروضة في سوق سبورجو: ${item.displayTitle(isArabic)} بسعر ${item.price} د.ل',
-              ));
-              Get.snackbar(
-                'تم النسخ',
-                'تم نسخ تفاصيل القطعة إلى الحافظة',
-                snackPosition: SnackPosition.BOTTOM,
-                backgroundColor: const Color(0xFF0F172A),
-                colorText: Colors.white,
-              );
-            },
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
-        ),
+        showBottomBorder: true,
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -438,18 +409,11 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   // Price card
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFEDD5), width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF7A00).withOpacity(0.06),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -544,8 +508,8 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                     ),
                     child: Column(
                       children: [
@@ -608,11 +572,11 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                       ),
                       child: Text(
                         item.description!,
@@ -708,7 +672,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF059669),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     elevation: 0,
                   ),
                 ),
@@ -725,7 +689,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F172A),
                   padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   elevation: 0,
                 ),
                 child: const Icon(Icons.call_rounded, color: Colors.white, size: 20),
@@ -741,8 +705,8 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                 onPressed: () => _showInquiryDialog(context, item, controller, isArabic),
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  side: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  side: const BorderSide(color: Color(0xFFFF7A00), width: 1.2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
                 child: const Icon(Icons.bookmark_add_outlined, color: Color(0xFFFF7A00), size: 22),
               ),

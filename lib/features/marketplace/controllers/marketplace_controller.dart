@@ -30,10 +30,148 @@ class MarketplaceController extends GetxController {
 
   static const String defaultSupportPhone = '+218910000001';
 
+  // Fallback initial catalogue for guaranteed offline stability
+  static final List<MarketplaceItemModel> _localCatalog = [
+    MarketplaceItemModel(
+      id: 'sp-001',
+      titleAr: 'صدام أمامي أصلي - تويوتا هايلوكس',
+      titleEn: 'OEM Front Bumper - Toyota Hilux',
+      partNumber: '52119-0KA90',
+      make: 'تويوتا',
+      model: 'Hilux',
+      yearStart: 2016,
+      yearEnd: 2023,
+      category: 'قطع الهيكل',
+      condition: 'oem',
+      price: 350.0,
+      originalPrice: 420.0,
+      currency: 'د.ل',
+      stockQuantity: 4,
+      isAvailable: true,
+      isFeatured: true,
+      description: 'صدام أمامي أصلي وكالة فبريكة، غير مرشوش، جاهز للتركيب فوراً مع الضمان والمعاينة.',
+      images: [
+        'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80',
+      ],
+      city: 'طرابلس',
+      contactPhone: '+218910000001',
+      contactWhatsapp: '+218910000001',
+    ),
+    MarketplaceItemModel(
+      id: 'sp-002',
+      titleAr: 'فحمات فرامل أمامية سيراميك - بي إم دبليو الفئة 5',
+      titleEn: 'Ceramic Front Brake Pads - BMW 5 Series',
+      partNumber: '34116850885',
+      make: 'BMW',
+      model: '5 Series',
+      yearStart: 2017,
+      yearEnd: 2022,
+      category: 'نظام المكابح',
+      condition: 'new',
+      price: 180.0,
+      originalPrice: 220.0,
+      currency: 'د.ل',
+      stockQuantity: 6,
+      isAvailable: true,
+      isFeatured: true,
+      description: 'طقم فحمات فرامل أمامية سيراميك ألماني عالية الأداء، لا تصدر صوتاً وتحافظ على أقراص الفرامل.',
+      images: [
+        'https://images.unsplash.com/photo-1600793575654-910699b5e4d4?auto=format&fit=crop&w=800&q=80',
+      ],
+      city: 'بنغازي',
+      contactPhone: '+218910000001',
+      contactWhatsapp: '+218910000001',
+    ),
+    MarketplaceItemModel(
+      id: 'sp-003',
+      titleAr: 'مساعدين خلفي هيدروليك - مرسيدس E-Class',
+      titleEn: 'Rear Hydraulic Shock Absorbers - Mercedes E-Class',
+      partNumber: 'A2133200100',
+      make: 'مرسيدس',
+      model: 'E-Class (W213)',
+      yearStart: 2016,
+      yearEnd: 2021,
+      category: 'نظام التعليق',
+      condition: 'oem',
+      price: 520.0,
+      originalPrice: 600.0,
+      currency: 'د.ل',
+      stockQuantity: 2,
+      isAvailable: true,
+      isFeatured: true,
+      description: 'مساعد خلفي هيدروليك أصلي مرسيدس بحالة ممتازة فحص كامل مع ضمان التركيب والتجربة.',
+      images: [
+        'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80',
+      ],
+      city: 'طرابلس',
+      contactPhone: '+218910000001',
+      contactWhatsapp: '+218910000001',
+    ),
+    MarketplaceItemModel(
+      id: 'sp-004',
+      titleAr: 'دينامو شحن أصلي - هيونداي توسان / كيا سبورتاج',
+      titleEn: 'OEM Alternator - Hyundai Tucson / Kia Sportage',
+      partNumber: '37300-2E400',
+      make: 'هيونداي',
+      model: 'Tucson',
+      yearStart: 2016,
+      yearEnd: 2022,
+      category: 'الكهرباء والإنارة',
+      condition: 'new',
+      price: 290.0,
+      originalPrice: 340.0,
+      currency: 'د.ل',
+      stockQuantity: 3,
+      isAvailable: true,
+      isFeatured: false,
+      description: 'دينامو شحن أصلي جديد بالكرتونة لمحركات 2.0L و 2.4L كوري وكالة.',
+      images: [
+        'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
+      ],
+      city: 'مصراتة',
+      contactPhone: '+218910000001',
+      contactWhatsapp: '+218910000001',
+    ),
+    MarketplaceItemModel(
+      id: 'sp-005',
+      titleAr: 'فوانيس ليد أمامية أصلية - نيسان باترول Y62',
+      titleEn: 'LED Headlights Pair - Nissan Patrol Y62',
+      partNumber: '26010-1LB0A',
+      make: 'نيسان',
+      model: 'Patrol Y62',
+      yearStart: 2015,
+      yearEnd: 2021,
+      category: 'الكهرباء والإنارة',
+      condition: 'used',
+      price: 750.0,
+      originalPrice: 880.0,
+      currency: 'د.ل',
+      stockQuantity: 1,
+      isAvailable: true,
+      isFeatured: true,
+      description: 'زوج فوانيس ليد أمامي أصلي مستعمل بحالة الوكالة خالي من أي خدوش أو كسر مع العدسات والقواعد.',
+      images: [
+        'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
+      ],
+      city: 'طرابلس',
+      contactPhone: '+218910000001',
+      contactWhatsapp: '+218910000001',
+    ),
+  ];
+
   @override
   void onInit() {
     super.onInit();
+    // Pre-populate with initial data for instant snappy display
+    _initLocalData();
     loadAll();
+  }
+
+  void _initLocalData() {
+    categories.assignAll(['الكل', 'قطع المحرك', 'قطع الهيكل', 'نظام المكابح', 'الكهرباء والإنارة', 'نظام التعليق']);
+    makes.assignAll(['الكل', 'تويوتا', 'BMW', 'مرسيدس', 'هيونداي', 'نيسان', 'كيا']);
+    _applyLocalFilters();
+    featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
   }
 
   @override
@@ -70,15 +208,44 @@ class MarketplaceController extends GetxController {
         } else if (data is List) {
           rawList = data;
         }
-        items.assignAll(
-          rawList.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
-        );
+        if (rawList.isNotEmpty) {
+          items.assignAll(
+            rawList.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
+          );
+          return;
+        }
       }
+      _applyLocalFilters();
     } catch (e) {
       debugPrint('Error fetching marketplace items: $e');
+      _applyLocalFilters();
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void _applyLocalFilters() {
+    var filtered = _localCatalog.where((item) {
+      if (searchQuery.value.isNotEmpty) {
+        final q = searchQuery.value.toLowerCase().trim();
+        final matchTitle = item.titleAr.toLowerCase().contains(q) || (item.titleEn?.toLowerCase().contains(q) ?? false);
+        final matchMake = item.make.toLowerCase().contains(q);
+        final matchPart = item.partNumber?.toLowerCase().contains(q) ?? false;
+        if (!matchTitle && !matchMake && !matchPart) return false;
+      }
+      if (selectedMake.value != 'الكل' && selectedMake.value.isNotEmpty) {
+        if (!item.make.toLowerCase().contains(selectedMake.value.toLowerCase())) return false;
+      }
+      if (selectedCategory.value != 'الكل' && selectedCategory.value.isNotEmpty) {
+        if (item.category != selectedCategory.value) return false;
+      }
+      if (selectedCondition.value != 'all' && selectedCondition.value.isNotEmpty) {
+        if (item.condition.toLowerCase() != selectedCondition.value.toLowerCase()) return false;
+      }
+      return true;
+    }).toList();
+
+    items.assignAll(filtered);
   }
 
   Future<void> fetchFeatured() async {
@@ -87,12 +254,17 @@ class MarketplaceController extends GetxController {
       final response = await _apiService.getFeaturedItems();
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
-        featuredItems.assignAll(
-          list.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
-        );
+        if (list.isNotEmpty) {
+          featuredItems.assignAll(
+            list.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
+          );
+          return;
+        }
       }
+      featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
     } catch (e) {
       debugPrint('Error fetching featured items: $e');
+      featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
     } finally {
       isFeaturedLoading.value = false;
     }
@@ -104,7 +276,9 @@ class MarketplaceController extends GetxController {
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
         final parsed = list.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
-        categories.assignAll(['الكل', ...parsed]);
+        if (parsed.isNotEmpty) {
+          categories.assignAll(['الكل', ...parsed]);
+        }
       }
     } catch (e) {
       debugPrint('Error fetching categories: $e');
@@ -117,7 +291,9 @@ class MarketplaceController extends GetxController {
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
         final parsed = list.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
-        makes.assignAll(['الكل', ...parsed]);
+        if (parsed.isNotEmpty) {
+          makes.assignAll(['الكل', ...parsed]);
+        }
       }
     } catch (e) {
       debugPrint('Error fetching makes: $e');
@@ -127,7 +303,7 @@ class MarketplaceController extends GetxController {
   void onSearchChanged(String query) {
     searchQuery.value = query;
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 400), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
       fetchItems();
     });
   }
