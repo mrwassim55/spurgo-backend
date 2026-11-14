@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/marketplace_controller.dart';
 import '../models/marketplace_item_model.dart';
+import '../services/marketplace_api_service.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
 
 class MarketplaceItemDetailsScreen extends StatefulWidget {
@@ -16,6 +17,63 @@ class MarketplaceItemDetailsScreen extends StatefulWidget {
 class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScreen> {
   final PageController _pageController = PageController();
   int _currentImageIndex = 0;
+  MarketplaceItemModel? _item;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveItem();
+  }
+
+  void _resolveItem() async {
+    final args = Get.arguments;
+    if (args is MarketplaceItemModel) {
+      setState(() => _item = args);
+      return;
+    }
+
+    String? targetId;
+    if (args is String && args.isNotEmpty) {
+      targetId = args;
+    } else if (args is Map && args['itemId'] != null) {
+      targetId = args['itemId'].toString();
+    } else if (args is Map && args['id'] != null) {
+      targetId = args['id'].toString();
+    } else if (Get.parameters['id'] != null && Get.parameters['id']!.isNotEmpty) {
+      targetId = Get.parameters['id'];
+    }
+
+    if (targetId != null && targetId.isNotEmpty) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+      try {
+        final api = MarketplaceApiService();
+        final res = await api.getItemDetails(targetId);
+        if (res.statusCode == 200 && res.data != null) {
+          final data = res.data is Map<String, dynamic> ? res.data : Map<String, dynamic>.from(res.data);
+          if (mounted) {
+            setState(() {
+              _item = MarketplaceItemModel.fromJson(data);
+              _isLoading = false;
+            });
+          }
+          return;
+        }
+      } catch (e) {
+        debugPrint('Error fetching item details by id: $e');
+      }
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'تعذر تحميل بيانات القطعة، يرجى المحاولة لاحقاً';
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -202,17 +260,44 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
 
   @override
   Widget build(BuildContext context) {
-    final MarketplaceItemModel? item = Get.arguments as MarketplaceItemModel?;
     final controller = Get.isRegistered<MarketplaceController>()
         ? Get.find<MarketplaceController>()
         : Get.put(MarketplaceController());
 
     final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
 
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: SpurgoTopBar(
+          showBackButton: true,
+          onBack: () => Get.back(),
+          backgroundColor: Colors.white,
+          showBottomBorder: true,
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: Color(0xFFFF7A00)),
+        ),
+      );
+    }
+
+    final MarketplaceItemModel? item = _item;
+
     if (item == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('تفاصيل القطعة')),
-        body: const Center(child: Text('لم يتم العثور على القطعة')),
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: SpurgoTopBar(
+          showBackButton: true,
+          onBack: () => Get.back(),
+          backgroundColor: Colors.white,
+          showBottomBorder: true,
+        ),
+        body: Center(
+          child: Text(
+            _errorMessage ?? (isArabic ? 'لم يتم العثور على القطعة' : 'Item not found'),
+            style: GoogleFonts.cairo(fontSize: 14, color: const Color(0xFF64748B)),
+          ),
+        ),
       );
     }
 
