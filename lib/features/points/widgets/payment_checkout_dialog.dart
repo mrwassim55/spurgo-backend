@@ -324,19 +324,24 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.science_rounded, size: 16, color: Color(0xFF059669)),
-                              const SizedBox(width: 6),
-                              Text(
-                                isArabic ? 'بيئة الاختبار التجريبية (Edfaly Test)' : 'Edfaly Sandbox Test Card',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF065F46),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.science_rounded, size: 16, color: Color(0xFF059669)),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    isArabic ? 'بيئة الاختبار التجريبية (Edfaly Test)' : 'Edfaly Sandbox Test Card',
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF065F46),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           GestureDetector(
                             onTap: () => setState(() => _showTestCard = !_showTestCard),
@@ -480,14 +485,17 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                       children: [
                         const Icon(Icons.lock_rounded, size: 16, color: Colors.white),
                         const SizedBox(width: 6),
-                        Text(
-                          isArabic
-                              ? 'المتابعة والدفع (${widget.amountLYD.toStringAsFixed(2)} د.ل)'
-                              : 'Proceed to Pay (${widget.amountLYD.toStringAsFixed(2)} LYD)',
-                          style: GoogleFonts.cairo(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                        Flexible(
+                          child: Text(
+                            isArabic
+                                ? 'المتابعة والدفع (${widget.amountLYD.toStringAsFixed(2)} د.ل)'
+                                : 'Proceed to Pay (${widget.amountLYD.toStringAsFixed(2)} LYD)',
+                            style: GoogleFonts.cairo(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -561,6 +569,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF059669),
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: const Color(0xFFF0FDF4),
@@ -578,14 +587,18 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                 children: [
                   const Icon(Icons.verified_user_rounded, size: 12, color: Color(0xFF94A3B8)),
                   const SizedBox(width: 4),
-                  Text(
-                    isArabic
-                        ? 'معاملة مشفرة وآمنة بالدينار الليبي عبر T-Lync'
-                        : 'Secure LYD transaction encrypted via T-Lync',
-                    style: GoogleFonts.cairo(
-                      fontSize: 10.5,
-                      color: const Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      isArabic
+                          ? 'معاملة مشفرة وآمنة بالدينار الليبي عبر T-Lync'
+                          : 'Secure LYD transaction encrypted via T-Lync',
+                      style: GoogleFonts.cairo(
+                        fontSize: 10.5,
+                        color: const Color(0xFF94A3B8),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
