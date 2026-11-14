@@ -123,7 +123,25 @@ class CustomerMenuScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFF7A00), size: 14),
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E293B),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFF475569), width: 1.2),
+                            ),
+                            child: const Center(
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Icon(
+                                  Icons.chevron_left_rounded,
+                                  size: 15,
+                                  color: Color(0xFFFF7A00),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
