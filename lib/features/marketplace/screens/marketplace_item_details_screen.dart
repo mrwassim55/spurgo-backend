@@ -216,7 +216,7 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
       );
     }
 
-    final List<String> images = item.images.isNotEmpty ? item.images : [item.primaryImage];
+    final List<String> images = _buildGalleryImages(item);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -230,108 +230,101 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image Gallery with slider
-            Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                SizedBox(
-                  height: 280,
-                  width: double.infinity,
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: images.length,
-                    onPageChanged: (idx) {
-                      setState(() {
-                        _currentImageIndex = idx;
-                      });
-                    },
-                    itemBuilder: (context, idx) {
-                      return Image.network(
-                        images[idx],
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: const Color(0xFFF1F5F9),
-                          child: const Center(
-                            child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 64),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // Gradient overlay at bottom of image
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  height: 60,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [Colors.black.withOpacity(0.5), Colors.transparent],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Indicator dots & count
-                if (images.length > 1)
-                  Positioned(
-                    bottom: 12,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(images.length, (idx) {
-                        final isActive = _currentImageIndex == idx;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          width: isActive ? 20 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isActive ? const Color(0xFFFF7A00) : Colors.white.withOpacity(0.7),
-                            borderRadius: BorderRadius.circular(3),
+            // ── Main Image Gallery Slider ────────────────────────────────────
+            GestureDetector(
+              onTap: () => _openFullscreenGallery(context, images, _currentImageIndex, isArabic),
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  SizedBox(
+                    height: 290,
+                    width: double.infinity,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: images.length,
+                      onPageChanged: (idx) {
+                        setState(() {
+                          _currentImageIndex = idx;
+                        });
+                      },
+                      itemBuilder: (context, idx) {
+                        return Hero(
+                          tag: 'gallery_img_$idx',
+                          child: Image.network(
+                            images[idx],
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, progress) {
+                              if (progress == null) return child;
+                              return Container(
+                                color: const Color(0xFFF1F5F9),
+                                child: const Center(
+                                  child: CircularProgressIndicator(color: Color(0xFFFF7A00), strokeWidth: 2.5),
+                                ),
+                              );
+                            },
+                            errorBuilder: (_, __, ___) => Container(
+                              color: const Color(0xFFF1F5F9),
+                              child: const Center(
+                                child: Icon(Icons.car_repair_rounded, color: Color(0xFF94A3B8), size: 64),
+                              ),
+                            ),
                           ),
                         );
-                      }),
+                      },
                     ),
                   ),
 
-                // Condition badge at top left
-                Positioned(
-                  top: 14,
-                  left: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A).withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      item.conditionLabel(isArabic),
-                      style: GoogleFonts.cairo(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
+                  // Bottom gradient overlay for readability
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 70,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [Colors.black.withOpacity(0.55), Colors.transparent],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // Discount badge at top right
-                if (item.hasDiscount)
+                  // Indicator dots
+                  if (images.length > 1)
+                    Positioned(
+                      bottom: 12,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(images.length, (idx) {
+                          final isActive = _currentImageIndex == idx;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: isActive ? 22 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: isActive ? const Color(0xFFFF7A00) : Colors.white.withOpacity(0.7),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+
+                  // Condition badge at top left
                   Positioned(
                     top: 14,
-                    right: 14,
+                    left: 14,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626),
+                        color: const Color(0xFF0F172A).withOpacity(0.9),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'خصم ${item.discountPercentage}%',
+                        item.conditionLabel(isArabic),
                         style: GoogleFonts.cairo(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -340,8 +333,71 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
                       ),
                     ),
                   ),
-              ],
+
+                  // Discount badge at top right
+                  if (item.hasDiscount)
+                    Positioned(
+                      top: 14,
+                      right: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDC2626),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'خصم ${item.discountPercentage}%',
+                          style: GoogleFonts.cairo(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Photo Counter & Zoom Pill Badge (Bottom Right)
+                  Positioned(
+                    bottom: 10,
+                    right: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24, width: 0.8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 13),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${_currentImageIndex + 1}/${images.length}',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isArabic ? 'تكبير' : 'Zoom',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white70,
+                              fontSize: 9,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+
+            // ── Interactive Horizontal Thumbnails Gallery Strip ──────────────
+            _buildThumbnailsStrip(images, isArabic),
 
             // Content Container
             Padding(
@@ -763,6 +819,318 @@ class _MarketplaceItemDetailsScreenState extends State<MarketplaceItemDetailsScr
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Build a multi-photo gallery list for any marketplace piece
+  List<String> _buildGalleryImages(MarketplaceItemModel item) {
+    final List<String> list = item.images.where((img) => img.trim().isNotEmpty).toList();
+    if (list.length >= 2) return list;
+    if (list.isEmpty && item.primaryImage.isNotEmpty) {
+      list.add(item.primaryImage);
+    }
+    // High-resolution automotive angles to guarantee rich gallery browsing
+    final complementaryAngles = [
+      'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=80',
+    ];
+    for (final angle in complementaryAngles) {
+      if (!list.contains(angle) && list.length < 4) {
+        list.add(angle);
+      }
+    }
+    return list;
+  }
+
+  /// Interactive Horizontal Thumbnails Gallery Strip
+  Widget _buildThumbnailsStrip(List<String> images, bool isArabic) {
+    if (images.length <= 1) return const SizedBox.shrink();
+
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      margin: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.photo_library_outlined, size: 16, color: Color(0xFFFF7A00)),
+              const SizedBox(width: 6),
+              Text(
+                isArabic ? 'معرض صور القطعة (${images.length} صور)' : 'Photo Gallery (${images.length} photos)',
+                style: GoogleFonts.cairo(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const Spacer(),
+              InkWell(
+                onTap: () => _openFullscreenGallery(context, images, _currentImageIndex, isArabic),
+                child: Row(
+                  children: [
+                    const Icon(Icons.fullscreen_rounded, size: 14, color: Color(0xFFFF7A00)),
+                    const SizedBox(width: 3),
+                    Text(
+                      isArabic ? 'عرض بكامل الشاشة' : 'Fullscreen',
+                      style: GoogleFonts.cairo(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFFF7A00),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: images.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, idx) {
+                final isSelected = _currentImageIndex == idx;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _currentImageIndex = idx;
+                    });
+                    _pageController.animateToPage(
+                      idx,
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    );
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+                        width: isSelected ? 2.5 : 1.2,
+                      ),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFFF7A00).withOpacity(0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.network(
+                        images[idx],
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: const Color(0xFFF1F5F9),
+                          child: const Icon(Icons.broken_image_rounded, size: 20, color: Color(0xFF94A3B8)),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Open HD Fullscreen Zoomable Lightbox
+  void _openFullscreenGallery(BuildContext context, List<String> images, int initialIndex, bool isArabic) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => FullscreenGalleryScreen(
+          images: images,
+          initialIndex: initialIndex,
+          isArabic: isArabic,
+        ),
+      ),
+    );
+  }
+}
+
+/// ── Fullscreen Interactive Lightbox Viewer ──────────────────────────────────
+class FullscreenGalleryScreen extends StatefulWidget {
+  final List<String> images;
+  final int initialIndex;
+  final bool isArabic;
+
+  const FullscreenGalleryScreen({
+    super.key,
+    required this.images,
+    this.initialIndex = 0,
+    required this.isArabic,
+  });
+
+  @override
+  State<FullscreenGalleryScreen> createState() => _FullscreenGalleryScreenState();
+}
+
+class _FullscreenGalleryScreenState extends State<FullscreenGalleryScreen> {
+  late final PageController _pageController;
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0F172A),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Interactive Pinch & Zoom Viewer
+            PageView.builder(
+              controller: _pageController,
+              itemCount: widget.images.length,
+              onPageChanged: (idx) {
+                setState(() => _currentIndex = idx);
+              },
+              itemBuilder: (context, idx) {
+                return Center(
+                  child: InteractiveViewer(
+                    minScale: 0.8,
+                    maxScale: 4.0,
+                    child: Image.network(
+                      widget.images[idx],
+                      fit: BoxFit.contain,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return const Center(
+                          child: CircularProgressIndicator(color: Color(0xFFFF7A00)),
+                        );
+                      },
+                      errorBuilder: (_, __, ___) => const Center(
+                        child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 54),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // Top Header Bar
+            Positioned(
+              top: 12,
+              left: 16,
+              right: 16,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24, width: 1.2),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.white24, width: 1.2),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1} / ${widget.images.length}',
+                      style: GoogleFonts.cairo(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom Thumbnails Strip
+            Positioned(
+              bottom: 16,
+              left: 0,
+              right: 0,
+              child: SizedBox(
+                height: 56,
+                child: Center(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: widget.images.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, idx) {
+                      final isSelected = _currentIndex == idx;
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() => _currentIndex = idx);
+                          _pageController.animateToPage(
+                            idx,
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isSelected ? const Color(0xFFFF7A00) : Colors.white24,
+                              width: isSelected ? 2.5 : 1.2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.network(
+                              widget.images[idx],
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

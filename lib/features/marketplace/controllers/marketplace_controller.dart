@@ -55,6 +55,9 @@ class MarketplaceController extends GetxController {
       description: 'صدام أمامي أصلي وكالة فبريكة، غير مرشوش، جاهز للتركيب فوراً مع الضمان والمعاينة.',
       images: [
         'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=800&q=80',
       ],
       city: 'طرابلس',
       contactPhone: '+218910000001',
@@ -80,6 +83,9 @@ class MarketplaceController extends GetxController {
       description: 'طقم فحمات فرامل أمامية سيراميك ألماني عالية الأداء، لا تصدر صوتاً وتحافظ على أقراص الفرامل.',
       images: [
         'https://images.unsplash.com/photo-1600793575654-910699b5e4d4?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1555353540-64580b51c258?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80',
       ],
       city: 'بنغازي',
       contactPhone: '+218910000001',
@@ -105,6 +111,8 @@ class MarketplaceController extends GetxController {
       description: 'مساعد خلفي هيدروليك أصلي مرسيدس بحالة ممتازة فحص كامل مع ضمان التركيب والتجربة.',
       images: [
         'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80',
       ],
       city: 'طرابلس',
       contactPhone: '+218910000001',
@@ -130,6 +138,8 @@ class MarketplaceController extends GetxController {
       description: 'دينامو شحن أصلي جديد بالكرتونة لمحركات 2.0L و 2.4L كوري وكالة.',
       images: [
         'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
       ],
       city: 'مصراتة',
       contactPhone: '+218910000001',
@@ -155,6 +165,8 @@ class MarketplaceController extends GetxController {
       description: 'زوج فوانيس ليد أمامي أصلي مستعمل بحالة الوكالة خالي من أي خدوش أو كسر مع العدسات والقواعد.',
       images: [
         'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80',
       ],
       city: 'طرابلس',
       contactPhone: '+218910000001',
