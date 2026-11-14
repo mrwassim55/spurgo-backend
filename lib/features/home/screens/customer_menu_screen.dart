@@ -56,73 +56,76 @@ class CustomerMenuScreen extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: const Color(0xFF334155), width: 1.2),
               ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => Get.toNamed(AppRoutes.marketplace),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Get.toNamed(AppRoutes.marketplace),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+                              ),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            borderRadius: BorderRadius.circular(6),
+                            child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 22),
                           ),
-                          child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    _tr('spurgo_marketplace', 'Spurgo Marketplace', 'سوق سبورجو (قطع للبيع)'),
-                                    style: GoogleFonts.cairo(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDC2626),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      _tr('new_tag', 'NEW', 'جديد'),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      _tr('spurgo_marketplace', 'Spurgo Marketplace', 'سوق سبورجو (قطع للبيع)'),
                                       style: GoogleFonts.cairo(
-                                        fontSize: 9,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                _tr('spurgo_marketplace_desc', 'Browse and buy ready in-stock pieces directly', 'تصفح واشترِ قطع الغيار الجاهزة والمتوفرة فوراً'),
-                                style: GoogleFonts.cairo(
-                                  fontSize: 10.5,
-                                  color: const Color(0xFF94A3B8),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDC2626),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        _tr('new_tag', 'NEW', 'جديد'),
+                                        style: GoogleFonts.cairo(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  _tr('spurgo_marketplace_desc', 'Browse and buy ready in-stock pieces directly', 'تصفح واشترِ قطع الغيار الجاهزة والمتوفرة فوراً'),
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 10.5,
+                                    color: const Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFF7A00), size: 14),
-                      ],
+                          const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFF7A00), size: 14),
+                        ],
+                      ),
                     ),
                   ),
                 ),
