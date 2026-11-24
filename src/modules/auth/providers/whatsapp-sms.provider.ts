@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ISmsProvider } from '../interfaces/sms-provider.interface';
+import { toMsisdn } from '../phone';
 
 // Meta WhatsApp Cloud API. OTP uses an approved "authentication" template with a copy-code button.
 export class WhatsappSmsProvider implements ISmsProvider {
@@ -13,11 +14,6 @@ export class WhatsappSmsProvider implements ISmsProvider {
     private readonly apiVersion = 'v21.0',
   ) {}
 
-  private toE164Digits(phone: string): string {
-    const digits = (phone || '').replace(/\D/g, '');
-    return digits.startsWith('0') ? '218' + digits.slice(1) : digits; // local Libyan 09x -> 2189x
-  }
-
   private async send(body: Record<string, any>): Promise<void> {
     const res = await fetch(
       `https://graph.facebook.com/${this.apiVersion}/${this.phoneNumberId}/messages`,
@@ -25,6 +21,7 @@ export class WhatsappSmsProvider implements ISmsProvider {
         method: 'POST',
         headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messaging_product: 'whatsapp', ...body }),
+        signal: AbortSignal.timeout(8000), // don't hold up the SMS fallback
       },
     );
     if (!res.ok) {
@@ -35,7 +32,7 @@ export class WhatsappSmsProvider implements ISmsProvider {
 
   async sendOtp(phoneNumber: string, code: string): Promise<void> {
     await this.send({
-      to: this.toE164Digits(phoneNumber),
+      to: toMsisdn(phoneNumber),
       type: 'template',
       template: {
         name: this.otpTemplate,
@@ -50,6 +47,6 @@ export class WhatsappSmsProvider implements ISmsProvider {
 
   // Free text only works inside a 24h customer session; SmsService falls back to SMS otherwise.
   async sendSms(phoneNumber: string, message: string): Promise<void> {
-    await this.send({ to: this.toE164Digits(phoneNumber), type: 'text', text: { body: message } });
+    await this.send({ to: toMsisdn(phoneNumber), type: 'text', text: { body: message } });
   }
 }

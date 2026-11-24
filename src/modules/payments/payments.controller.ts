@@ -10,6 +10,7 @@ import {
   UseGuards,
   Request,
   Header,
+  HttpCode,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -69,7 +70,13 @@ export class PaymentsController {
     @Body('phone') phone?: string,
     @Body('paymentMethod') paymentMethod?: string,
   ) {
-    return this.paymentsService.initiatePayment(req.user.id, planId, phone, paymentMethod);
+    return this.paymentsService.initiatePayment(
+      req.user.id,
+      planId,
+      phone,
+      paymentMethod,
+      `${req.protocol}://${req.get('host')}`, // used when APP_BACKEND_URL is not set
+    );
   }
 
   @UseGuards(AuthGuard('jwt'))
@@ -82,11 +89,13 @@ export class PaymentsController {
     return this.paymentsService.verifyTransaction(customRef, req.user.id, body);
   }
 
+  @HttpCode(200)
   @Post('webhook')
   async handleWebhook(@Body() body: any) {
     return this.paymentsService.handleWebhook(body);
   }
 
+  @HttpCode(200)
   @Post('tlync/webhook')
   async handleTlyncWebhook(@Body() body: any) {
     return this.paymentsService.handleWebhook(body);
@@ -101,6 +110,7 @@ export class PaymentsController {
     return this.paymentsService.renderEdfalyHostedPage(customRef, phone);
   }
 
+  @HttpCode(200)
   @Post('edfaly/process')
   @Header('Content-Type', 'text/html')
   async processEdfalyForm(@Body() body: any) {
@@ -110,38 +120,7 @@ export class PaymentsController {
   @Get('redirect')
   @Header('Content-Type', 'text/html')
   async handleRedirect(@Query('customRef') customRef: string) {
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Spurgo Payment Complete</title>
-  <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 40px 20px; background-color: #F9F9F9; color: #1A1A1A; }
-    .card { background: white; border-radius: 24px; padding: 36px 24px; max-width: 420px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-    .icon { width: 72px; height: 72px; background: #FFF5EC; border-radius: 50%; color: #FF7A00; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 36px; }
-    h2 { color: #1A1A1A; margin-bottom: 8px; }
-    p { color: #666; font-size: 14px; margin-bottom: 24px; }
-    .btn { background: #FF7A00; color: white; border: none; padding: 14px 28px; border-radius: 14px; font-weight: bold; font-size: 16px; cursor: pointer; text-decoration: none; display: inline-block; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="icon">✓</div>
-    <h2>Payment Complete!</h2>
-    <p>Your payment session (Reference: <strong>${customRef || 'N/A'}</strong>) has been completed.</p>
-    <p>Points have been credited to your account.</p>
-    <a href="spurgo://payment-result?ref=${customRef}" class="btn">Return to Spurgo App</a>
-  </div>
-  <script>
-    setTimeout(function() {
-      window.location.href = "spurgo://payment-result?ref=${customRef}";
-    }, 1500);
-  </script>
-</body>
-</html>
-    `;
+    return this.paymentsService.renderRedirect(customRef);
   }
 
   @UseGuards(AuthGuard('jwt'))

@@ -20,7 +20,7 @@ import { AuthService } from './auth.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { UsersService } from '../users/users.service';
 import { SmsService } from './sms.service';
-import type { WhatsappSettingsInput } from './sms.service';
+import type { MasafaSettingsInput, WhatsappSettingsInput } from './sms.service';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../users/entities/user.entity';
@@ -67,7 +67,7 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.ADMIN)
   @Post('admin/masafa')
-  saveMasafaSettings(@Body() body: any) {
+  saveMasafaSettings(@Body() body: MasafaSettingsInput) {
     return this.smsService.saveMasafaSettings(body);
   }
 
@@ -75,11 +75,6 @@ export class AuthController {
   @Roles(UserRole.ADMIN)
   @Post('admin/masafa/test')
   testMasafaAdmin(@Body('phoneNumber') phoneNumber: string, @Body('code') code?: string) {
-    return this.smsService.sendMasafaTest(phoneNumber, code);
-  }
-
-  @Post('test-sms-otp')
-  testSmsOtp(@Body('phoneNumber') phoneNumber: string, @Body('code') code?: string) {
     return this.smsService.sendMasafaTest(phoneNumber, code);
   }
 

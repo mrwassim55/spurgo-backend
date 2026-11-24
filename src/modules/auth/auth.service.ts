@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
 import { User, UserRole } from '../users/entities/user.entity';
 import { SystemConfig } from '../users/entities/system-config.entity';
 import { AdminNotification } from '../users/entities/admin-notification.entity';
@@ -113,7 +114,7 @@ export class AuthService implements OnApplicationBootstrap {
     };
 
     // Generate 6-digit OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes expiry
 
     // Delete any existing code for this email to prevent unique constraint conflict
@@ -340,7 +341,7 @@ export class AuthService implements OnApplicationBootstrap {
       );
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
     // Keep same configuration, update code, expiresAt, and lastSentAt
@@ -351,13 +352,20 @@ export class AuthService implements OnApplicationBootstrap {
     
     await this.emailVerificationRepository.save(existingVerification);
 
-    // Extract phone number if available in pending registration data
+    // Pending sign-ups keep their phone in registrationData; password resets belong to an existing account.
     let phoneNumber = '';
+    let mailTo = normalizedEmail;
     if (existingVerification.registrationData) {
       try {
         const payload = JSON.parse(existingVerification.registrationData);
         phoneNumber = payload.phoneNumber || '';
       } catch (e) {}
+    } else if (existingVerification.purpose === 'password_reset') {
+      const account = await this.usersRepository.findOne({
+        where: [{ email: normalizedEmail }, { phoneNumber: normalizedEmail }],
+      });
+      phoneNumber = account?.phoneNumber || '';
+      mailTo = account?.email || normalizedEmail;
     }
 
     if (phoneNumber) {
@@ -367,7 +375,7 @@ export class AuthService implements OnApplicationBootstrap {
     }
 
     if (existingVerification.purpose === 'password_reset') {
-      this.mailService.sendPasswordReset(normalizedEmail, code).catch((e) => {
+      this.mailService.sendPasswordReset(mailTo, code).catch((e) => {
         console.error('Failed to send verification email during resend:', e);
       });
     } else {
@@ -408,7 +416,7 @@ export class AuthService implements OnApplicationBootstrap {
       }
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes expiry
 
     // Delete any existing password reset verification codes for this email
@@ -430,7 +438,7 @@ export class AuthService implements OnApplicationBootstrap {
       });
     }
 
-    this.mailService.sendPasswordReset(normalizedEmail, code).catch((e) => {
+    this.mailService.sendPasswordReset(user.email, code).catch((e) => {
       console.error('Failed to send password reset email:', e);
     });
 
@@ -506,7 +514,10 @@ export class AuthService implements OnApplicationBootstrap {
 
     const email = payload.email;
     const user = await this.usersRepository.findOne({
-      where: { email, isEmailVerified: true },
+      where: [
+        { email, isEmailVerified: true },
+        { phoneNumber: email, isEmailVerified: true }, // reset was requested by phone number
+      ],
     });
 
     if (!user) {

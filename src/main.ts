@@ -20,6 +20,7 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // TLS ends at the proxy: keeps req.protocol 'https' in payment callback URLs
   app.use((req: any, res: any, next: any) => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Content-Type-Options', 'nosniff');

@@ -52,25 +52,12 @@ export interface WhatsappSettingsInput {
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
-  private provider: ISmsProvider; // SMS provider (Masafa or console)
+  private masafa?: { key: string; provider: MasafaSmsProvider }; // reused so its login token is kept
 
   constructor(
     private readonly configService: ConfigService,
     @Optional() @InjectRepository(SystemConfig) private readonly configRepo?: Repository<SystemConfig>,
-  ) {
-    const token = this.configService.get<string>('MASAFA_TOKEN') || DEFAULT_MASAFA_TOKEN;
-    const username = this.configService.get<string>('MASAFA_USERNAME');
-    const password = this.configService.get<string>('MASAFA_PASSWORD');
-    const senderId = this.configService.get<string>('MASAFA_SENDER_ID') || '13201';
-
-    if (token || (username && password)) {
-      this.provider = new MasafaSmsProvider(username, password, senderId, token);
-      this.logger.log('SMS provider: Masafa (Al-Masafa SMS Gateway V2)');
-    } else {
-      this.provider = new ConsoleSmsProvider();
-      this.logger.warn('SMS provider: console (Masafa credentials not configured)');
-    }
-  }
+  ) {}
 
   // ---- Masafa SMS Configuration ----
   async getMasafaConfig() {
@@ -79,7 +66,7 @@ export class SmsService {
     const env = (k: string) => this.configService.get<string>(k) || '';
 
     return {
-      enabled: db[MASAFA.enabled] !== undefined ? db[MASAFA.enabled] === 'true' : true,
+      enabled: db[MASAFA.enabled] !== undefined ? db[MASAFA.enabled] === 'true' : env('SMS_PROVIDER') !== 'console',
       token: db[MASAFA.token] || env('MASAFA_TOKEN') || DEFAULT_MASAFA_TOKEN,
       username: db[MASAFA.username] || env('MASAFA_USERNAME'),
       password: db[MASAFA.password] || env('MASAFA_PASSWORD'),
@@ -98,7 +85,7 @@ export class SmsService {
       tokenHint: c.token ? `••••${c.token.slice(-8)}` : '',
       ready: c.enabled && (!!c.token || (!!c.username && !!c.password)),
       source: c.source,
-      gateway: 'Al-Masafa V2 (rasaelV2.almasafa.ly)',
+      gateway: 'Al-Masafa',
     };
   }
 
@@ -118,20 +105,13 @@ export class SmsService {
   async sendMasafaTest(phoneNumber: string, code: string = '123456') {
     if (!phoneNumber?.trim()) throw new BadRequestException('phoneNumber is required');
     const cfg = await this.getMasafaConfig();
-    const provider = new MasafaSmsProvider(
-      cfg.username,
-      cfg.password,
-      cfg.senderId,
-      cfg.token,
-    );
-
     try {
-      await provider.sendOtp(phoneNumber, code);
+      await this.masafaProvider(cfg).sendOtp(phoneNumber, code);
       return {
         ok: true,
         phoneNumber,
         code,
-        message: 'SMS OTP sent successfully via Masafa Gateway V2',
+        message: 'SMS accepted by the Masafa gateway',
       };
     } catch (e) {
       throw new BadRequestException(`Masafa SMS API Error: ${(e as Error).message}`);
@@ -155,6 +135,7 @@ export class SmsService {
 
   async getWhatsappSettingsView() {
     const c = await this.getWhatsappConfig();
+    const sms = await this.getSmsProvider();
     return {
       enabled: c.enabled,
       phoneNumberId: c.phoneNumberId,
@@ -164,7 +145,7 @@ export class SmsService {
       tokenHint: c.token ? `••••${c.token.slice(-4)}` : '',
       ready: c.enabled && !!(c.token && c.phoneNumberId && c.template),
       source: c.source,
-      fallback: this.provider instanceof MasafaSmsProvider ? 'masafa' : 'console',
+      fallback: sms instanceof MasafaSmsProvider ? 'masafa' : 'console',
     };
   }
 
@@ -198,17 +179,19 @@ export class SmsService {
       : null;
   }
 
-  private async getSmsProvider(): Promise<ISmsProvider> {
-    const masafaCfg = await this.getMasafaConfig();
-    if (masafaCfg.enabled && (masafaCfg.token || (masafaCfg.username && masafaCfg.password))) {
-      return new MasafaSmsProvider(
-        masafaCfg.username,
-        masafaCfg.password,
-        masafaCfg.senderId,
-        masafaCfg.token,
-      );
+  private masafaProvider(c: { username: string; password: string; senderId: string; token: string }): MasafaSmsProvider {
+    const key = JSON.stringify([c.username, c.password, c.senderId, c.token]);
+    if (this.masafa?.key !== key) {
+      this.masafa = { key, provider: new MasafaSmsProvider(c.username, c.password, c.senderId, c.token) };
     }
-    return this.provider;
+    return this.masafa.provider;
+  }
+
+  private async getSmsProvider(): Promise<ISmsProvider> {
+    const c = await this.getMasafaConfig();
+    if (c.enabled && (c.token || (c.username && c.password))) return this.masafaProvider(c);
+    this.logger.warn('Masafa SMS is disabled or not configured: codes are only written to the server log');
+    return new ConsoleSmsProvider();
   }
 
   private async deliver(fn: (p: ISmsProvider) => Promise<void>): Promise<void> {
