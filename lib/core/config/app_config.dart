@@ -43,10 +43,10 @@ class AppConfig {
     if (_baseUrlOverride != null && _baseUrlOverride!.isNotEmpty) {
       url = _baseUrlOverride!;
     } else {
-      url = dotenv.env['API_BASE_URL'] ?? 'https://apeyha3qmmgdibepgtlchgnt.2.25.8.141.sslip.io/api';
+      url = dotenv.env['API_BASE_URL'] ?? 'https://spurgo.io/api';
     }
     // Always enforce HTTPS for the production server
-    if (url.startsWith('http://apeyha3qmmgdibepgtlchgnt.2.25.8.141.sslip.io')) {
+    if (url.startsWith('http://spurgo.io') || url.startsWith('http://apeyha3qmmgdibepgtlchgnt.2.25.8.141.sslip.io')) {
       url = url.replaceFirst('http://', 'https://');
     }
     return url;
