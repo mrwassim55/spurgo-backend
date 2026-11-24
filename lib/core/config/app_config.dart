@@ -21,8 +21,9 @@ class AppConfig {
          _baseUrlOverride!.contains('any-stay-pros-thursday') || 
          _baseUrlOverride!.contains('lhr.life') || 
          _baseUrlOverride!.contains('loca.lt') ||
-         _baseUrlOverride!.startsWith('http://do3irru0qn2gt6vlj5chfhur'))) {
-      print('DEBUG: Clearing legacy dead or insecure URL override');
+         _baseUrlOverride!.contains('do3irru0qn2gt6vlj5chfhur') ||
+         _baseUrlOverride!.contains('apeyha3ommgdlbqpgtlehgnt'))) {
+      print('DEBUG: Clearing legacy dead or outdated URL override');
       await setBaseUrlOverride(null);
     }
     print('DEBUG: Loaded Base URL Override: $_baseUrlOverride');
@@ -42,10 +43,10 @@ class AppConfig {
     if (_baseUrlOverride != null && _baseUrlOverride!.isNotEmpty) {
       url = _baseUrlOverride!;
     } else {
-      url = dotenv.env['API_BASE_URL'] ?? 'https://do3irru0qn2gt6vlj5chfhur.62.72.19.46.sslip.io/api';
+      url = dotenv.env['API_BASE_URL'] ?? 'https://apeyha3qmmgdibepgtlchgnt.2.25.8.141.sslip.io/api';
     }
     // Always enforce HTTPS for the production server
-    if (url.startsWith('http://do3irru0qn2gt6vlj5chfhur.62.72.19.46.sslip.io')) {
+    if (url.startsWith('http://apeyha3qmmgdibepgtlchgnt.2.25.8.141.sslip.io')) {
       url = url.replaceFirst('http://', 'https://');
     }
     return url;
