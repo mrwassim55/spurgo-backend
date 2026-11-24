@@ -55,6 +55,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
   String? _errorMessage;
   bool _isVerifying = false;
   bool _showTestCard = true;
+  bool _sandbox = false; // set by the server: the test card UI must never show on live payments
 
   late final TextEditingController _phoneController;
 
@@ -64,7 +65,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
     final userPhone = authController?.currentUser.value?.phoneNumber;
     _phoneController = TextEditingController(
-      text: (userPhone != null && userPhone.isNotEmpty) ? userPhone : '091-1234567',
+      text: userPhone ?? '',
     );
   }
 
@@ -97,6 +98,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
         _isInitiated = true;
         _checkoutUrl = result.data!['checkoutUrl'] as String?;
         _customRef = result.data!['customRef'] as String?;
+        _sandbox = result.data!['sandbox'] == true;
       });
       if (_checkoutUrl != null) {
         _launchCheckoutGateway();
@@ -309,8 +311,8 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
               ),
               const SizedBox(height: 16),
 
-              // If Edfaly Selected -> Show Edfaly Test Card Banner
-              if (_selectedMethod == 'edfaly') ...[
+              // Sandbox: show the Edfaly test card
+              if (_sandbox && _selectedMethod == 'edfaly') ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -380,7 +382,9 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                   ),
                 ),
                 const SizedBox(height: 14),
+              ],
 
+              if (_selectedMethod == 'edfaly') ...[
                 // Phone Input Field
                 Text(
                   isArabic ? 'رقم هاتف المشترك (Edfaly Mobile):' : 'Edfaly Mobile Number:',
@@ -406,7 +410,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       border: InputBorder.none,
-                      hintText: '091-1234567',
+                      hintText: '0912345678',
                       hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 13),
                       prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 18, color: Color(0xFF009E60)),
                     ),
@@ -555,7 +559,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
               ],
 
               // One-click quick test button for Sandbox environment
-              if (_selectedMethod == 'edfaly') ...[
+              if (_sandbox && _selectedMethod == 'edfaly') ...[
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 38,

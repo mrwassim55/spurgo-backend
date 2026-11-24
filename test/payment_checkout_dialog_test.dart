@@ -52,6 +52,7 @@ class FakeAuthController extends GetxController implements AuthController {
 }
 
 class FakeAuthApiService extends GetxService implements AuthApiService {
+  bool sandbox = true;
   String? lastPlanId;
   String? lastPhone;
   String? lastMethod;
@@ -70,7 +71,8 @@ class FakeAuthApiService extends GetxService implements AuthApiService {
     return ApiResult.success({
       'success': true,
       'customRef': 'PAY-TEST-999',
-      'checkoutUrl': 'https://spurgo-back.up.railway.app/payments/edfaly/checkout/PAY-TEST-999',
+      'checkoutUrl': 'https://example.ly/api/payments/edfaly/checkout/PAY-TEST-999',
+      'sandbox': sandbox,
     });
   }
 
@@ -109,7 +111,7 @@ void main() {
     Get.put<AuthApiService>(FakeAuthApiService());
   });
 
-  testWidgets('PaymentCheckoutDialog renders Edfaly with test credentials and proceeds', (tester) async {
+  Future<void> openDialog(WidgetTester tester) async {
     await tester.pumpWidget(
       GetMaterialApp(
         locale: const Locale('ar'),
@@ -123,17 +125,29 @@ void main() {
         ),
       ),
     );
-
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('live payments never show the test card', (tester) async {
+    (Get.find<AuthApiService>() as FakeAuthApiService).sandbox = false;
+    await openDialog(tester);
+    await tester.tap(find.textContaining('المتابعة والدفع'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('فتح بوابة الدفع'), findsOneWidget);
+    expect(find.text('666666'), findsNothing);
+    expect(find.textContaining('إتمام الاختبار'), findsNothing);
+  });
+
+  testWidgets('sandbox shows the test card once the payment is initiated', (tester) async {
+    await openDialog(tester);
 
     // Check Edfaly method title is displayed
     expect(find.text('إدفع لي'), findsOneWidget);
     expect(find.text('Edfaly'), findsOneWidget);
 
-    // Check test credentials are visible
-    expect(find.text('091-1234567'), findsWidgets);
-    expect(find.text('666666'), findsOneWidget);
-    expect(find.text('6666'), findsOneWidget);
+    // Nothing about the test card until the server says this is the sandbox
+    expect(find.text('666666'), findsNothing);
 
     // Verify proceed button
     expect(find.textContaining('25.00'), findsWidgets);
@@ -146,6 +160,9 @@ void main() {
     expect(api.lastPlanId, 'basic');
     expect(api.lastMethod, 'edfaly');
     expect(api.lastPhone, '091-1234567');
+
+    expect(find.text('666666'), findsOneWidget);
+    expect(find.text('6666'), findsOneWidget);
 
     // Verify dialog transitioned to initiated state with "فتح بوابة الدفع" and "التحقق من الدفع"
     expect(find.text('فتح بوابة الدفع'), findsOneWidget);
