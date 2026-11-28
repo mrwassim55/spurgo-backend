@@ -5,7 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like, EntityManager, Not, IsNull, MoreThanOrEqual } from 'typeorm';
+import { Repository, Like, EntityManager, Not, IsNull, MoreThanOrEqual, MoreThan, In } from 'typeorm';
 import { User, UserRole } from './entities/user.entity';
 import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
@@ -20,6 +20,9 @@ import { Notification } from '../notifications/entities/notification.entity';
 import { RequestTarget } from '../requests/entities/request-target.entity';
 import { ContactUnlock } from '../offers/entities/contact-unlock.entity';
 import { PaymentTransaction, PaymentStatus } from '../payments/entities/payment-transaction.entity';
+import { MarketplaceItem } from '../marketplace/entities/marketplace-item.entity';
+import { MarketplaceInquiry } from '../marketplace/entities/marketplace-inquiry.entity';
+import { Report } from '../reports/entities/report.entity';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -463,6 +466,93 @@ export class UsersService implements OnModuleInit {
       avgFirstResponseMinutes: firstTimes.length
         ? Math.round(firstTimes.reduce((a, b) => a + b, 0) / firstTimes.length)
         : null,
+      kpi: await this.kpiStats(rangeDays, countBy),
+    };
+  }
+
+  // Overview KPI tiles. "recent" figures cover the range picked on the overview (14 / 90 / 365 days).
+  // ponytail: the cross-table counts run in JS over id lists (no dialect-specific SQL); move to SQL past ~50k rows.
+  private async kpiStats(rangeDays: number, countBy: (entity: any, column: string) => Promise<Record<string, number>>) {
+    const m = this.usersRepository.manager;
+    const users = this.usersRepository;
+    const since = new Date(Date.now() - ([14, 90, 365].includes(rangeDays) ? rangeDays : 14) * 86_400_000);
+    const recent = { createdAt: MoreThanOrEqual(since) };
+    const agg = async (entity: any, expr: string, where = '1=1', params: object = {}) =>
+      Number((await m.createQueryBuilder(entity, 'e').select(`COALESCE(${expr}, 0)`, 'v').where(where, params).getRawOne())?.v ?? 0);
+
+    const [offerRefs, pendingRequests, matchRows, completedTx] = await Promise.all([
+      m.find(Offer, { select: { id: true, price: true, request: { id: true } }, relations: { request: true }, loadEagerRelations: false }),
+      m.find(AccessoryRequest, { where: { status: 'pending' as any }, select: { id: true }, loadEagerRelations: false }),
+      m.find(Notification, {
+        select: { id: true, status: true, message: true, sender: { id: true }, receiver: { id: true } },
+        relations: { sender: true, receiver: true },
+        loadEagerRelations: false,
+      }),
+      m.find(PaymentTransaction, {
+        where: { status: PaymentStatus.COMPLETED },
+        select: { id: true, amount: true, planId: true, usedAt: true, user: { id: true } },
+        relations: { user: true },
+        loadEagerRelations: false,
+      }),
+    ]);
+    const withOffers = new Set(offerRefs.map((o) => o.request?.id).filter(Boolean));
+    const prices = offerRefs.map((o) => Number(o.price)).filter((p) => p > 0).sort((a, b) => a - b);
+    // Match requests only: system messages are sent to oneself, and each acceptance adds a "🎉" copy for the requester.
+    const matches = matchRows.filter((n) => n.sender?.id !== n.receiver?.id && !String(n.message ?? '').startsWith('🎉'));
+    const searches = completedTx.filter((t) => t.planId?.startsWith('search_'));
+
+    return {
+      users: {
+        newInRange: await users.count({ where: recent }),
+        suspended: await users.count({ where: { isActive: false } }),
+        trialActive: await users.count({ where: { role: UserRole.CUSTOMER, trialEndsAt: MoreThan(new Date()) } }),
+        storesVerified: await users.count({ where: { role: UserRole.SUPPLIER, verificationStatus: 'approved' } }),
+        storesPending: await users.count({ where: { role: UserRole.SUPPLIER, verificationStatus: 'pending' } }),
+        moderators: await users.count({ where: { role: UserRole.MODERATOR } }),
+      },
+      requests: {
+        newInRange: await m.count(AccessoryRequest, { where: recent }),
+        pendingWithoutOffers: pendingRequests.filter((r) => !withOffers.has(r.id)).length,
+        nudgesSent: await agg(RequestTarget, 'SUM(e.nudges)'),
+      },
+      offers: {
+        newInRange: await m.count(Offer, { where: recent }),
+        byStatus: await countBy(Offer, 'status'),
+        medianPrice: prices.length ? prices[Math.floor(prices.length / 2)] : 0, // a typo'd 1,000,000 can't skew it like an average
+        ratingAvg: Math.round((await agg(Offer, 'AVG(e.rating)', 'e.rating IS NOT NULL')) * 10) / 10,
+        ratingCount: await m.count(Offer, { where: { rating: Not(IsNull()) } }),
+      },
+      matches: {
+        total: matches.length,
+        pending: matches.filter((n) => n.status === 'pending').length,
+        accepted: matches.filter((n) => n.status === 'accepted').length,
+        declined: matches.filter((n) => n.status === 'declined').length,
+      },
+      unlocks: {
+        total: await m.count(ContactUnlock),
+        newInRange: await m.count(ContactUnlock, { where: recent }),
+      },
+      payments: {
+        completed: completedTx.length,
+        revenue: Math.round(completedTx.reduce((a, t) => a + (Number(t.amount) || 0), 0) * 100) / 100,
+        pending: await m.count(PaymentTransaction, { where: { status: PaymentStatus.PENDING } }),
+        failed: await m.count(PaymentTransaction, { where: { status: In([PaymentStatus.FAILED, PaymentStatus.CANCELLED]) } }),
+        payingCustomers: new Set(completedTx.map((t) => t.user?.id).filter(Boolean)).size,
+        searchesSold: searches.length,
+        searchesUsed: searches.filter((t) => t.usedAt).length,
+      },
+      points: {
+        grantedInRange: await agg(PointsEntry, 'SUM(e.amount)', 'e.amount > 0 AND e.reason != :p AND e.createdAt >= :since', { p: 'purchase', since }),
+        purchasedInRange: await agg(PointsEntry, 'SUM(e.amount)', 'e.reason = :p AND e.createdAt >= :since', { p: 'purchase', since }),
+        spentInRange: -(await agg(PointsEntry, 'SUM(e.amount)', 'e.amount < 0 AND e.createdAt >= :since', { since })),
+      },
+      marketplace: {
+        items: await m.count(MarketplaceItem),
+        available: await m.count(MarketplaceItem, { where: { isAvailable: true } }),
+        inquiries: await m.count(MarketplaceInquiry),
+        newInquiries: await m.count(MarketplaceInquiry, { where: recent }),
+      },
+      reports: await m.count(Report),
     };
   }
 
@@ -592,6 +682,16 @@ export class UsersService implements OnModuleInit {
     });
 
     return { data: enriched as any, total };
+  }
+
+  // Admin sets a new password for a user (e.g. they lost access to their phone number).
+  async setPassword(id: string, password: string): Promise<void> {
+    const value = typeof password === 'string' ? password : '';
+    if (value.length < 6 || value.length > 72) {
+      throw new BadRequestException('Password must be 6 to 72 characters long');
+    }
+    await this.findById(id);
+    await this.usersRepository.update(id, { password: await bcrypt.hash(value, 10) });
   }
 
   async updateUserPlan(id: string, planId: string, status?: string): Promise<User> {

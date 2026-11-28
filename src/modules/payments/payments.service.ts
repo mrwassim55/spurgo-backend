@@ -6,9 +6,10 @@ import {
   ServiceUnavailableException,
   Logger,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -17,9 +18,26 @@ import {
 } from './entities/payment-transaction.entity';
 import { PaymentPlan } from './entities/payment-plan.entity';
 import { User } from '../users/entities/user.entity';
+import { SystemConfig } from '../users/entities/system-config.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
 import { resultPage, sandboxCheckoutPage } from './payment-pages';
+
+const TLYNC_TEST_URL = 'https://uat-api.tlync.ly/api/v3';
+const TLYNC_LIVE_URL = 'https://api.tlync.ly/api/v3';
+
+// Gateway settings editable from the admin dashboard (system_configs); env vars are the fallback.
+const GW = { token: 'tlync.token', storeId: 'tlync.storeId', env: 'tlync.env', sandbox: 'payments.sandbox' } as const;
+
+export interface GatewaySettingsInput {
+  sandbox?: boolean;
+  env?: 'test' | 'live';
+  token?: string;
+  storeId?: string;
+}
+
+// T-Lync receipt gateway_name values.
+const GATEWAY_NAMES: Record<string, string> = { edfaly: 'إدفع لي', sadad: 'سداد', tadawul: 'تداول' };
 
 const TEST_CARD = { phone: '091-1234567', identityCard: '666666', otp: '6666' };
 const isTestCard = (d?: { otp?: string; identityCard?: string }) =>
@@ -39,15 +57,32 @@ export class PaymentsService implements OnModuleInit {
     private readonly notificationsService: NotificationsService,
     private readonly configService: ConfigService,
     private readonly usersService: UsersService,
+    @Optional() @InjectRepository(SystemConfig) private readonly configRepo?: Repository<SystemConfig>,
   ) {}
 
+  // ponytail: settings are cached in memory and reloaded on save; with several API replicas, reload on a timer instead.
+  private stored: Record<string, string> = {};
+
+  private async loadGatewaySettings(): Promise<void> {
+    const rows = this.configRepo ? await this.configRepo.find({ where: { key: In(Object.values(GW)) } }) : [];
+    this.stored = Object.fromEntries(rows.filter((r) => r.value !== '').map((r) => [r.key, r.value]));
+  }
+
+  private setting(key: string, ...envKeys: string[]): string {
+    return this.stored[key] || envKeys.map((k) => this.configService.get<string>(k) || '').find(Boolean) || '';
+  }
+
   async onModuleInit() {
+    await this.loadGatewaySettings().catch((e) => this.logger.warn(`Gateway settings not loaded: ${e.message}`));
     await this.seedDefaultPlansIfNeeded();
     await this.seedSearchPlansIfMissing();
     if (this.sandbox) {
       this.logger.warn('Payments are in SANDBOX mode: the test card completes payments without charging anyone');
     } else if (!this.payNetToken) {
       this.logger.error('TLYNC_BEARER_TOKEN is not set: payments are unavailable');
+    }
+    if (this.payNetToken) {
+      this.logger.log(`T-Lync gateway: ${this.payNetApiUrl}, store id ${this.payNetStoreId ? 'set' : 'MISSING'}`);
     }
   }
 
@@ -189,34 +224,88 @@ export class PaymentsService implements OnModuleInit {
     }
   }
 
+  // T-Lync: test server takes a UAT dashboard token, live server a live token.
   private get payNetApiUrl(): string {
+    const env = this.stored[GW.env];
+    if (env === 'live') return TLYNC_LIVE_URL;
+    if (env === 'test') return TLYNC_TEST_URL;
     const raw =
-      this.configService.get<string>('TLYNC_API_URL') ||
-      this.configService.get<string>('PAY_NET_API_URL') ||
-      'https://uat-api.tlync.ly/api/v3';
+      this.setting('', 'TLYNC_API_URL', 'PAY_NET_API_URL') ||
+      (process.env.NODE_ENV === 'production' && !this.sandbox ? TLYNC_LIVE_URL : TLYNC_TEST_URL);
     return raw.replace(/\/+$/, '');
   }
 
   private get payNetStoreId(): string {
-    return (
-      this.configService.get<string>('TLYNC_STORE_ID') ||
-      this.configService.get<string>('PAY_NET_STORE_ID') ||
-      'dev_store_spurgo_7829'
-    );
+    return this.setting(GW.storeId, 'TLYNC_STORE_ID', 'PAY_NET_STORE_ID');
   }
 
   private get payNetToken(): string {
-    return (
-      this.configService.get<string>('TLYNC_BEARER_TOKEN') ||
-      this.configService.get<string>('PAY_NET_BEARER_TOKEN') ||
-      ''
-    );
+    return this.setting(GW.token, 'TLYNC_BEARER_TOKEN', 'PAY_NET_BEARER_TOKEN');
   }
 
   // Test card accepted, no real money. Never on by default in production: it would hand out paid searches for free.
   private get sandbox(): boolean {
-    const flag = this.configService.get<string>('PAYMENTS_SANDBOX');
+    const flag = this.setting(GW.sandbox, 'PAYMENTS_SANDBOX');
     return flag ? flag === 'true' : !this.payNetToken && process.env.NODE_ENV !== 'production';
+  }
+
+  // --- Admin: payment gateway settings ---
+
+  getGatewaySettingsView(requestOrigin?: string) {
+    const token = this.payNetToken;
+    const apiUrl = this.payNetApiUrl;
+    const storeId = this.payNetStoreId;
+    const ready = !!token && !!storeId;
+    const base = this.apiBase(requestOrigin);
+    return {
+      sandbox: this.sandbox,
+      env: apiUrl === TLYNC_LIVE_URL ? 'live' : apiUrl === TLYNC_TEST_URL ? 'test' : 'custom',
+      apiUrl,
+      storeId,
+      tokenSet: !!token,
+      tokenHint: token ? `••••${token.slice(-6)}` : '',
+      ready,
+      status: this.sandbox ? 'sandbox' : ready ? 'active' : 'disabled',
+      source: Object.keys(this.stored).length ? 'admin' : 'env',
+      callbackUrl: `${base}/payments/webhook`,
+      returnUrl: `${base}/payments/redirect`,
+    };
+  }
+
+  async saveGatewaySettings(input: GatewaySettingsInput, requestOrigin?: string) {
+    if (!this.configRepo) throw new BadRequestException('Settings storage unavailable');
+    const save = (key: string, value: string) => this.configRepo!.save({ key, value });
+    if (input.env !== undefined) {
+      if (input.env !== 'test' && input.env !== 'live') throw new BadRequestException('env must be test or live');
+      await save(GW.env, input.env);
+    }
+    if (input.sandbox !== undefined) await save(GW.sandbox, String(input.sandbox === true));
+    if (typeof input.token === 'string' && input.token.trim()) await save(GW.token, input.token.trim());
+    if (typeof input.storeId === 'string') await save(GW.storeId, input.storeId.trim()); // empty = back to env
+    await this.loadGatewaySettings();
+    this.logger.log(`Payment gateway settings updated from admin: ${JSON.stringify({ ...this.getGatewaySettingsView(), callbackUrl: undefined, returnUrl: undefined })}`);
+    return this.getGatewaySettingsView(requestOrigin);
+  }
+
+  // Checks the token against T-Lync with a receipt lookup for a made-up reference: nothing is created or charged.
+  async testGatewayConnection() {
+    if (!this.payNetToken) throw new BadRequestException('أدخل رمز الوصول (Token) أولاً');
+    const apiUrl = this.payNetApiUrl;
+    try {
+      const res = await this.callGateway('/receipt/transaction', {
+        store_id: this.payNetStoreId,
+        custom_ref: `SPURGO-CONNECTION-TEST-${Date.now()}`,
+      });
+      const text = await res.text();
+      let reply = text.slice(0, 300);
+      try {
+        const j = JSON.parse(text);
+        reply = String(j.message || j.result || reply);
+      } catch {}
+      return { ok: res.status !== 401 && res.status !== 403 && res.status < 500, httpStatus: res.status, reply, apiUrl };
+    } catch (e: any) {
+      return { ok: false, httpStatus: 0, reply: e.message, apiUrl };
+    }
   }
 
   // Public base URL of this API, including the global /api prefix (the gateway calls back on it).
@@ -225,15 +314,17 @@ export class PaymentsService implements OnModuleInit {
     return /\/api$/.test(raw) ? raw : `${raw}/api`;
   }
 
-  private callGateway(path: string, body: Record<string, any>): Promise<Response> {
+  // T-Lync expects form fields (application/x-www-form-urlencoded) and Accept: application/json on every call.
+  // ponytail: T-Lync allows 30 calls/min per endpoint per token; a busy minute just leaves payments PENDING until the next check.
+  private callGateway(path: string, body: Record<string, string | number>): Promise<Response> {
     return fetch(`${this.payNetApiUrl}${path}`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
         Authorization: `Bearer ${this.payNetToken}`,
       },
-      body: JSON.stringify(body),
+      body: new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v)])),
       signal: AbortSignal.timeout(15_000),
     });
   }
@@ -467,7 +558,18 @@ export class PaymentsService implements OnModuleInit {
     }
     if (receipt?.result !== 'success') return false;
 
-    const { amount, custom_ref } = receipt.data || {};
+    const { amount, custom_ref, gateway_ref, reference, notes_to_shop } = receipt.data || {};
+    // The receipt also answers for transactions that exist but are not paid: only a paid one carries the
+    // gateway's reference, and its payment_status reads "تم استكمال سداد القيمة".
+    const paymentStatus = String(notes_to_shop?.payment_status ?? notes_to_shop ?? '');
+    if (!gateway_ref && !reference) {
+      this.logger.warn(`Payment ${transaction.customRef}: receipt has no gateway reference yet (not paid)`);
+      return false;
+    }
+    if (/لم|غير|فشل|ملغ|معلق|انتظار|pending|fail|cancel|incomplete|not\s/i.test(paymentStatus)) {
+      this.logger.warn(`Payment ${transaction.customRef}: gateway status "${paymentStatus}"`);
+      return false;
+    }
     if (amount != null && !(Number(amount) >= transaction.amount - 0.001)) {
       this.logger.error(`Payment ${transaction.customRef}: paid ${amount}, expected ${transaction.amount}`);
       return false;
@@ -479,7 +581,7 @@ export class PaymentsService implements OnModuleInit {
 
     transaction.rawWebhookPayload = receipt;
     transaction.paymentMethod = receipt.data?.gateway_name || receipt.data?.gateway || transaction.paymentMethod || 'edfaly';
-    transaction.gatewayRef = receipt.data?.gateway_ref || receipt.data?.our_ref || receipt.data?.reference || transaction.gatewayRef;
+    transaction.gatewayRef = gateway_ref || reference || transaction.gatewayRef;
     await this.completeTransaction(transaction);
     return true;
   }
@@ -520,13 +622,13 @@ export class PaymentsService implements OnModuleInit {
       .sendSystemNotification(
         user.id,
         'تم الدفع بنجاح!',
-        `تم تأكيد عملية الدفع بنجاح بقيمة ${transaction.amount} د.ل عبر إدفع لي (Edfaly).`,
+        `تم تأكيد عملية الدفع بنجاح بقيمة ${transaction.amount} د.ل عبر ${GATEWAY_NAMES[String(transaction.paymentMethod).toLowerCase()] || 'بوابة الدفع'}.`,
         'PAYMENT_SUCCESS',
         {
           customRef: ref,
           points: String(transaction.pointsCredited),
           planId: transaction.planId,
-          gateway: 'edfaly',
+          gateway: String(transaction.paymentMethod || ''),
         },
       )
       .catch((e: any) => this.logger.warn(`Payment ${ref} notification failed: ${e.message}`));

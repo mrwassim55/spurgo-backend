@@ -6,7 +6,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   Notification,
   NotificationStatus,
@@ -71,14 +71,14 @@ export class NotificationsService {
       }
     }
 
-    // Check if duplicate match request already exists
+    // Same match already requested or already accepted: don't send it again.
     const existing = await this.notificationsRepository.findOne({
       where: {
         sender: { id: senderId },
         receiver: { id: receiverId },
         requestId,
         offerId,
-        status: NotificationStatus.PENDING,
+        status: In([NotificationStatus.PENDING, NotificationStatus.ACCEPTED]),
       },
     });
 

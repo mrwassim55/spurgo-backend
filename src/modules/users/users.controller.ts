@@ -235,6 +235,14 @@ export class UsersController {
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.ADMIN)
+  @Post('admin/users/:id/password')
+  async setPassword(@Param('id') id: string, @Body('password') password: string) {
+    await this.usersService.setPassword(id, password);
+    return { success: true };
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
   @Post('admin/users/:id/plan')
   async updateUserPlan(
     @Param('id') id: string,

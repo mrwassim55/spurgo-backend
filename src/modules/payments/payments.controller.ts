@@ -17,6 +17,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../users/entities/user.entity';
 import { PaymentsService } from './payments.service';
+import type { GatewaySettingsInput } from './payments.service';
 
 @Controller('payments')
 export class PaymentsController {
@@ -53,6 +54,28 @@ export class PaymentsController {
   @Delete('admin/plans/:id')
   async deletePlan(@Param('id') id: string) {
     return this.paymentsService.deletePlan(id);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/gateway')
+  getGatewaySettings(@Request() req: any) {
+    return this.paymentsService.getGatewaySettingsView(`${req.protocol}://${req.get('host')}`);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Post('admin/gateway')
+  saveGatewaySettings(@Request() req: any, @Body() body: GatewaySettingsInput) {
+    return this.paymentsService.saveGatewaySettings(body, `${req.protocol}://${req.get('host')}`);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @HttpCode(200)
+  @Post('admin/gateway/test')
+  testGateway() {
+    return this.paymentsService.testGatewayConnection();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
