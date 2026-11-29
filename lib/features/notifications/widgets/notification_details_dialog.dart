@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
+import '../match_party.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
@@ -21,8 +22,6 @@ class NotificationDetailsDialog {
     final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : Get.put(AuthController());
 
     final isSupplier = authController.currentUser.value?.role == 'supplier';
-    final sender = notification.sender;
-    final locRepo = Get.isRegistered<LibyaLocationRepository>() ? Get.find<LibyaLocationRepository>() : null;
     final isPending = notification.status == 'pending';
     final isAccepted = notification.status == 'accepted';
 
@@ -34,27 +33,8 @@ class NotificationDetailsDialog {
     final offer = offersController.allOffers.firstWhereOrNull((o) => o.id == notification.offerId) ??
         offersController.customerOffers.firstWhereOrNull((o) => o.id == notification.offerId);
 
-    final String targetRegion;
-    final String targetCity;
-    final String targetAddress;
-
-    if (isSupplier) {
-      targetRegion = request?.region ?? '';
-      targetCity = request?.city ?? '';
-      targetAddress = request?.address ?? '';
-    } else {
-      targetRegion = offer?.region ?? '';
-      targetCity = offer?.city ?? '';
-      targetAddress = '';
-    }
-
-    final formLoc = locRepo != null
-        ? [
-            locRepo.getCityName(targetRegion, targetCity),
-            locRepo.getRegionName(targetRegion),
-            if (targetAddress.trim().isNotEmpty) targetAddress.trim(),
-          ].where((s) => s.isNotEmpty).join(', ')
-        : [targetCity, targetRegion, targetAddress].where((s) => s.isNotEmpty).join(', ');
+    final party = MatchParty.ofNotification(notification, request: request, offer: offer);
+    final sender = party.user;
 
     Get.dialog(
       Dialog(
@@ -255,9 +235,7 @@ class NotificationDetailsDialog {
 
                     // Partner User Header & Card
                     Text(
-                      'requesting_user_header'.tr.isNotEmpty && 'requesting_user_header'.tr != 'requesting_user_header'
-                          ? 'requesting_user_header'.tr
-                          : 'المستخدم صاحب الطلب',
+                      party.header,
                       style: GoogleFonts.cairo(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
@@ -287,7 +265,7 @@ class NotificationDetailsDialog {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  sender.fullName.isNotEmpty ? sender.fullName : 'الصديق',
+                                  party.title,
                                   style: GoogleFonts.cairo(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 14,
@@ -295,9 +273,7 @@ class NotificationDetailsDialog {
                                   ),
                                 ),
                                 Text(
-                                  sender.companyName != null && sender.companyName!.isNotEmpty
-                                      ? sender.companyName!
-                                      : (sender.role == 'supplier' ? 'certified_supplier'.tr : 'customer_role'.tr),
+                                  party.subtitle,
                                   style: GoogleFonts.cairo(
                                     color: const Color(0xFF64748B),
                                     fontSize: 11.5,
@@ -328,20 +304,9 @@ class NotificationDetailsDialog {
                       if (sender.email.isNotEmpty)
                         _buildUnlockedContactRow(Icons.email_outlined, 'email_address_label'.tr, sender.email),
                       () {
-                        final String formPhone;
-                        if (isSupplier) {
-                          formPhone = (request?.phoneNumber != null && request!.phoneNumber!.trim().isNotEmpty)
-                              ? request.phoneNumber!.trim()
-                              : (sender.phoneNumber ?? '');
-                        } else {
-                          formPhone = (offer?.phoneNumber != null && offer!.phoneNumber!.trim().isNotEmpty)
-                              ? offer.phoneNumber!.trim()
-                              : (sender.phoneNumber ?? '');
-                        }
-
-                        final formWhatsapp = (sender.whatsapp != null && sender.whatsapp!.trim().isNotEmpty)
-                            ? sender.whatsapp!.trim()
-                            : formPhone;
+                        final formPhone = party.phone;
+                        final formWhatsapp = party.whatsapp;
+                        final formLoc = party.location;
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,7 +321,10 @@ class NotificationDetailsDialog {
                             ],
                             if (formLoc.isNotEmpty) ...[
                               const SizedBox(height: 8),
-                              _buildUnlockedContactRow(Icons.location_on_outlined, 'store_delivery_address_label'.tr, formLoc),
+                              GestureDetector(
+                                onTap: party.openMap,
+                                child: _buildUnlockedContactRow(Icons.location_on_outlined, '${party.locationLabel} · ${'open_in_maps'.tr}', formLoc),
+                              ),
                             ],
                           ],
                         );

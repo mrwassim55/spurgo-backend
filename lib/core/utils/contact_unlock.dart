@@ -10,6 +10,7 @@ import '../../features/offers/services/offer_api_service.dart';
 import '../../features/points/widgets/payment_checkout_dialog.dart';
 import '../../features/offers/controllers/offers_controller.dart';
 import '../../features/notifications/widgets/match_contact_dialog.dart';
+import '../../features/requests/controllers/requests_controller.dart';
 
 /// Reveals the store behind an offer (client doc §3). The server decides:
 /// free trial → unused paid search → points → 402 with the search plans.
@@ -52,6 +53,36 @@ class ContactUnlock {
       }
     }
   }
+
+  /// Already matched (store accepted, or the request is closed): no more match requests for this offer.
+  static bool isMatched(Offer offer) {
+    if (offer.status.toLowerCase() == 'accepted') return true;
+    final requestStatus = offer.request?.status ??
+        (Get.isRegistered<RequestsController>()
+            ? Get.find<RequestsController>().myRequests.firstWhereOrNull((r) => r.id == offer.requestId)?.status
+            : null);
+    return requestStatus?.toLowerCase() == 'completed';
+  }
+
+  /// Replaces the match button on the offer the customer matched with.
+  static Widget matchedBadge() => Container(
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFBBF7D0)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF16A34A)),
+            const SizedBox(width: 6),
+            Text('matched_done'.tr,
+                style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 11.5, color: const Color(0xFF16A34A))),
+          ],
+        ),
+      );
 
   /// Contact button on an offer card: unlock first if the store is hidden, then show the contact dialog.
   static Future<void> openContact(BuildContext context, Offer offer) async {

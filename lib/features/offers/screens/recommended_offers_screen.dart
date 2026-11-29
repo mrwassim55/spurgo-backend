@@ -437,28 +437,34 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => ContactUnlock.openContact(context, offer),
-                          icon: const Icon(Icons.handshake_rounded, size: 15, color: Colors.white),
-                          label: Text(
-                            _tr('match', 'Match', 'مطابقة'),
-                            style: GoogleFonts.cairo(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11.5,
-                              color: Colors.white,
+                      // Matched already: no second match request, only a "matched" label on the chosen offer.
+                      if (!ContactUnlock.isMatched(offer)) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => ContactUnlock.openContact(context, offer),
+                            icon: const Icon(Icons.handshake_rounded, size: 15, color: Colors.white),
+                            label: Text(
+                              _tr('match', 'Match', 'مطابقة'),
+                              style: GoogleFonts.cairo(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: matchBtnColor,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 36),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              elevation: 0,
                             ),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: matchBtnColor,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 36),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                            elevation: 0,
-                          ),
                         ),
-                      ),
+                      ] else if (offer.status.toLowerCase() == 'accepted') ...[
+                        const SizedBox(width: 10),
+                        Expanded(child: ContactUnlock.matchedBadge()),
+                      ],
                     ],
                   ),
                   if (widget.requestId != null && !offer.locked) _buildDealActions(offer),

@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import '../../auth/models/user_model.dart';
 import '../controllers/notifications_controller.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../../core/services/libya_location_repository.dart';
+import '../match_party.dart';
 
 import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
@@ -21,7 +21,6 @@ class MatchContactDialog {
     String? contactPhone,
   }) {
     final notificationsController = Get.put(NotificationsController());
-    final locRepo = Get.find<LibyaLocationRepository>();
 
     AccessoryRequest? request;
     if (requestId != null && Get.isRegistered<RequestsController>()) {
@@ -37,23 +36,7 @@ class MatchContactDialog {
               offersCtrl.customerOffers.firstWhereOrNull((o) => o.id == offerId);
     }
 
-    final effectivePhone = (contactPhone != null && contactPhone.trim().isNotEmpty)
-        ? contactPhone.trim()
-        : (offer?.phoneNumber ?? request?.phoneNumber ?? targetUser.phoneNumber);
-
-    final effectiveWhatsapp = (targetUser.whatsapp != null && targetUser.whatsapp!.trim().isNotEmpty)
-        ? targetUser.whatsapp!.trim()
-        : (effectivePhone ?? 'not_provided_label'.tr);
-
-    final effectiveRegion = offer?.region ?? request?.region ?? targetUser.region;
-    final effectiveCity = offer?.city ?? request?.city ?? targetUser.city;
-
-    final targetLoc = [
-      locRepo.getCityName(effectiveRegion, effectiveCity),
-      locRepo.getRegionName(effectiveRegion),
-      if (request?.address != null && request!.address.trim().isNotEmpty) request.address.trim(),
-      if (targetUser.address != null && targetUser.address!.trim().isNotEmpty && request?.address == null) targetUser.address!.trim(),
-    ].where((s) => s.isNotEmpty).join(', ');
+    final party = MatchParty.of(targetUser, request: request, offer: offer, contactPhone: contactPhone);
 
     Get.dialog(
       Dialog(
@@ -123,9 +106,9 @@ class MatchContactDialog {
                     ),
                     const SizedBox(height: 16),
 
-                    // User Info Card
+                    // Store / customer card
                     Text(
-                      'المستخدم صاحب الطلب',
+                      party.header,
                       style: GoogleFonts.cairo(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
@@ -146,7 +129,7 @@ class MatchContactDialog {
                           SafeNetworkAvatar(
                             url: targetUser.avatar,
                             radius: 20,
-                            fallbackIcon: Icons.person,
+                            fallbackIcon: party.isStore ? Icons.storefront_rounded : Icons.person,
                             iconSize: 20,
                           ),
                           const SizedBox(width: 12),
@@ -155,7 +138,7 @@ class MatchContactDialog {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  targetUser.fullName.isNotEmpty ? targetUser.fullName : 'الصديق',
+                                  party.title,
                                   style: GoogleFonts.cairo(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 14,
@@ -163,9 +146,7 @@ class MatchContactDialog {
                                   ),
                                 ),
                                 Text(
-                                  targetUser.companyName != null && targetUser.companyName!.isNotEmpty
-                                      ? targetUser.companyName!
-                                      : (targetUser.role == 'supplier' ? 'certified_supplier'.tr : 'customer_role'.tr),
+                                  party.subtitle,
                                   style: GoogleFonts.cairo(
                                     color: const Color(0xFF64748B),
                                     fontSize: 11.5,
@@ -194,11 +175,16 @@ class MatchContactDialog {
 
                     _buildContactRow(Icons.email_outlined, 'email_address_label'.tr, targetUser.email),
                     const SizedBox(height: 8),
-                    _buildContactRow(Icons.phone_android_outlined, 'phone_number_label'.tr, effectivePhone ?? 'not_provided_label'.tr),
+                    _buildContactRow(Icons.phone_android_outlined, 'phone_number_label'.tr, party.phone.isNotEmpty ? party.phone : 'not_provided_label'.tr),
                     const SizedBox(height: 8),
-                    _buildContactRow(Icons.chat_bubble_outline_rounded, 'whatsapp_label_short'.tr, effectiveWhatsapp),
+                    _buildContactRow(Icons.chat_bubble_outline_rounded, 'whatsapp_label_short'.tr, party.whatsapp.isNotEmpty ? party.whatsapp : 'not_provided_label'.tr),
                     const SizedBox(height: 8),
-                    _buildContactRow(Icons.location_on_outlined, 'store_delivery_address_label'.tr, targetLoc.isNotEmpty ? targetLoc : 'not_provided_label'.tr),
+                    _buildContactRow(
+                      Icons.location_on_outlined,
+                      party.locationLabel,
+                      party.location.isNotEmpty ? party.location : 'not_provided_label'.tr,
+                      onOpen: party.location.isNotEmpty ? party.openMap : null,
+                    ),
 
                     const SizedBox(height: 20),
 
@@ -234,8 +220,8 @@ class MatchContactDialog {
     );
   }
 
-  static Widget _buildContactRow(IconData icon, String label, String value) {
-    return Container(
+  static Widget _buildContactRow(IconData icon, String label, String value, {VoidCallback? onOpen}) {
+    final row = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
@@ -278,6 +264,11 @@ class MatchContactDialog {
                     color: const Color(0xFF0F172A),
                   ),
                 ),
+                if (onOpen != null)
+                  Text(
+                    'open_in_maps'.tr,
+                    style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFFF7A00)),
+                  ),
               ],
             ),
           ),
@@ -293,5 +284,6 @@ class MatchContactDialog {
         ],
       ),
     );
+    return onOpen == null ? row : GestureDetector(onTap: onOpen, behavior: HitTestBehavior.opaque, child: row);
   }
 }

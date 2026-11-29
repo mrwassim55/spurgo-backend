@@ -46,7 +46,7 @@ class PaymentCheckoutDialog extends StatefulWidget {
   State<PaymentCheckoutDialog> createState() => _PaymentCheckoutDialogState();
 }
 
-class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
+class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with WidgetsBindingObserver {
   String _selectedMethod = 'edfaly'; // 'edfaly', 'sadad', 'tadawul'
   bool _isLoading = false;
   bool _isInitiated = false;
@@ -62,6 +62,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
     final userPhone = authController?.currentUser.value?.phoneNumber;
     _phoneController = TextEditingController(
@@ -71,8 +72,17 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _phoneController.dispose();
     super.dispose();
+  }
+
+  // Back from the gateway's page (or its "back to Spurgo" link): check the payment without waiting for a tap.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _customRef != null && !_isVerifying) {
+      _checkPaymentCompletion(quiet: true);
+    }
   }
 
   Future<void> _initiatePaymentSession() async {
@@ -125,7 +135,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     }
   }
 
-  Future<void> _checkPaymentCompletion() async {
+  Future<void> _checkPaymentCompletion({bool quiet = false}) async {
     if (_customRef == null) {
       // If not yet initiated, initiate first
       await _initiatePaymentSession();
@@ -153,10 +163,10 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
             : 'تم استكمال عملية الدفع وتفعيل الاشتراك بنجاح.');
       } else if (status == 'FAILED' || status == 'CANCELLED') {
         AppSnackbar.showError('لم تكتمل عملية الدفع أو تم إلغاؤها.');
-      } else {
+      } else if (!quiet) {
         AppSnackbar.showInfo('العملية قيد المعالجة. يرجى تأكيد الدفع في نافذة المتصفح.');
       }
-    } else {
+    } else if (!quiet) {
       AppSnackbar.showError(result.error ?? 'تعذر التحقق من حالة الدفع');
     }
   }

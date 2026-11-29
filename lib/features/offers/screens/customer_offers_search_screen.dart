@@ -489,23 +489,28 @@ class CustomerOffersSearchScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 38,
-                          child: ElevatedButton.icon(
-                            onPressed: () => ContactUnlock.openContact(context, offer),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: matchBtnColor,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      if (!ContactUnlock.isMatched(offer)) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 38,
+                            child: ElevatedButton.icon(
+                              onPressed: () => ContactUnlock.openContact(context, offer),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: matchBtnColor,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              ),
+                              icon: const Icon(Icons.handshake_rounded, size: 15),
+                              label: Text(_tr('match', 'Contact Supplier', 'مطابقة وتواصل'), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12)),
                             ),
-                            icon: const Icon(Icons.handshake_rounded, size: 15),
-                            label: Text(_tr('match', 'Contact Supplier', 'مطابقة وتواصل'), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                         ),
-                      ),
+                      ] else if (offer.status.toLowerCase() == 'accepted') ...[
+                        const SizedBox(width: 8),
+                        Expanded(child: ContactUnlock.matchedBadge()),
+                      ],
                     ],
                   ),
                 ],

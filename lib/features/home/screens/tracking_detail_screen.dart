@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../notifications/match_party.dart';
 import 'track_screen.dart';
 import '../../notifications/models/notification_model.dart';
 import '../../auth/controllers/auth_controller.dart';
-import '../../../core/services/libya_location_repository.dart';
 import '../../../core/widgets/support_bottom_sheet.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
@@ -679,29 +679,9 @@ class TrackingDetailScreen extends StatelessWidget {
                      offersController.customerOffers.firstWhereOrNull((o) => o.id == notif.offerId))
                   : null;
 
-              final partnerIsSupplier = partner.role == 'supplier';
-              final effectivePhone = partnerIsSupplier
-                  ? (offer?.phoneNumber ?? partner.phoneNumber ?? '')
-                  : (request?.phoneNumber ?? partner.phoneNumber ?? '');
-
-              final effectiveRegion = partnerIsSupplier
-                  ? (offer?.region ?? '')
-                  : (request?.region ?? '');
-
-              final effectiveCity = partnerIsSupplier
-                  ? (offer?.city ?? '')
-                  : (request?.city ?? '');
-
-              final effectiveAddress = partnerIsSupplier
-                  ? ''
-                  : (request?.address ?? '');
-
-              final locRepo = Get.find<LibyaLocationRepository>();
-              final locString = [
-                locRepo.getCityName(effectiveRegion, effectiveCity),
-                locRepo.getRegionName(effectiveRegion),
-                if (effectiveAddress.trim().isNotEmpty) effectiveAddress.trim(),
-              ].where((s) => s.isNotEmpty).join(', ');
+              final party = MatchParty.of(partner, request: request, offer: offer);
+              final effectivePhone = party.phone;
+              final locString = party.location;
 
               return Column(
                 children: [
@@ -721,7 +701,7 @@ class TrackingDetailScreen extends StatelessWidget {
                         context: context,
                         icon: Icons.chat_bubble_rounded,
                         label: 'WhatsApp',
-                        value: partner.whatsapp ?? '',
+                        value: party.whatsapp,
                         bgTint: const Color(0xFFF0FDF4),
                         borderTint: const Color(0xFFBBF7D0),
                         themeColor: const Color(0xFF16A34A),
@@ -739,7 +719,9 @@ class TrackingDetailScreen extends StatelessWidget {
                   ),
                   if (locString.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Container(
+                    GestureDetector(
+                      onTap: party.openMap,
+                      child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -757,8 +739,11 @@ class TrackingDetailScreen extends StatelessWidget {
                               style: GoogleFonts.cairo(color: const Color(0xFF475569), fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ),
+                          const SizedBox(width: 6),
+                          Text('open_in_maps'.tr, style: GoogleFonts.cairo(color: const Color(0xFFFF7A00), fontSize: 11, fontWeight: FontWeight.bold)),
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ],

@@ -91,8 +91,11 @@ class FakeAuthApiService extends GetxService implements AuthApiService {
     });
   }
 
+  int statusChecks = 0;
+
   @override
   Future<ApiResult<Map<String, dynamic>>> getPaymentStatus(String customRef) async {
+    statusChecks++;
     return ApiResult.success({
       'status': 'COMPLETED',
       'amount': 25.0,
@@ -172,6 +175,22 @@ void main() {
     await tester.ensureVisible(find.textContaining('إتمام الاختبار ببطاقة إدفع لي'));
     await tester.tap(find.textContaining('إتمام الاختبار ببطاقة إدفع لي'));
     await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('coming back from the gateway checks the payment by itself', (tester) async {
+    (Get.find<AuthApiService>() as FakeAuthApiService).sandbox = false;
+    await openDialog(tester);
+    await tester.tap(find.textContaining('المتابعة والدفع'));
+    await tester.pumpAndSettle();
+    final api = Get.find<AuthApiService>() as FakeAuthApiService;
+    expect(api.statusChecks, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(api.statusChecks, 1);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });

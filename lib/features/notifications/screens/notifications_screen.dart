@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../match_party.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../controllers/notifications_controller.dart';
 import '../models/notification_model.dart';
 import '../widgets/notification_details_dialog.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../../core/services/libya_location_repository.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../requests/models/accessory_request_model.dart';
@@ -366,9 +366,6 @@ class NotificationsScreen extends StatelessWidget {
     NotificationsController controller,
     NotificationModel notif,
   ) {
-    final sender = notif.sender;
-    final locRepo = Get.isRegistered<LibyaLocationRepository>() ? Get.find<LibyaLocationRepository>() : null;
-
     AccessoryRequest? request;
     if (notif.requestId != null && Get.isRegistered<RequestsController>()) {
       final reqsCtrl = Get.find<RequestsController>();
@@ -383,46 +380,11 @@ class NotificationsScreen extends StatelessWidget {
               offersCtrl.customerOffers.firstWhereOrNull((o) => o.id == notif.offerId);
     }
 
-    final isSupplier = Get.isRegistered<AuthController>() 
-        ? (Get.find<AuthController>().currentUser.value?.role == 'supplier')
-        : false;
-
-    final String formPhone;
-    if (isSupplier) {
-      formPhone = (request?.phoneNumber != null && request!.phoneNumber!.trim().isNotEmpty)
-          ? request.phoneNumber!.trim()
-          : (sender.phoneNumber ?? '');
-    } else {
-      formPhone = (offer?.phoneNumber != null && offer!.phoneNumber!.trim().isNotEmpty)
-          ? offer.phoneNumber!.trim()
-          : (sender.phoneNumber ?? '');
-    }
-
-    final formWhatsapp = (sender.whatsapp != null && sender.whatsapp!.trim().isNotEmpty)
-        ? sender.whatsapp!.trim()
-        : formPhone;
-
-    final String targetRegion;
-    final String targetCity;
-    final String targetAddress;
-
-    if (isSupplier) {
-      targetRegion = request?.region ?? '';
-      targetCity = request?.city ?? '';
-      targetAddress = request?.address ?? '';
-    } else {
-      targetRegion = offer?.region ?? '';
-      targetCity = offer?.city ?? '';
-      targetAddress = '';
-    }
-
-    final formLoc = locRepo != null
-        ? [
-            locRepo.getCityName(targetRegion, targetCity),
-            locRepo.getRegionName(targetRegion),
-            if (targetAddress.trim().isNotEmpty) targetAddress.trim(),
-          ].where((s) => s.isNotEmpty).join(', ')
-        : [targetCity, targetRegion, targetAddress].where((s) => s.isNotEmpty).join(', ');
+    final party = MatchParty.ofNotification(notif, request: request, offer: offer);
+    final sender = party.user;
+    final formPhone = party.phone;
+    final formWhatsapp = party.whatsapp;
+    final formLoc = party.location;
 
     final statusLower = notif.status.toLowerCase();
     final isPending = statusLower == 'pending';
@@ -506,7 +468,7 @@ class NotificationsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              sender.fullName.isNotEmpty ? sender.fullName : 'مستخدم سبورجو',
+                              party.title,
                               style: GoogleFonts.cairo(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 14,
@@ -514,7 +476,7 @@ class NotificationsScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              sender.companyName ?? (sender.role == 'supplier' ? 'certified_supplier'.tr : 'customer_role'.tr),
+                              party.subtitle,
                               style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 11),
                             ),
                           ],
@@ -617,7 +579,7 @@ class NotificationsScreen extends StatelessWidget {
                           ],
                           if (formLoc.isNotEmpty) ...[
                             const SizedBox(height: 6),
-                            _buildUnlockedContactRow(Icons.location_on_outlined, formLoc),
+                            _buildUnlockedContactRow(Icons.location_on_outlined, formLoc, onOpen: party.openMap),
                           ],
                         ],
                       ),
@@ -717,7 +679,7 @@ class NotificationsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildUnlockedContactRow(IconData icon, String value) {
+  Widget _buildUnlockedContactRow(IconData icon, String value, {VoidCallback? onOpen}) {
     return Row(
       children: [
         InkWell(
@@ -742,12 +704,15 @@ class NotificationsScreen extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            value,
-            style: GoogleFonts.cairo(
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              color: const Color(0xFF0F172A),
+          child: GestureDetector(
+            onTap: onOpen,
+            child: Text(
+              onOpen == null ? value : '$value  ·  ${'open_in_maps'.tr}',
+              style: GoogleFonts.cairo(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: onOpen == null ? const Color(0xFF0F172A) : const Color(0xFFEA580C),
+              ),
             ),
           ),
         ),

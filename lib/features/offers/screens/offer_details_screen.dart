@@ -1225,7 +1225,7 @@ class _OfferDetailsScreenState extends State<OfferDetailsScreen> {
             ),
           ),
         );
-      } else if (offer.supplier != null) {
+      } else if (offer.supplier != null && !ContactUnlock.isMatched(offer)) {
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           decoration: BoxDecoration(

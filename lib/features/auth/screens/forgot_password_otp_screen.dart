@@ -19,7 +19,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
   
   late String _email;
-  int _secondsRemaining = 30;
+  int _secondsRemaining = 90; // 1.5 min before "resend" (server allows a resend after 60s)
   Timer? _timer;
   bool _canResend = false;
 
@@ -44,7 +44,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
 
   void _startTimer() {
     setState(() {
-      _secondsRemaining = 30;
+      _secondsRemaining = 90; // 1.5 min before "resend" (server allows a resend after 60s)
       _canResend = false;
     });
     _timer?.cancel();
@@ -224,50 +224,53 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // OTP Digits Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(6, (index) {
-                      return SizedBox(
-                        width: 44,
-                        height: 50,
-                        child: TextField(
-                          controller: _controllers[index],
-                          focusNode: _focusNodes[index],
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(6),
-                          ],
-                          style: GoogleFonts.cairo(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
-                          ),
-                          decoration: InputDecoration(
-                            contentPadding: EdgeInsets.zero,
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(6),
-                              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  // OTP Digits Row: digits read left to right even in Arabic
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(6, (index) {
+                        return SizedBox(
+                          width: 44,
+                          height: 50,
+                          child: TextField(
+                            controller: _controllers[index],
+                            focusNode: _focusNodes[index],
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            style: GoogleFonts.cairo(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0F172A),
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(6),
-                              borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+                            decoration: InputDecoration(
+                              contentPadding: EdgeInsets.zero,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6),
+                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6),
+                                borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+                              ),
                             ),
-                          ),
-                          onChanged: (value) {
-                            if (value.isEmpty) {
-                              if (index > 0) {
-                                _focusNodes[index - 1].requestFocus();
+                            onChanged: (value) {
+                              if (value.isEmpty) {
+                                if (index > 0) {
+                                  _focusNodes[index - 1].requestFocus();
+                                }
+                              } else {
+                                _handleInput(index, value);
                               }
-                            } else {
-                              _handleInput(index, value);
-                            }
-                          },
-                        ),
-                      );
-                    }),
+                            },
+                          ),
+                        );
+                      }),
+                    ),
                   ),
 
                   const SizedBox(height: 20),
