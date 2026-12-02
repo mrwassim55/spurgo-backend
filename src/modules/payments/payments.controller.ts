@@ -56,18 +56,24 @@ export class PaymentsController {
     return this.paymentsService.deletePlan(id);
   }
 
+  private originOf(req: any): string {
+    const proto = String(req.get?.('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+    const host = String(req.get?.('x-forwarded-host') || req.get?.('host') || '').split(',')[0].trim();
+    return `${proto}://${host}`;
+  }
+
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('admin/gateway')
   getGatewaySettings(@Request() req: any) {
-    return this.paymentsService.getGatewaySettingsView(`${req.protocol}://${req.get('host')}`);
+    return this.paymentsService.getGatewaySettingsView(this.originOf(req));
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.ADMIN)
   @Post('admin/gateway')
   saveGatewaySettings(@Request() req: any, @Body() body: GatewaySettingsInput) {
-    return this.paymentsService.saveGatewaySettings(body, `${req.protocol}://${req.get('host')}`);
+    return this.paymentsService.saveGatewaySettings(body, this.originOf(req));
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -98,7 +104,7 @@ export class PaymentsController {
       planId,
       phone,
       paymentMethod,
-      `${req.protocol}://${req.get('host')}`, // used when APP_BACKEND_URL is not set
+      this.originOf(req), // used when APP_BACKEND_URL is not set
     );
   }
 

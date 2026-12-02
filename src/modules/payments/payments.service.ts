@@ -60,12 +60,21 @@ export class PaymentsService implements OnModuleInit {
     @Optional() @InjectRepository(SystemConfig) private readonly configRepo?: Repository<SystemConfig>,
   ) {}
 
-  // ponytail: settings are cached in memory and reloaded on save; with several API replicas, reload on a timer instead.
+  // Settings cached in memory with a short TTL so admin dashboard edits propagate across replicas automatically.
   private stored: Record<string, string> = {};
+  private storedLoadedAt = 0;
 
   private async loadGatewaySettings(): Promise<void> {
     const rows = this.configRepo ? await this.configRepo.find({ where: { key: In(Object.values(GW)) } }) : [];
     this.stored = Object.fromEntries(rows.filter((r) => r.value !== '').map((r) => [r.key, r.value]));
+    this.storedLoadedAt = Date.now();
+  }
+
+  private async ensureFreshGatewaySettings(): Promise<void> {
+    if (!this.configRepo) return;
+    if (Date.now() - this.storedLoadedAt > 15_000) {
+      await this.loadGatewaySettings().catch(() => undefined);
+    }
   }
 
   private setting(key: string, ...envKeys: string[]): string {
@@ -425,12 +434,18 @@ export class PaymentsService implements OnModuleInit {
     if (!dbPlan || !dbPlan.isActive) {
       throw new BadRequestException(`Plan '${planId}' not found`);
     }
+    await this.ensureFreshGatewaySettings();
     if (!this.payNetToken && !this.sandbox) {
       throw new ServiceUnavailableException('خدمة الدفع غير متاحة حالياً');
     }
     const { points, price: amountLYD, nameEn: planNameEn, nameAr: planNameAr } = dbPlan;
 
-    const phone = (customPhone || user.phoneNumber || (this.sandbox ? TEST_CARD.phone : '')).replace(/\s+/g, '');
+    const rawPhone = (customPhone || user.phoneNumber || (this.sandbox ? TEST_CARD.phone : '')).trim();
+    // Normalize Libyan mobile numbers for T-Lync (strip hyphens/spaces/+218 → 09XXXXXXXX)
+    let phone = rawPhone.replace(/\D+/g, '');
+    if (phone.startsWith('00218')) phone = `0${phone.slice(5)}`;
+    else if (phone.startsWith('218') && phone.length >= 12) phone = `0${phone.slice(3)}`;
+    else if (phone.startsWith('9') && phone.length === 9) phone = `0${phone}`;
     if (!phone) {
       throw new BadRequestException('رقم الهاتف مطلوب لإتمام الدفع');
     }
@@ -458,11 +473,12 @@ export class PaymentsService implements OnModuleInit {
 
     const base = this.apiBase(requestOrigin);
     let checkoutUrl: string | undefined;
+    let gatewayReason = '';
     if (this.payNetToken) {
       try {
         const res = await this.callGateway('/payment/initiate', {
           id: this.payNetStoreId,
-          amount: amountLYD,
+          amount: Number(amountLYD),
           phone,
           email: user.email || 'customer@spurgo.com',
           backend_url: `${base}/payments/webhook`,
@@ -470,9 +486,27 @@ export class PaymentsService implements OnModuleInit {
           custom_ref: customRef,
         });
         const body = await res.text();
-        if (res.ok) checkoutUrl = JSON.parse(body)?.url;
-        if (!checkoutUrl) this.logger.error(`T-Lync initiate ${customRef}: HTTP ${res.status} ${body.slice(0, 300)}`);
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(body);
+        } catch {}
+        const rawUrl = parsed?.url || parsed?.data?.url;
+        if (res.ok && typeof rawUrl === 'string' && rawUrl.trim()) {
+          checkoutUrl = rawUrl.trim();
+        }
+        if (!checkoutUrl) {
+          let detail = '';
+          if (parsed?.errors && typeof parsed.errors === 'object' && !Array.isArray(parsed.errors)) {
+            detail = Object.entries(parsed.errors)
+              .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
+              .join(' | ');
+          }
+          const msg = detail || parsed?.message || parsed?.error || '';
+          gatewayReason = msg ? String(msg).slice(0, 180) : `HTTP ${res.status}`;
+          this.logger.error(`T-Lync initiate ${customRef}: HTTP ${res.status} ${body.slice(0, 300)}`);
+        }
       } catch (e: any) {
+        gatewayReason = e?.message ? String(e.message).slice(0, 180) : '';
         this.logger.error(`T-Lync initiate ${customRef}: ${e.message}`);
       }
     }
@@ -484,7 +518,11 @@ export class PaymentsService implements OnModuleInit {
         { id: transaction.id, status: PaymentStatus.PENDING },
         { status: PaymentStatus.FAILED },
       );
-      throw new BadGatewayException('تعذر الاتصال ببوابة الدفع، حاول مرة أخرى بعد قليل');
+      throw new BadGatewayException(
+        gatewayReason
+          ? `تعذر الاتصال ببوابة الدفع: ${gatewayReason}`
+          : 'تعذر الاتصال ببوابة الدفع، حاول مرة أخرى بعد قليل',
+      );
     }
 
     return {
