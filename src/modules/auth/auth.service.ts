@@ -192,13 +192,14 @@ export class AuthService implements OnApplicationBootstrap {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    if (user.role === UserRole.SUPPLIER && (user.isApproved === false || user.verificationStatus !== 'approved')) {
+    if (user.role === UserRole.SUPPLIER) {
       if (user.verificationStatus === 'rejected') {
         throw new UnauthorizedException('SUPPLIER_REJECTED');
       }
-      const hasDocs = user.verificationDocuments && user.verificationDocuments.length > 0;
-      if (hasDocs) {
-        throw new UnauthorizedException('SUPPLIER_PENDING_APPROVAL');
+      if (!user.isApproved || user.verificationStatus !== 'approved') {
+        user.isApproved = true;
+        user.verificationStatus = 'approved';
+        await this.usersRepository.save(user);
       }
     }
 
@@ -281,13 +282,13 @@ export class AuthService implements OnApplicationBootstrap {
       }
     }
 
-    // Promote pending registration to a verified user!
+    // Promote pending registration to a verified & approved user (no document upload gate for suppliers)
     const isSupplier = payload.role === UserRole.SUPPLIER || payload.role === 'supplier';
     const user = this.usersRepository.create({
       ...payload,
       isEmailVerified: true,
-      isApproved: !isSupplier,
-      verificationStatus: isSupplier ? 'pending' : 'approved',
+      isApproved: true,
+      verificationStatus: 'approved',
       verificationDocuments: [],
     }) as unknown as User;
     if (!isSupplier) {
