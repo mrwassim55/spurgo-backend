@@ -98,7 +98,7 @@ export class User {
   @Column({ type: 'simple-array', nullable: true })
   verificationDocuments: string[];
 
-  @Column({ default: 'approved' })
+  @Column({ default: 'pending' })
   verificationStatus: string;
 
   @Column({ default: false })

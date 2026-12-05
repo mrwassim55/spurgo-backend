@@ -71,27 +71,21 @@ export class UsersService implements OnModuleInit {
       await this.configRepository.save({ key: migrationKey, value: 'true' });
     }
 
-    const autoApproveKey = 'migration_auto_approve_suppliers';
-    const autoApproveConfig = await this.configRepository.findOne({
-      where: { key: autoApproveKey },
+    const allowLoginKey = 'migration_allow_supplier_login_without_verification';
+    const allowLoginConfig = await this.configRepository.findOne({
+      where: { key: allowLoginKey },
     });
-    if (!autoApproveConfig) {
+    if (!allowLoginConfig) {
       const suppliers = await this.usersRepository.find({
-        where: { role: UserRole.SUPPLIER },
+        where: { role: UserRole.SUPPLIER, isApproved: false },
       });
-      const toApprove = suppliers.filter(
-        (s) =>
-          s.verificationStatus !== 'rejected' &&
-          (!s.isApproved || s.verificationStatus !== 'approved'),
-      );
-      if (toApprove.length > 0) {
-        for (const s of toApprove) {
+      if (suppliers.length > 0) {
+        for (const s of suppliers) {
           s.isApproved = true;
-          s.verificationStatus = 'approved';
         }
-        await this.usersRepository.save(toApprove);
+        await this.usersRepository.save(suppliers);
       }
-      await this.configRepository.save({ key: autoApproveKey, value: 'true' });
+      await this.configRepository.save({ key: allowLoginKey, value: 'true' });
     }
 
     await this.seedDefaultUsers();
@@ -1122,7 +1116,7 @@ export class UsersService implements OnModuleInit {
       throw new NotFoundException('User not found');
     }
     user.verificationDocuments = documentUrls;
-    user.verificationStatus = 'approved';
+    user.verificationStatus = 'pending';
     user.isApproved = true;
     return this.usersRepository.save(user);
   }
@@ -1170,12 +1164,13 @@ export class UsersService implements OnModuleInit {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    // Rejecting deletes the account: only ever for supplier accounts.
+    // Declining verification only withholds the Verified Badge; the supplier account stays active.
     if (user.role !== UserRole.SUPPLIER) {
       throw new BadRequestException('Only supplier accounts can be rejected');
     }
-    await this.usersRepository.remove(user);
-    return user;
+    user.verificationStatus = 'rejected';
+    user.isApproved = true;
+    return this.usersRepository.save(user);
   }
 
   async updatePermissions(
