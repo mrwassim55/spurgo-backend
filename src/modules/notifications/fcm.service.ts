@@ -62,11 +62,22 @@ export class FcmService implements OnModuleInit {
     }
   }
 
+  private sanitizeData(data?: Record<string, any>): Record<string, string> {
+    if (!data) return {};
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (v !== undefined && v !== null) {
+        clean[k] = typeof v === 'string' ? v : String(v);
+      }
+    }
+    return clean;
+  }
+
   async sendPushNotification(
     fcmToken: string | null | undefined,
     title: string,
     body: string,
-    data?: Record<string, string>,
+    data?: Record<string, any>,
   ): Promise<boolean> {
     if (!fcmToken || fcmToken.trim() === '') {
       return false;
@@ -86,18 +97,23 @@ export class FcmService implements OnModuleInit {
           title,
           body,
         },
-        data: data || {},
+        data: this.sanitizeData(data),
         android: {
           priority: 'high',
           notification: {
             sound: 'shopify_chaching',
-            channelId: 'high_importance_channel',
+            channelId: 'spurgo_chaching_v2',
           },
         },
         apns: {
+          headers: {
+            'apns-priority': '10',
+            'apns-push-type': 'alert',
+          },
           payload: {
             aps: {
               sound: 'shopify_chaching.wav',
+              badge: 1,
               contentAvailable: true,
             },
           },
@@ -117,7 +133,7 @@ export class FcmService implements OnModuleInit {
     topic: string,
     title: string,
     body: string,
-    data?: Record<string, string>,
+    data?: Record<string, any>,
   ): Promise<boolean> {
     if (!this.isInitialized) {
       this.logger.log(
@@ -133,18 +149,23 @@ export class FcmService implements OnModuleInit {
           title,
           body,
         },
-        data: data || {},
+        data: this.sanitizeData(data),
         android: {
           priority: 'high',
           notification: {
             sound: 'shopify_chaching',
-            channelId: 'high_importance_channel',
+            channelId: 'spurgo_chaching_v2',
           },
         },
         apns: {
+          headers: {
+            'apns-priority': '10',
+            'apns-push-type': 'alert',
+          },
           payload: {
             aps: {
               sound: 'shopify_chaching.wav',
+              badge: 1,
               contentAvailable: true,
             },
           },
@@ -164,7 +185,7 @@ export class FcmService implements OnModuleInit {
     tokens: string[],
     title: string,
     body: string,
-    data?: Record<string, string>,
+    data?: Record<string, any>,
   ): Promise<{ successCount: number; failureCount: number }> {
     const validTokens = (tokens || []).filter((t) => t && t.trim() !== '');
     if (validTokens.length === 0) {
@@ -185,18 +206,23 @@ export class FcmService implements OnModuleInit {
           title,
           body,
         },
-        data: data || {},
+        data: this.sanitizeData(data),
         android: {
           priority: 'high',
           notification: {
             sound: 'shopify_chaching',
-            channelId: 'high_importance_channel',
+            channelId: 'spurgo_chaching_v2',
           },
         },
         apns: {
+          headers: {
+            'apns-priority': '10',
+            'apns-push-type': 'alert',
+          },
           payload: {
             aps: {
               sound: 'shopify_chaching.wav',
+              badge: 1,
               contentAvailable: true,
             },
           },

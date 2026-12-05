@@ -235,7 +235,28 @@ export class NotificationsService {
     }
 
     notification.status = NotificationStatus.DECLINED;
-    return this.notificationsRepository.save(notification);
+    const saved = await this.notificationsRepository.save(notification);
+
+    // Notify the original sender via Push Notification with custom sound effect
+    try {
+      if (notification.sender?.fcmToken) {
+        await this.fcmService.sendPushNotification(
+          notification.sender.fcmToken,
+          'تم تحديث طلب التطابق',
+          `قام ${notification.receiver.fullName} بالاعتذار عن طلب التطابق.`,
+          {
+            notifId: saved.id,
+            type: 'match_declined',
+            requestId: notification.requestId || '',
+            offerId: notification.offerId || '',
+          },
+        );
+      }
+    } catch (err) {
+      console.error('Failed to dispatch FCM push for declined match:', err);
+    }
+
+    return saved;
   }
 
   async broadcast(audience: string, title: string, message: string): Promise<{ sent: number }> {
@@ -282,7 +303,7 @@ export class NotificationsService {
           ...(data || {}),
         });
       } catch (e) {
-        // Ignore FCM send errors
+        console.error('Failed to dispatch system FCM push notification:', e);
       }
     }
     return saved;
@@ -313,34 +334,20 @@ export class NotificationsService {
       model: item.model || '',
     };
 
-    // 1. Topic Push: Broadcast to all subscribed devices
-    try {
-      await this.fcmService.sendTopicPushNotification(
-        'marketplace_products',
-        title,
-        body,
-        dataPayload,
-      );
-      await this.fcmService.sendTopicPushNotification(
-        'all_users',
-        title,
-        body,
-        dataPayload,
-      );
-    } catch (err) {
-      console.error('Failed to send topic push notification:', err);
-    }
-
-    // 2. Multicast directly to all active users with registered tokens
+    // 1. Multicast directly to all active users with registered tokens (avoids duplicate topic+token pushes)
     try {
       const activeUsers = await this.usersRepository.find({
         where: { isActive: true },
         select: ['id', 'fcmToken', 'fullName'],
       });
 
-      const tokens = activeUsers
-        .map((u) => u.fcmToken)
-        .filter((t): t is string => !!t && t.trim().length > 0);
+      const tokens = Array.from(
+        new Set(
+          activeUsers
+            .map((u) => u.fcmToken)
+            .filter((t): t is string => !!t && t.trim().length > 0),
+        ),
+      );
 
       if (tokens.length > 0) {
         await this.fcmService.sendMulticastPushNotification(
@@ -349,9 +356,16 @@ export class NotificationsService {
           body,
           dataPayload,
         );
+      } else {
+        await this.fcmService.sendTopicPushNotification(
+          'all_users',
+          title,
+          body,
+          dataPayload,
+        );
       }
 
-      // 3. Save notification record for users in the database
+      // 2. Save notification record for users in the database
       for (const u of activeUsers) {
         try {
           const dbNotif = this.notificationsRepository.create({
