@@ -71,6 +71,29 @@ export class UsersService implements OnModuleInit {
       await this.configRepository.save({ key: migrationKey, value: 'true' });
     }
 
+    const autoApproveKey = 'migration_auto_approve_suppliers';
+    const autoApproveConfig = await this.configRepository.findOne({
+      where: { key: autoApproveKey },
+    });
+    if (!autoApproveConfig) {
+      const suppliers = await this.usersRepository.find({
+        where: { role: UserRole.SUPPLIER },
+      });
+      const toApprove = suppliers.filter(
+        (s) =>
+          s.verificationStatus !== 'rejected' &&
+          (!s.isApproved || s.verificationStatus !== 'approved'),
+      );
+      if (toApprove.length > 0) {
+        for (const s of toApprove) {
+          s.isApproved = true;
+          s.verificationStatus = 'approved';
+        }
+        await this.usersRepository.save(toApprove);
+      }
+      await this.configRepository.save({ key: autoApproveKey, value: 'true' });
+    }
+
     await this.seedDefaultUsers();
   }
 
@@ -229,17 +252,6 @@ export class UsersService implements OnModuleInit {
     for (const key of allowedFields) {
       if (updateData[key] !== undefined) {
         user[key] = updateData[key];
-      }
-    }
-
-    if (
-      updateData.verificationDocuments &&
-      Array.isArray(updateData.verificationDocuments) &&
-      updateData.verificationDocuments.length > 0
-    ) {
-      if (user.role === UserRole.SUPPLIER) {
-        user.verificationStatus = 'pending';
-        user.isApproved = false;
       }
     }
 
@@ -1110,8 +1122,8 @@ export class UsersService implements OnModuleInit {
       throw new NotFoundException('User not found');
     }
     user.verificationDocuments = documentUrls;
-    user.verificationStatus = 'pending';
-    user.isApproved = false;
+    user.verificationStatus = 'approved';
+    user.isApproved = true;
     return this.usersRepository.save(user);
   }
 
