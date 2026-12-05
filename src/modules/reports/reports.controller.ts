@@ -11,8 +11,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { ReportsService } from './reports.service';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 
 import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
 
@@ -38,14 +37,14 @@ export class ReportsController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @RequirePermissions('flags', 'reports')
   @Get()
   async getReports() {
     return this.reportsService.findAll();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @RequirePermissions('flags')
   @Delete(':id')
   async deleteReportedItem(@Param('id') id: string) {
     await this.reportsService.deleteReportedItem(id);
@@ -53,7 +52,7 @@ export class ReportsController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @RequirePermissions('flags')
   @Delete(':id/dismiss')
   async dismissReport(@Param('id') id: string) {
     await this.reportsService.dismissReport(id);

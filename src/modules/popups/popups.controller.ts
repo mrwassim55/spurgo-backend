@@ -14,8 +14,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { PopupsService } from './popups.service';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 
 @Controller('popups')
 export class PopupsController {
@@ -35,42 +34,42 @@ export class PopupsController {
 
   // Admin Management Endpoints
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Get('admin')
   findAllAdmin() {
     return this.popupsService.findAllAdmin();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Get('admin/:id')
   findOneAdmin(@Param('id') id: string) {
     return this.popupsService.findOne(id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Post('admin')
   createAdmin(@Body() body: any) {
     return this.popupsService.create(body);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Put('admin/:id')
   updateAdmin(@Param('id') id: string, @Body() body: any) {
     return this.popupsService.update(id, body);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Delete('admin/:id')
   deleteAdmin(@Param('id') id: string) {
     return this.popupsService.delete(id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('popups')
   @Patch('admin/:id/toggle')
   toggleAdmin(@Param('id') id: string) {
     return this.popupsService.toggleActive(id);

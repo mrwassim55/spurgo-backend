@@ -94,6 +94,17 @@ export class Offer {
   @Column({ type: 'boolean', default: false })
   inStore: boolean;
 
+  // Photo of the actual part, taken by the store when sending the offer.
+  @Column({ nullable: true })
+  imageUrl?: string;
+
+  // What the store offers on top of the part.
+  @Column({ type: 'boolean', default: false })
+  deliveryAvailable: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  exchangeAvailable: boolean;
+
   // Sale confirmed through Spurgo, then rating (client doc §8).
   @Column({ nullable: true })
   completedAt?: Date;

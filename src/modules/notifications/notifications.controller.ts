@@ -13,8 +13,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 
 @Controller('notifications')
 @UseGuards(AuthGuard('jwt'))
@@ -28,7 +27,7 @@ export class NotificationsController {
 
   // Admin: push a message to every active user of a role (or everyone).
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('notifications_broadcast')
   @Post('admin/broadcast')
   broadcast(@Body('audience') audience: string, @Body('title') title: string, @Body('message') message: string) {
     return this.notificationsService.broadcast(audience, title, message);

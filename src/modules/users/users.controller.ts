@@ -8,6 +8,7 @@ import {
   Request,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
   Param,
   Query,
   Delete,
@@ -20,6 +21,12 @@ import { UsersService } from './users.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import {
+  PERMISSION_CATALOG,
+  ROLE_DEFAULT_PERMISSIONS,
+  resolveUserPermissions,
+} from '../../common/permissions';
 import { UserRole } from './entities/user.entity';
 import { isTrialActive } from './rules';
 
@@ -41,6 +48,8 @@ export class UsersController {
     const { password: _, ...userWithoutPassword } = user;
     return {
       ...userWithoutPassword,
+      effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+      ...(await this.usersService.searchCredits(user.id)),
       trialActiveNow: isTrialActive(user.trialEndsAt, settings),
       shopOpenHour: settings.shopOpenHour,
       shopCloseHour: settings.shopCloseHour,
@@ -90,14 +99,25 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('users', 'staff', 'permissions', 'reports', 'requests')
   @Get('admin/users')
   async getAllUsers(
+    @Request() req,
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
     @Query('search') search?: string,
     @Query('role') role?: UserRole,
   ) {
+    // Users who ONLY have 'requests' permission (e.g. mandoub/staff) may only query suppliers
+    // for request targeting — never dump customers, admins, or other staff.
+    const perms: string[] = req.user?.permissions || [];
+    const hasDirectoryAccess =
+      req.user?.role === UserRole.ADMIN ||
+      perms.some((p) => ['users', 'staff', 'permissions', 'reports'].includes(p));
+    if (!hasDirectoryAccess && role !== UserRole.SUPPLIER) {
+      throw new ForbiddenException('You only have permission to look up suppliers');
+    }
+
     const pageNum = parseInt(page, 10) || 1;
     const limitNum = parseInt(limit, 10) || 10;
     const { data, total } = await this.usersService.findPaginated(
@@ -112,27 +132,58 @@ export class UsersController {
       limit: limitNum,
       users: data.map((user) => {
         const { password, ...userWithoutPassword } = user;
-        return userWithoutPassword;
+        return {
+          ...userWithoutPassword,
+          effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+        };
       }),
     };
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('permissions')
+  @Get('admin/permissions/catalog')
+  getPermissionsCatalog() {
+    return {
+      catalog: PERMISSION_CATALOG,
+      roleDefaults: ROLE_DEFAULT_PERMISSIONS,
+    };
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @RequirePermissions('permissions')
+  @Patch('admin/users/:id/permissions')
+  async updateUserPermissions(
+    @Param('id') id: string,
+    @Body('permissions') permissions: string[] | null,
+  ) {
+    if (permissions !== null && !Array.isArray(permissions)) {
+      throw new BadRequestException('permissions must be an array of strings or null');
+    }
+    const user = await this.usersService.updatePermissions(id, permissions);
+    const { password, ...userWithoutPassword } = user;
+    return {
+      ...userWithoutPassword,
+      effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+    };
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @RequirePermissions('overview', 'reports')
   @Get('admin/stats')
   async getStats(@Query('days') days?: string) {
     return this.usersService.getSystemStats(parseInt(days ?? '14', 10));
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('settings')
   @Get('admin/points-config')
   async getPointsConfig() {
     return this.usersService.getSettings();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('settings')
   @Post('admin/points-config')
   async updatePointsConfig(@Body() body: Record<string, any>) {
     return this.usersService.updateSettings(body);
@@ -144,14 +195,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('texts')
   @Get('admin/custom-texts')
   async getCustomTexts(@Query('lang') lang?: string) {
     return this.usersService.getCustomTexts(lang || 'ar');
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('texts')
   @Post('admin/custom-texts')
   async updateCustomTexts(
     @Body('texts') texts: Record<string, any>,
@@ -161,14 +212,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('texts')
   @Post('admin/custom-texts/reset')
   async resetCustomTexts(@Query('lang') lang?: string) {
     return this.usersService.resetCustomTexts(lang || 'ar');
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @RequirePermissions('users')
   @Post('admin/users/:id/points')
   async updatePoints(@Param('id') id: string, @Body('points') points: number) {
     if (points === undefined || points < 0) {
@@ -180,14 +231,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @RequirePermissions('users')
   @Get('admin/users/:id/points-history')
   async getUserPointsHistory(@Param('id') id: string) {
     return this.usersService.getPointsHistory(id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('staff')
   @Post('admin/users/create')
   async createAdminCreatedUser(@Body() body: any) {
     const { email, password, fullName, role } = body;
@@ -201,20 +252,23 @@ export class UsersController {
     }
     const user = await this.usersService.createAdminCreatedUser(body);
     const { password: _, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    return {
+      ...userWithoutPassword,
+      effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+    };
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('matches', 'reports')
   @Get('admin/matches')
   async getMatches() {
     return this.usersService.getMatches();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('users', 'staff')
   @Post('admin/users/:id/role')
-  async updateRole(@Param('id') id: string, @Body('role') role: string) {
+  async updateRole(@Request() req, @Param('id') id: string, @Body('role') role: string) {
     if (!role) {
       throw new BadRequestException('Role is required');
     }
@@ -228,13 +282,19 @@ export class UsersController {
     ) {
       throw new BadRequestException('Invalid role specified');
     }
+    if (roleVal === UserRole.ADMIN && req.user?.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('Only administrators can assign admin role');
+    }
     const user = await this.usersService.updateRole(id, roleVal);
     const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    return {
+      ...userWithoutPassword,
+      effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+    };
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('users', 'staff')
   @Post('admin/users/:id/password')
   async setPassword(@Param('id') id: string, @Body('password') password: string) {
     await this.usersService.setPassword(id, password);
@@ -242,7 +302,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('users')
   @Post('admin/users/:id/plan')
   async updateUserPlan(
     @Param('id') id: string,
@@ -277,7 +337,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('matches')
   @Get('admin/moderators')
   async getModerators() {
     const mods = await this.usersService.getModerators();
@@ -288,21 +348,21 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.MODERATOR)
+  @RequirePermissions('matches')
   @Get('moderator/matches')
   async getModeratorMatches(@Request() req) {
     return this.usersService.getMatchesForModerator(req.user.id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.STAFF)
+  @RequirePermissions('matches')
   @Get('staff/matches')
   async getStaffMatches() {
     return this.usersService.getMatches();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('users', 'staff')
   @Patch('admin/users/:id/active')
   async toggleActive(
     @Param('id') id: string,
@@ -317,7 +377,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermissions('notifications')
   @Get('admin/notifications')
   async getAdminNotifications(
     @Query('page') page?: string,
@@ -335,7 +395,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermissions('notifications')
   @Post('admin/notifications/read-all')
   async markAllRead() {
     await this.usersService.markAllAdminNotificationsRead();
@@ -379,7 +439,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Get('admin/pending-suppliers')
   async getPendingSuppliers() {
     const suppliers = await this.usersService.getPendingSuppliers();
@@ -390,14 +450,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Get('pending-suppliers')
   async getPendingSuppliersAlias() {
     return this.getPendingSuppliers();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Patch('admin/approve-supplier/:id')
   async approveSupplier(@Param('id') id: string) {
     const user = await this.usersService.approveSupplier(id);
@@ -406,14 +466,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Patch('approve-supplier/:id')
   async approveSupplierAlias(@Param('id') id: string) {
     return this.approveSupplier(id);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Patch('admin/reject-supplier/:id')
   async rejectSupplier(@Param('id') id: string) {
     const user = await this.usersService.rejectSupplier(id);
@@ -422,7 +482,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR, UserRole.STAFF)
+  @RequirePermissions('verify_suppliers')
   @Patch('reject-supplier/:id')
   async rejectSupplierAlias(@Param('id') id: string) {
     return this.rejectSupplier(id);

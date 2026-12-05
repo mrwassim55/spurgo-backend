@@ -20,9 +20,19 @@ import { UsersService } from '../users/users.service';
 import { RequestsService, requestRef } from '../requests/requests.service';
 import { decideUnlock, isTrialActive } from '../users/rules';
 
-export type Viewer = { id: string; role: string };
+export type Viewer = { id: string; role: string; permissions?: string[] };
+type Unlocked = { offers: Set<string>; requests: Set<string> };
 export const SEARCH_PLANS = ['search_normal', 'search_smart'];
-const isStaff = (v: Viewer) => v.role === UserRole.ADMIN || v.role === UserRole.STAFF;
+const isStaff = (v: Viewer) =>
+  v.role === UserRole.ADMIN ||
+  v.role === UserRole.STAFF ||
+  (Array.isArray(v.permissions) && (v.permissions.includes('offers') || v.permissions.includes('requests')));
+
+function stripPassword<T extends { password?: any } | null | undefined>(u: T): T {
+  if (!u || typeof u !== 'object') return u;
+  const { password: _, ...rest } = u;
+  return rest as T;
+}
 
 @Injectable()
 export class OffersService {
@@ -46,27 +56,47 @@ export class OffersService {
 
   // Masking (client doc §3): store identity/contact stays server-side until unlocked ----------
 
-  async unlockedOfferIds(viewer: Viewer): Promise<Set<string>> {
+  // One unlock opens the whole request: after paying, every store that offered on it is shown
+  // (client UX doc, screen 2 "طلباتي"). Store listings without a request still unlock one by one.
+  async unlockedFor(viewer: Viewer): Promise<Unlocked> {
     const rows = await this.unlocksRepository.find({
       where: { user: { id: viewer.id } },
-      relations: ['offer'],
+      relations: ['offer', 'offer.request'],
     });
-    return new Set(rows.map((r) => r.offer?.id).filter(Boolean));
+    return {
+      offers: new Set(rows.map((r) => r.offer?.id).filter(Boolean)),
+      requests: new Set(rows.map((r) => r.offer?.request?.id).filter(Boolean)),
+    };
   }
 
-  maskOffer(offer: Offer, viewer: Viewer, unlocked: Set<string>) {
-    const open = isStaff(viewer) || offer.supplier?.id === viewer.id || unlocked.has(offer.id);
-    if (open) return { ...offer, locked: false };
+  maskOffer(offer: Offer, viewer: Viewer, unlocked: Unlocked) {
+    const cleanRequest = offer.request
+      ? { ...offer.request, user: stripPassword(offer.request.user) }
+      : offer.request;
+    const open =
+      isStaff(viewer) ||
+      offer.supplier?.id === viewer.id ||
+      unlocked.offers.has(offer.id) ||
+      (!!offer.request?.id && unlocked.requests.has(offer.request.id));
+    if (open) {
+      return {
+        ...offer,
+        supplier: stripPassword(offer.supplier),
+        request: cleanRequest,
+        locked: false,
+      };
+    }
     return {
       ...offer,
       phoneNumber: null,
       supplier: offer.supplier ? { city: offer.supplier.city, region: offer.supplier.region } : null,
+      request: cleanRequest,
       locked: true,
     };
   }
 
   private async maskAll(offers: Offer[], viewer: Viewer) {
-    const unlocked = await this.unlockedOfferIds(viewer);
+    const unlocked = await this.unlockedFor(viewer);
     return offers.map((o) => this.maskOffer(o, viewer, unlocked));
   }
 
@@ -169,7 +199,7 @@ export class OffersService {
   async findByRequest(requestId: string, viewer: Viewer) {
     const offers = await this.offersRepository.find({
       where: { request: { id: requestId } },
-      relations: ['supplier'],
+      relations: ['supplier', 'request'],
       order: { createdAt: 'DESC' },
     });
     return this.maskAll(offers, viewer);
@@ -185,7 +215,7 @@ export class OffersService {
 
   async findAll(viewer: Viewer) {
     const offers = await this.offersRepository.find({
-      relations: ['supplier', 'request'],
+      relations: ['supplier', 'request', 'request.user'],
       order: { createdAt: 'DESC' },
     });
     return this.maskAll(offers, viewer);
@@ -204,7 +234,14 @@ export class OffersService {
     const [user, settings, existing, credit] = await Promise.all([
       this.usersService.findById(viewer.id),
       this.usersService.getSettings(),
-      this.unlocksRepository.findOne({ where: { user: { id: viewer.id }, offer: { id: offerId } } }),
+      this.unlocksRepository.findOne({
+        where: offer.request
+          ? [
+              { user: { id: viewer.id }, offer: { id: offerId } },
+              { user: { id: viewer.id }, offer: { request: { id: offer.request.id } } },
+            ]
+          : { user: { id: viewer.id }, offer: { id: offerId } },
+      }),
       this.transactionsRepository.findOne({
         where: {
           user: { id: viewer.id },

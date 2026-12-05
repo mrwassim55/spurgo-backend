@@ -14,8 +14,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { PaymentsService } from './payments.service';
 import type { GatewaySettingsInput } from './payments.service';
 
@@ -29,28 +28,28 @@ export class PaymentsController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('plans')
   @Get('admin/plans')
   async getAllPlansForAdmin() {
     return this.paymentsService.getAllPlansForAdmin();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('plans')
   @Post('admin/plans')
   async createPlan(@Body() body: any) {
     return this.paymentsService.createPlan(body);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('plans')
   @Patch('admin/plans/:id')
   async updatePlan(@Param('id') id: string, @Body() body: any) {
     return this.paymentsService.updatePlan(id, body);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('plans')
   @Delete('admin/plans/:id')
   async deletePlan(@Param('id') id: string) {
     return this.paymentsService.deletePlan(id);
@@ -63,21 +62,21 @@ export class PaymentsController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('payment_gateway')
   @Get('admin/gateway')
   getGatewaySettings(@Request() req: any) {
     return this.paymentsService.getGatewaySettingsView(this.originOf(req));
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('payment_gateway')
   @Post('admin/gateway')
   saveGatewaySettings(@Request() req: any, @Body() body: GatewaySettingsInput) {
     return this.paymentsService.saveGatewaySettings(body, this.originOf(req));
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('payment_gateway')
   @HttpCode(200)
   @Post('admin/gateway/test')
   testGateway() {
@@ -85,7 +84,7 @@ export class PaymentsController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('payments')
   @Get('admin/transactions')
   async getTransactions(@Query('status') status?: string, @Query('page') page = '1', @Query('limit') limit = '20') {
     return this.paymentsService.getTransactionsForAdmin(status, parseInt(page, 10) || 1, parseInt(limit, 10) || 20);

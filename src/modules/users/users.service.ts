@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, EntityManager, Not, IsNull, MoreThanOrEqual, MoreThan, In } from 'typeorm';
 import { User, UserRole } from './entities/user.entity';
+import { sanitizePermissions } from '../../common/permissions';
 import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
 import { PointsEntry } from './entities/points-entry.entity';
@@ -378,6 +379,16 @@ export class UsersService implements OnModuleInit {
       order: { createdAt: 'DESC' },
       take: 200,
     });
+  }
+
+  // Home banner: "trial ended → upgrade" (never paid) vs "choose a plan" (paid before, no unused search left).
+  async searchCredits(userId: string): Promise<{ paidSearches: number; searchCredits: number }> {
+    const txs = await this.usersRepository.manager.find(PaymentTransaction, {
+      where: { user: { id: userId }, status: PaymentStatus.COMPLETED, planId: Like('search_%') },
+      select: { id: true, usedAt: true },
+      loadEagerRelations: false,
+    });
+    return { paidSearches: txs.length, searchCredits: txs.filter((t) => !t.usedAt).length };
   }
 
   async addPoints(id: string, amount: number): Promise<User> {
@@ -1153,5 +1164,26 @@ export class UsersService implements OnModuleInit {
     }
     await this.usersRepository.remove(user);
     return user;
+  }
+
+  async updatePermissions(
+    userId: string,
+    permissions: string[] | null,
+  ): Promise<User> {
+    const user = await this.findById(userId);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    if (user.role === UserRole.ADMIN) {
+      // Admins always retain full permissions; keep column null (role default = all).
+      user.permissions = null;
+      return this.usersRepository.save(user);
+    }
+    if (permissions === null) {
+      user.permissions = null;
+    } else {
+      user.permissions = sanitizePermissions(permissions);
+    }
+    return this.usersRepository.save(user);
   }
 }

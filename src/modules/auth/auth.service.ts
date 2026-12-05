@@ -12,6 +12,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
 import { User, UserRole } from '../users/entities/user.entity';
+import { resolveUserPermissions } from '../../common/permissions';
 import { SystemConfig } from '../users/entities/system-config.entity';
 import { AdminNotification } from '../users/entities/admin-notification.entity';
 import { EmailVerification } from '../users/entities/email-verification.entity';
@@ -208,7 +209,10 @@ export class AuthService implements OnApplicationBootstrap {
 
     return {
       accessToken: await this.jwtService.signAsync(payload),
-      user: userWithoutPassword,
+      user: {
+        ...userWithoutPassword,
+        effectivePermissions: resolveUserPermissions(user.role, user.permissions),
+      },
     };
   }
 

@@ -14,6 +14,7 @@ import { OffersService } from './offers.service';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { UserRole } from '../users/entities/user.entity';
 
 @Controller('offers')
@@ -74,7 +75,7 @@ export class OffersController {
   }
 
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('offers')
   @Delete('admin/:id')
   adminRemove(@Param('id') id: string) {
     return this.offersService.adminRemove(id);

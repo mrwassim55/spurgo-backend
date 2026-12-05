@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsUUID,
+  IsBoolean,
 } from 'class-validator';
 
 export class CreateOfferDto {
@@ -45,6 +46,18 @@ export class CreateOfferDto {
 
   @IsOptional()
   inStore?: boolean;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  deliveryAvailable?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  exchangeAvailable?: boolean;
 
   @IsOptional()
   @IsString()

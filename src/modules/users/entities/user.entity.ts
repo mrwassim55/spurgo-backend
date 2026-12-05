@@ -37,6 +37,10 @@ export class User {
   })
   role: UserRole;
 
+  // Custom per-user dashboard permissions. null = use role defaults; [] = no dashboard permissions.
+  @Column({ type: 'simple-json', nullable: true })
+  permissions: string[] | null;
+
   @Column({ nullable: true })
   phoneNumber: string;
 

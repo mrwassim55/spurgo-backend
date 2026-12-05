@@ -1,8 +1,7 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from './entities/user.entity';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { LegalService } from './legal.service';
 
 @Controller('legal')
@@ -20,14 +19,14 @@ export class LegalController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('legal')
   @Get('admin/all')
   async getAllForAdmin() {
     return this.legalService.getAllForAdmin();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @RequirePermissions('legal')
   @Post('admin/update')
   async updateLegal(@Body() body: any) {
     return this.legalService.updateLegal(body);
