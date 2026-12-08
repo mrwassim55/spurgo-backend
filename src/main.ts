@@ -34,10 +34,17 @@ async function bootstrap() {
   const express = require('express');
   app.use('/uploads', express.static(uploadsDir));
 
-  // Serve the compiled Angular Admin Dashboard if available
+  // Serve the compiled Angular Landing Page at root (/) and Admin Dashboard at /admin & /login
+  const landingDistDir = path.join(process.cwd(), 'landing-dist');
   const adminDistDir = path.join(process.cwd(), 'admin-dist');
-  if (fs.existsSync(adminDistDir)) {
-    app.use(express.static(adminDistDir));
+  const hasLanding = fs.existsSync(landingDistDir);
+  const hasAdmin = fs.existsSync(adminDistDir);
+
+  if (hasLanding) {
+    app.use(express.static(landingDistDir));
+  }
+  if (hasAdmin) {
+    app.use(express.static(adminDistDir, { index: !hasLanding }));
   }
 
   app.setGlobalPrefix('api');
@@ -48,13 +55,26 @@ async function bootstrap() {
     new ClassSerializerInterceptor(app.get(Reflector)),
   );
 
-  // SPA fallback for HTML5 history API (Angular router)
-  if (fs.existsSync(adminDistDir)) {
+  // SPA fallback for HTML5 history API (Landing Page at /, Admin Dashboard at /admin & /login)
+  if (hasLanding || hasAdmin) {
+    const landingIndexPath = path.join(landingDistDir, 'index.html');
+    const adminIndexPath = path.join(adminDistDir, 'index.html');
     app.use((req: any, res: any, next: any) => {
       if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/uploads')) {
-        const indexPath = path.join(adminDistDir, 'index.html');
-        if (fs.existsSync(indexPath)) {
-          return res.sendFile(indexPath);
+        const isAdminRoute =
+          req.path === '/admin' ||
+          req.path.startsWith('/admin/') ||
+          req.path === '/login' ||
+          req.path.startsWith('/login/');
+
+        if (isAdminRoute && hasAdmin && fs.existsSync(adminIndexPath)) {
+          return res.sendFile(adminIndexPath);
+        }
+        if (hasLanding && fs.existsSync(landingIndexPath)) {
+          return res.sendFile(landingIndexPath);
+        }
+        if (hasAdmin && fs.existsSync(adminIndexPath)) {
+          return res.sendFile(adminIndexPath);
         }
       }
       next();
