@@ -518,6 +518,21 @@ export class UsersController {
 
   // ---- Workshop Public Share Page & Messages Inbox ----
 
+  @Get('workshops')
+  async listPublicWorkshops(
+    @Query('search') search?: string,
+    @Query('region') region?: string,
+    @Query('city') city?: string,
+    @Query('specialization') specialization?: string,
+  ) {
+    return this.usersService.listPublicWorkshops({
+      search,
+      region,
+      city,
+      specialization,
+    });
+  }
+
   @Get('workshop/:id/public')
   async getPublicWorkshop(@Param('id') id: string) {
     return this.usersService.getPublicWorkshopProfile(id);

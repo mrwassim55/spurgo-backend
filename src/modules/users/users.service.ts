@@ -1291,6 +1291,67 @@ export class UsersService implements OnModuleInit {
     return this.usersRepository.save(user);
   }
 
+  async listPublicWorkshops(query?: {
+    search?: string;
+    region?: string;
+    city?: string;
+    specialization?: string;
+  }) {
+    const workshops = await this.usersRepository.find({
+      where: {
+        role: UserRole.SUPPLIER,
+        supplierType: 'workshop',
+      },
+      order: { createdAt: 'DESC' },
+    });
+
+    const search = (query?.search || '').trim().toLowerCase();
+    const region = (query?.region || '').trim().toLowerCase();
+    const city = (query?.city || '').trim().toLowerCase();
+    const spec = (query?.specialization || '').trim().toLowerCase();
+
+    return workshops
+      .filter((w) => w.isActive !== false)
+      .filter((w) => {
+        if (region && (w.region || '').toLowerCase() !== region) return false;
+        if (city && (w.city || '').toLowerCase() !== city) return false;
+        if (spec && !(w.specializations || '').toLowerCase().includes(spec)) {
+          return false;
+        }
+        if (search) {
+          const haystack = [
+            w.companyName,
+            w.fullName,
+            w.address,
+            w.city,
+            w.region,
+            w.specializations,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(search)) return false;
+        }
+        return true;
+      })
+      .map((w) => ({
+        id: w.id,
+        companyName: w.companyName || w.fullName,
+        fullName: w.fullName,
+        supplierType: w.supplierType || 'workshop',
+        specializations: w.specializations || '',
+        region: w.region || '',
+        city: w.city || '',
+        address: w.address || '',
+        latitude: w.latitude ?? null,
+        longitude: w.longitude ?? null,
+        phoneNumber: w.phoneNumber || '',
+        whatsapp: w.whatsapp || '',
+        avatar: w.avatar || '',
+        verificationStatus: w.verificationStatus || 'pending',
+      }));
+  }
+
   async getPublicWorkshopProfile(id: string) {
     const user = await this.usersRepository.findOne({ where: { id } });
     if (!user || user.isActive === false) {
