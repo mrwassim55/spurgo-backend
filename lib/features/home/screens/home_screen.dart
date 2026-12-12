@@ -485,36 +485,15 @@ class HomeScreen extends GetView<HomeController> {
           ),
         ),
 
-        // Two Symmetrical Equal-Height Plan Cards (zero dead whitespace)
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _planChip(
-                  planId: 'search_normal',
-                  icon: Icons.search_rounded,
-                  label: _tr('search_normal_short', 'Normal search', 'بحث عادي'),
-                  subtitle: _isArabic ? 'بحث مباشر للمتاجر' : 'Direct store search',
-                  accent: _orange,
-                  surface: const Color(0xFFFFFAF5),
-                  borderColor: const Color(0xFFFED7AA),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _planChip(
-                  planId: 'search_smart',
-                  icon: Icons.auto_fix_high_rounded,
-                  label: _tr('search_smart_short', 'Smart search', 'بحث ذكي'),
-                  subtitle: _isArabic ? 'أولوية ومطابقة أسرع' : 'Priority smart match',
-                  accent: const Color(0xFF2563EB),
-                  surface: const Color(0xFFF5F9FF),
-                  borderColor: const Color(0xFFBFDBFE),
-                ),
-              ),
-            ],
-          ),
+        // Normal Search Plan Card (Smart search temporarily hidden)
+        _planChip(
+          planId: 'search_normal',
+          icon: Icons.search_rounded,
+          label: _tr('search_normal_short', 'Normal search', 'بحث عادي'),
+          subtitle: _isArabic ? 'بحث مباشر للمتاجر' : 'Direct store search',
+          accent: _orange,
+          surface: const Color(0xFFFFFAF5),
+          borderColor: const Color(0xFFFED7AA),
         ),
       ],
     );

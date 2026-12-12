@@ -12,7 +12,7 @@ class ChoosePlanController extends GetxController {
   final errorMessage = RxnString();
   final isYearly = false.obs;
   final plans = <Map<String, dynamic>>[].obs;
-  final selectedPlanId = 'search_smart'.obs; // Default selected plan
+  final selectedPlanId = 'search_normal'.obs; // Default selected plan
   final selectedCategory = 'search'.obs; // 'search' or 'points'
 
   @override
@@ -37,7 +37,7 @@ class ChoosePlanController extends GetxController {
   void setCategory(String category) {
     selectedCategory.value = category;
     if (category == 'search' && !selectedPlanId.value.startsWith('search_')) {
-      selectedPlanId.value = 'search_smart';
+      selectedPlanId.value = 'search_normal';
     } else if (category == 'points' && selectedPlanId.value.startsWith('search_')) {
       selectedPlanId.value = 'pro';
     }
@@ -45,14 +45,22 @@ class ChoosePlanController extends GetxController {
 
   List<Map<String, dynamic>> get currentCategoryPlans {
     if (selectedCategory.value == 'search') {
-      return plans.where((p) => (p['planId'] ?? '').toString().startsWith('search_')).toList();
+      return plans
+          .where((p) =>
+              (p['planId'] ?? '').toString().startsWith('search_') &&
+              (p['planId'] ?? '').toString() != 'search_smart')
+          .toList();
     } else {
       return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
     }
   }
 
   List<Map<String, dynamic>> get searchPlans {
-    return plans.where((p) => (p['planId'] ?? '').toString().startsWith('search_')).toList();
+    return plans
+        .where((p) =>
+            (p['planId'] ?? '').toString().startsWith('search_') &&
+            (p['planId'] ?? '').toString() != 'search_smart')
+        .toList();
   }
 
   List<Map<String, dynamic>> get pointsPlans {
