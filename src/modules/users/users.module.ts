@@ -4,6 +4,7 @@ import { User } from './entities/user.entity';
 import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
 import { PointsEntry } from './entities/points-entry.entity';
+import { WorkshopMessage } from './entities/workshop-message.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { LegalService } from './legal.service';
@@ -14,7 +15,7 @@ import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, SystemConfig, AdminNotification, PointsEntry]),
+    TypeOrmModule.forFeature([User, SystemConfig, AdminNotification, PointsEntry, WorkshopMessage]),
     CloudinaryModule,
     NotificationsModule,
   ],

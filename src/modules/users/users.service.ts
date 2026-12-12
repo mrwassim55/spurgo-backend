@@ -14,6 +14,7 @@ import { sanitizePermissions } from '../../common/permissions';
 import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
 import { PointsEntry } from './entities/points-entry.entity';
+import { WorkshopMessage } from './entities/workshop-message.entity';
 import { AWARDS, AwardReason, DEFAULT_SETTINGS, SettingKey, Settings } from './rules';
 import {
   AccessoryRequest,
@@ -40,6 +41,8 @@ export class UsersService implements OnModuleInit {
     private readonly adminNotificationsRepository: Repository<AdminNotification>,
     @InjectRepository(PointsEntry)
     private readonly pointsRepository: Repository<PointsEntry>,
+    @InjectRepository(WorkshopMessage)
+    private readonly workshopMessagesRepository: Repository<WorkshopMessage>,
     private readonly entityManager: EntityManager,
     @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
@@ -783,6 +786,7 @@ export class UsersService implements OnModuleInit {
       await manager.delete(PointsEntry, { user: { id } as any });
       await manager.delete(PaymentTransaction, { user: { id } as any });
       await manager.delete(MarketplaceInquiry, { userId: id });
+      await manager.delete(WorkshopMessage, { workshopId: id });
 
       // 5. Pending OTP / verification records if any
       const verificationKeys = [existing.email, existing.phoneNumber].filter(Boolean) as string[];
@@ -1285,5 +1289,111 @@ export class UsersService implements OnModuleInit {
       user.permissions = sanitizePermissions(permissions);
     }
     return this.usersRepository.save(user);
+  }
+
+  async getPublicWorkshopProfile(id: string) {
+    const user = await this.usersRepository.findOne({ where: { id } });
+    if (!user || user.isActive === false) {
+      throw new NotFoundException('Workshop not found');
+    }
+    return {
+      id: user.id,
+      companyName: user.companyName || user.fullName,
+      fullName: user.fullName,
+      supplierType: user.supplierType || 'workshop',
+      specializations: user.specializations || '',
+      region: user.region || '',
+      city: user.city || '',
+      address: user.address || '',
+      latitude: user.latitude ?? null,
+      longitude: user.longitude ?? null,
+      phoneNumber: user.phoneNumber || '',
+      whatsapp: user.whatsapp || '',
+      avatar: user.avatar || '',
+      verificationStatus: user.verificationStatus || 'pending',
+    };
+  }
+
+  async createWorkshopMessage(
+    workshopId: string,
+    body: { senderName?: string; senderPhone?: string; message?: string },
+  ): Promise<WorkshopMessage> {
+    const workshop = await this.usersRepository.findOne({ where: { id: workshopId } });
+    if (!workshop || workshop.isActive === false) {
+      throw new NotFoundException('Workshop not found');
+    }
+    const senderName = String(body?.senderName || '').trim();
+    const senderPhone = body?.senderPhone ? String(body.senderPhone).trim() : null;
+    const message = String(body?.message || '').trim();
+
+    if (!senderName) {
+      throw new BadRequestException('Sender name is required');
+    }
+    if (!message) {
+      throw new BadRequestException('Message is required');
+    }
+
+    const saved = await this.workshopMessagesRepository.save(
+      this.workshopMessagesRepository.create({
+        workshopId,
+        senderName,
+        senderPhone,
+        message,
+        isRead: false,
+      }),
+    );
+
+    await this.notificationsService
+      ?.notify(
+        workshopId,
+        NotificationType.NEW_OFFER,
+        `رسالة جديدة للورشة من ${senderName}`,
+        message.length > 80 ? `${message.slice(0, 80)}...` : message,
+      )
+      .catch(() => {});
+
+    return saved;
+  }
+
+  async getWorkshopMessages(workshopId: string) {
+    const messages = await this.workshopMessagesRepository.find({
+      where: { workshopId },
+      order: { createdAt: 'DESC' },
+    });
+    const unreadCount = messages.filter((m) => !m.isRead).length;
+    return { messages, unreadCount };
+  }
+
+  async markWorkshopMessageRead(workshopId: string, msgId: string) {
+    const msg = await this.workshopMessagesRepository.findOne({
+      where: { id: msgId, workshopId },
+    });
+    if (!msg) throw new NotFoundException('Message not found');
+    msg.isRead = true;
+    return this.workshopMessagesRepository.save(msg);
+  }
+
+  async replyWorkshopMessage(workshopId: string, msgId: string, reply: string) {
+    const cleanReply = String(reply || '').trim();
+    if (!cleanReply) {
+      throw new BadRequestException('Reply text is required');
+    }
+    const msg = await this.workshopMessagesRepository.findOne({
+      where: { id: msgId, workshopId },
+    });
+    if (!msg) throw new NotFoundException('Message not found');
+    msg.reply = cleanReply;
+    msg.repliedAt = new Date().toISOString();
+    msg.isRead = true;
+    return this.workshopMessagesRepository.save(msg);
+  }
+
+  async deleteWorkshopMessage(workshopId: string, msgId: string) {
+    const msg = await this.workshopMessagesRepository.findOne({
+      where: { id: msgId, workshopId },
+    });
+    if (!msg) throw new NotFoundException('Message not found');
+    await this.workshopMessagesRepository.delete({ id: msgId, workshopId });
+    return { deleted: true, id: msgId };
   }
 }

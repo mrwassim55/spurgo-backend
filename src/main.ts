@@ -60,6 +60,12 @@ async function bootstrap() {
     const landingIndexPath = path.join(landingDistDir, 'index.html');
     const adminIndexPath = path.join(adminDistDir, 'index.html');
     app.use((req: any, res: any, next: any) => {
+      if (req.method === 'GET' && req.path.startsWith('/workshop/')) {
+        const workshopId = req.path.replace(/^\/workshop\//, '').replace(/\/+$/, '');
+        if (workshopId && !workshopId.includes('/')) {
+          return res.redirect(302, `/api/users/workshop/${encodeURIComponent(workshopId)}/page`);
+        }
+      }
       if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/uploads')) {
         const isAdminRoute =
           req.path === '/admin' ||
