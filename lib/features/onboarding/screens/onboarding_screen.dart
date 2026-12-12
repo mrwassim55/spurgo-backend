@@ -429,16 +429,21 @@ class OnboardingPageOne extends StatelessWidget {
 
           const SizedBox(height: 10),
 
+          // Full-width image card. fitWidth always fills the width; on short screens it trims the
+          // JPG's white top/bottom margins, and on tall ones the white card fills the extra height.
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset(
-                  'lib/assets/onboarding_compare_quotes.jpg',
-                  width: double.infinity,
-                  fit: BoxFit.contain,
-                ),
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white, // same as the image background, so the edges never show
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Image.asset(
+                'lib/assets/onboarding_compare_quotes.jpg',
+                fit: BoxFit.fitWidth,
               ),
             ),
           ),
@@ -469,8 +474,7 @@ class OnboardingPageOne extends StatelessWidget {
               height: 1.4,
             ),
           ),
-
-          const Spacer(),
+          const SizedBox(height: 4),
         ],
       ),
     );

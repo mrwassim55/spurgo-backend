@@ -20,7 +20,7 @@ class ChoosePlanController extends GetxController {
     super.onInit();
     final preselect = Get.arguments is Map ? Get.arguments['planId'] : null;
     if (preselect is String) {
-      selectedPlanId.value = preselect;
+      selectedPlanId.value = preselect == 'search_smart' ? 'search_normal' : preselect;
       selectedCategory.value = preselect.startsWith('search_') ? 'search' : 'points';
     }
     fetchPlans();
@@ -47,8 +47,7 @@ class ChoosePlanController extends GetxController {
     if (selectedCategory.value == 'search') {
       return plans
           .where((p) =>
-              (p['planId'] ?? '').toString().startsWith('search_') &&
-              (p['planId'] ?? '').toString() != 'search_smart')
+              (p['planId'] ?? '').toString().startsWith('search_'))
           .toList();
     } else {
       return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
@@ -58,34 +57,12 @@ class ChoosePlanController extends GetxController {
   List<Map<String, dynamic>> get searchPlans {
     return plans
         .where((p) =>
-            (p['planId'] ?? '').toString().startsWith('search_') &&
-            (p['planId'] ?? '').toString() != 'search_smart')
+            (p['planId'] ?? '').toString().startsWith('search_'))
         .toList();
   }
 
   List<Map<String, dynamic>> get pointsPlans {
     return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
-  }
-
-  Map<String, dynamic>? get normalSearchPlan {
-    for (final p in plans) {
-      if ((p['planId'] ?? '').toString() == 'search_normal') return p;
-    }
-    for (final p in plans) {
-      if ((p['planId'] ?? '').toString().startsWith('search_')) return p;
-    }
-    return null;
-  }
-
-  Map<String, dynamic>? get smartSearchPlan {
-    for (final p in plans) {
-      if ((p['planId'] ?? '').toString() == 'search_smart') return p;
-    }
-    Map<String, dynamic>? last;
-    for (final p in plans) {
-      if ((p['planId'] ?? '').toString().startsWith('search_')) last = p;
-    }
-    return last;
   }
 
   static List<String> parseFeatures(dynamic raw) {
@@ -153,7 +130,8 @@ class ChoosePlanController extends GetxController {
           };
         }
 
-        final orderedKeys = ['search_normal', 'search_smart', 'basic', 'pro', 'elite'];
+        planMap.remove('search_smart'); // smart search retired: ignore it even if the server still sends it
+        final orderedKeys = ['search_normal', 'basic', 'pro', 'elite'];
         final List<Map<String, dynamic>> resolved = [];
         for (final k in orderedKeys) {
           if (planMap.containsKey(k)) resolved.add(planMap[k]!);
@@ -184,10 +162,6 @@ class ChoosePlanController extends GetxController {
     } else {
       selectedCategory.value = 'points';
     }
-  }
-
-  void openMissingPartRequest() {
-    Get.toNamed(AppRoutes.createRequestStep1);
   }
 
   Future<void> skip() async {
@@ -238,29 +212,6 @@ class ChoosePlanController extends GetxController {
           'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
           'البحث في العروض المباشرة والمخزون المتاح',
           'مناسب للقطع الشائعة والمتوفرة بكثرة في السوق',
-        ],
-      },
-      {
-        'planId': 'search_smart',
-        'nameEn': 'Smart Search',
-        'nameAr': 'البحث الذكي',
-        'price': 20.0,
-        'currency': 'LYD',
-        'points': 0,
-        'isPopular': true,
-        'tagEn': 'RECOMMENDED',
-        'tagAr': 'الأكثر طلباً',
-        'featuresEn': [
-          'Unlock the store details of one offer',
-          'Advanced compatibility matching across store network',
-          'Priority store alerts and fast response',
-          'Ideal for rare or specific parts',
-        ],
-        'featuresAr': [
-          'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
-          'مطابقة ذكية متقدمة مع شبكة المتاجر وتدقيق التوافق',
-          'أولوية إرسال وتنبيه المتاجر وسرعة الردود',
-          'مناسب للقطع النادرة التي تتطلب دقة عالية',
         ],
       },
       {

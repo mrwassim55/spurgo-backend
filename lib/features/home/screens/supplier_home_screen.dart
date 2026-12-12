@@ -122,7 +122,7 @@ class SupplierHomeScreen extends StatelessWidget {
                       final isWorkshop = sType == 'workshop';
                       final needsSetup = isWorkshop
                           ? (user?.latitude == null)
-                          : (user?.latitude == null || (user?.scrapyardCarImages.isEmpty ?? true));
+                          : (user?.latitude == null || ((user?.scrapyardCars.isEmpty ?? true) && (user?.scrapyardCarImages.isEmpty ?? true)));
                       if (!needsSetup) return const SizedBox.shrink();
 
                       return Padding(

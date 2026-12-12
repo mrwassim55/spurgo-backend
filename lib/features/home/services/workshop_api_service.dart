@@ -32,6 +32,22 @@ class WorkshopApiService {
     }
   }
 
+  /// Public scrapyard directory: each yard with its car posts.
+  Future<ApiResult<List<Map<String, dynamic>>>> fetchScrapyards() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.scrapyards);
+      final list = (response.data as List<dynamic>? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      return ApiResult.success(list, statusCode: response.statusCode);
+    } on DioException catch (e) {
+      return ApiResult.failure(
+        dioErrorMessage(e),
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
   Future<ApiResult<void>> sendMessageToWorkshop({
     required String workshopId,
     required String senderName,

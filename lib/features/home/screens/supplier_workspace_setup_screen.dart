@@ -1,22 +1,32 @@
-import 'dart:io';
-import 'package:dio/dio.dart' as dio;
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/config/api_endpoints.dart';
-import '../../../core/network/dio_client.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
+import '../../auth/models/user_model.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../profile/services/profile_api_service.dart';
+import 'scrapyard_car_form_screen.dart';
 
 /// Post-login setup & management screen for connected Workshop (ورشة) & Scrapyard (رابش) suppliers:
 /// - Workshop (ورشة): Declare workshop map position (GPS + address) & workshop speciality.
-/// - Scrapyard (رابش): Add map location (GPS + address) & upload scrapyard car photos.
+/// - Scrapyard (رابش): Add map location (GPS + address), then one post per car (name, photos, notes).
+const _orange = Color(0xFFFF7A00);
+const _orangeSoft = Color(0xFFFFF7ED);
+const _orangeBorder = Color(0xFFFFEDD5);
+const _ink = Color(0xFF0F172A);
+const _muted = Color(0xFF64748B);
+const _line = Color(0xFFE2E8F0);
+const _bg = Color(0xFFF8FAFC);
+const _green = Color(0xFF16A34A);
+const _red = Color(0xFFEF4444);
+const _maxCarPhotos = 6;
+
 class SupplierWorkspaceSetupScreen extends StatefulWidget {
   const SupplierWorkspaceSetupScreen({super.key});
 
@@ -27,15 +37,6 @@ class SupplierWorkspaceSetupScreen extends StatefulWidget {
 
 class _SupplierWorkspaceSetupScreenState
     extends State<SupplierWorkspaceSetupScreen> {
-  static const _orange = Color(0xFFFF7A00);
-  static const _orangeSoft = Color(0xFFFFF7ED);
-  static const _orangeBorder = Color(0xFFFFEDD5);
-  static const _ink = Color(0xFF0F172A);
-  static const _muted = Color(0xFF64748B);
-  static const _line = Color(0xFFE2E8F0);
-  static const _bg = Color(0xFFF8FAFC);
-  static const _green = Color(0xFF16A34A);
-
   final AuthController _auth = Get.find<AuthController>();
   final TextEditingController _addressController = TextEditingController();
 
@@ -45,8 +46,7 @@ class _SupplierWorkspaceSetupScreenState
   bool _isSaving = false;
 
   final List<String> _selectedSpecialities = [];
-  final List<String> _existingCarUrls = [];
-  final List<XFile> _newCarPhotos = [];
+  final List<ScrapyardCarPost> _cars = []; // newest first
 
   bool get _isAr => (Get.locale?.languageCode ?? 'ar').startsWith('ar');
   String _t(String ar, String en) => _isAr ? ar : en;
@@ -85,14 +85,28 @@ class _SupplierWorkspaceSetupScreenState
       _latitude = user.latitude;
       _longitude = user.longitude;
       _addressController.text = user.address ?? '';
-      _existingCarUrls.addAll(user.scrapyardCarImages);
+      _cars.addAll(user.scrapyardCars);
+      // Photos saved before car posts existed: show them as one post so nothing is lost.
+      if (_cars.isEmpty && user.scrapyardCarImages.isNotEmpty) {
+        _cars.add(ScrapyardCarPost(
+          id: 'legacy',
+          title: _t('سيارات مضافة سابقاً', 'Previously added cars'),
+          images: user.scrapyardCarImages.take(_maxCarPhotos).toList(),
+          createdAt: user.updatedAt,
+        ));
+      }
       final rawSpecs = (user.specializations ?? '')
           .split(',')
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty);
       _selectedSpecialities.addAll(rawSpecs);
     }
+    _addressController.addListener(() => setState(() {}));
   }
+
+  // A GPS pin or a typed address counts as a location (unlocks the cars section).
+  bool get _hasLocation =>
+      _latitude != null || _addressController.text.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -170,48 +184,59 @@ class _SupplierWorkspaceSetupScreenState
     );
   }
 
-  Future<void> _pickCarPhoto(ImageSource source) async {
-    final total = _existingCarUrls.length + _newCarPhotos.length;
-    if (total >= 6) {
-      AppSnackbar.error(
-        _t('يمكنك رفع حتى 6 صور للسيارات.', 'You can upload up to 6 car photos.'),
-      );
-      return;
-    }
-    final picker = ImagePicker();
-    if (source == ImageSource.gallery) {
-      final picked = await picker.pickMultiImage(imageQuality: 80);
-      if (picked.isNotEmpty) {
-        setState(() {
-          _newCarPhotos.addAll(picked.take(6 - total));
-        });
+  ProfileApiService get _profileApi => Get.isRegistered<ProfileApiService>()
+      ? Get.find<ProfileApiService>()
+      : Get.put(ProfileApiService());
+
+  // Publishing or deleting a car saves right away, together with the pinned location.
+  Future<bool> _persistCars(List<ScrapyardCarPost> cars) async {
+    try {
+      final res = await _profileApi.updateProfile({
+        'address': _addressController.text.trim(),
+        if (_latitude != null) 'latitude': _latitude,
+        if (_longitude != null) 'longitude': _longitude,
+        'scrapyardCars': cars.map((c) => c.toJson()).toList(),
+        'scrapyardCarImages': <String>[], // legacy list now lives in the posts
+      });
+      if (!res.isSuccess) {
+        AppSnackbar.error(
+            res.error ?? _t('فشل حفظ البيانات', 'Failed to save changes'));
+        return false;
       }
-    } else {
-      final photo = await picker.pickImage(source: source, imageQuality: 80);
-      if (photo != null) {
-        setState(() => _newCarPhotos.add(photo));
+      if (mounted) {
+        setState(() => _cars
+          ..clear()
+          ..addAll(cars));
       }
+      _auth.refreshProfile();
+      return true;
+    } catch (e) {
+      debugPrint('SupplierWorkspaceSetup cars save error: $e');
+      AppSnackbar.error(_t('حدث خطأ أثناء الحفظ، حاول مجدداً.',
+          'Error saving changes, please try again.'));
+      return false;
     }
   }
 
-  Future<List<String>> _uploadNewCarPhotos() async {
-    if (_newCarPhotos.isEmpty) return [];
-    final dioInstance = Get.find<DioClient>().dio;
-    final List<String> uploaded = [];
-    for (final file in _newCarPhotos) {
-      final form = dio.FormData.fromMap({
-        'file': await dio.MultipartFile.fromFile(
-          file.path,
-          filename: file.path.split('/').last,
-        ),
-      });
-      final res = await dioInstance.post(ApiEndpoints.upload, data: form);
-      final url = res.data is Map ? res.data['url']?.toString() : null;
-      if (url != null && url.isNotEmpty) {
-        uploaded.add(url);
-      }
+  void _openAddCar() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ScrapyardCarFormScreen(
+        onPublish: (car) => _persistCars([car, ..._cars]),
+      ),
+    ));
+  }
+
+  Future<void> _deleteCar(ScrapyardCarPost car) async {
+    final ok = await CustomConfirmDialog.show(
+      title: _t('حذف السيارة', 'Delete car'),
+      message: _t('سيتم حذف منشور «${car.title}» وصوره.',
+          'The "${car.title}" post and its photos will be removed.'),
+      confirmText: _t('حذف', 'Delete'),
+      icon: Icons.delete_outline_rounded,
+    );
+    if (ok == true) {
+      await _persistCars(_cars.where((c) => c.id != car.id).toList());
     }
-    return uploaded;
   }
 
   Future<void> _save() async {
@@ -227,21 +252,14 @@ class _SupplierWorkspaceSetupScreenState
 
     setState(() => _isSaving = true);
     try {
-      final uploadedUrls = await _uploadNewCarPhotos();
-      final allCarUrls = [..._existingCarUrls, ...uploadedUrls];
-
       final payload = <String, dynamic>{
         'address': _addressController.text.trim(),
         if (_latitude != null) 'latitude': _latitude,
         if (_longitude != null) 'longitude': _longitude,
         if (_isWorkshop) 'specializations': _selectedSpecialities.join(','),
-        if (!_isWorkshop) 'scrapyardCarImages': allCarUrls,
       };
 
-      final profileApi = Get.isRegistered<ProfileApiService>()
-          ? Get.find<ProfileApiService>()
-          : Get.put(ProfileApiService());
-      final res = await profileApi.updateProfile(payload);
+      final res = await _profileApi.updateProfile(payload);
       if (res.isSuccess) {
         await _auth.refreshProfile();
         if (mounted) {
@@ -305,6 +323,7 @@ class _SupplierWorkspaceSetupScreenState
                     // 1. Map Position Section (Workshop & Scrapyard)
                     _buildSection(
                       icon: Icons.location_on_rounded,
+                      trailing: _hasLocation ? _doneBadge() : null,
                       title: _isWorkshop
                           ? _t('موقع الورشة على الخريطة',
                               'Workshop Position on Map')
@@ -495,122 +514,15 @@ class _SupplierWorkspaceSetupScreenState
                       )
                     else
                       _buildSection(
-                        icon: Icons.camera_alt_rounded,
-                        title: _t('صور السيارات المتوفرة (التشليح)',
-                            'Scrapyard Car Photos'),
+                        icon: Icons.directions_car_rounded,
+                        title: _t('السيارات المتوفرة (التشليح)',
+                            'Scrapyard Cars'),
+                        trailing: _cars.isEmpty ? null : _countBadge(_cars.length),
                         subtitle: _t(
-                          'ارفع صور السيارات المتوفرة في الرابش ليتمكن العملاء من تصفحها.',
-                          'Upload photos of the cars available at your scrapyard.',
+                          'أضف كل سيارة في منشور خاص بها مع صورها والقطع المتوفرة منها. تُنشر السيارة فور إضافتها.',
+                          'Add each car as its own post with its photos and available parts. It goes live as soon as you add it.',
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _pickCarPhoto(ImageSource.camera),
-                                    icon: const Icon(
-                                      Icons.photo_camera_outlined,
-                                      size: 17,
-                                      color: _orange,
-                                    ),
-                                    label: Text(
-                                      _t('التقاط صورة', 'Camera'),
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: _orange,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      backgroundColor: _orangeSoft,
-                                      side: const BorderSide(
-                                          color: _orangeBorder, width: 1.2),
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 10),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _pickCarPhoto(ImageSource.gallery),
-                                    icon: const Icon(
-                                      Icons.photo_library_outlined,
-                                      size: 17,
-                                      color: _ink,
-                                    ),
-                                    label: Text(
-                                      _t('من المعرض', 'Gallery'),
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: _ink,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      side: const BorderSide(
-                                          color: _line, width: 1.2),
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 10),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (_existingCarUrls.isNotEmpty ||
-                                _newCarPhotos.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (var i = 0;
-                                      i < _existingCarUrls.length;
-                                      i++)
-                                    _photoThumb(
-                                      image: Image.network(
-                                        _existingCarUrls[i],
-                                        width: 86,
-                                        height: 86,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => Container(
-                                          width: 86,
-                                          height: 86,
-                                          color: _bg,
-                                          child: const Icon(
-                                              Icons.directions_car_rounded,
-                                              color: _muted),
-                                        ),
-                                      ),
-                                      onRemove: () => setState(
-                                          () => _existingCarUrls.removeAt(i)),
-                                    ),
-                                  for (var i = 0; i < _newCarPhotos.length; i++)
-                                    _photoThumb(
-                                      image: Image.file(
-                                        File(_newCarPhotos[i].path),
-                                        width: 86,
-                                        height: 86,
-                                        fit: BoxFit.cover,
-                                      ),
-                                      onRemove: () => setState(
-                                          () => _newCarPhotos.removeAt(i)),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
+                        child: _hasLocation ? _carsList() : _carsLocked(),
                       ),
                   ],
                 ),
@@ -647,7 +559,9 @@ class _SupplierWorkspaceSetupScreenState
                           ),
                         )
                       : Text(
-                          _t('حفظ التغييرات', 'Save Changes'),
+                          _isWorkshop
+                              ? _t('حفظ التغييرات', 'Save Changes')
+                              : _t('حفظ الموقع', 'Save Location'),
                           style: GoogleFonts.cairo(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -662,31 +576,358 @@ class _SupplierWorkspaceSetupScreenState
     );
   }
 
-  Widget _photoThumb({required Widget image, required VoidCallback onRemove}) {
-    return Stack(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: image,
-        ),
-        Positioned(
-          top: 4,
-          right: 4,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: const BoxDecoration(
-                color: _ink,
-                shape: BoxShape.circle,
+  Widget _carsLocked() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _line),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_outline_rounded, size: 18, color: _muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _t('أضف موقع الرابش أولاً (على الخريطة أو بكتابة العنوان)، ثم أضف السيارات.',
+                  'Add your scrapyard location first (map pin or address), then add cars.'),
+              style: GoogleFonts.cairo(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: _muted,
+                height: 1.4,
               ),
-              child:
-                  const Icon(Icons.close_rounded, size: 14, color: Colors.white),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _addCarButton() {
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton.icon(
+        onPressed: _openAddCar,
+        icon: const Icon(Icons.add_rounded, size: 18, color: _orange),
+        label: Text(
+          _t('إضافة سيارة جديدة', 'Add a car'),
+          style: GoogleFonts.cairo(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: _orange,
+          ),
         ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: _orangeSoft,
+          side: const BorderSide(color: _orangeBorder, width: 1.2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _carsList() {
+    if (_cars.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+        decoration: BoxDecoration(
+          color: _bg,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: _line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: _orangeSoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.directions_car_filled_outlined,
+                  size: 24, color: _orange),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              _t('لم تضف أي سيارة بعد', 'No cars yet'),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.cairo(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: _ink,
+              ),
+            ),
+            Text(
+              _t('أضف أول سيارة بصورها والقطع المتوفرة منها.',
+                  'Add your first car with its photos and available parts.'),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.cairo(
+                fontSize: 11.5,
+                color: _muted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _addCarButton(),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _addCarButton(),
+        for (final car in _cars) ...[
+          const SizedBox(height: 12),
+          _carCard(car),
+        ],
       ],
+    );
+  }
+
+  Widget _doneBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFA7F3D0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check_rounded, size: 13, color: _green),
+          const SizedBox(width: 3),
+          Text(
+            _t('تم', 'Done'),
+            style: GoogleFonts.cairo(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF065F46),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _countBadge(int n) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: _orangeSoft,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _orangeBorder),
+      ),
+      child: Text(
+        '$n',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.cairo(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFFC2410C),
+        ),
+      ),
+    );
+  }
+
+  Widget _carCard(ScrapyardCarPost car) {
+    final d = car.createdAt.toLocal();
+    final meta = [
+      if (car.year != null) '${car.year}',
+      if (car.color.isNotEmpty) car.color,
+      '${d.day}/${d.month}/${d.year}',
+    ].join('  •  ');
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _line),
+        boxShadow: [
+          BoxShadow(
+            color: _ink.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Swipeable photos, cover first.
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  itemCount: car.images.length,
+                  itemBuilder: (_, i) => SafeNetworkImage(
+                    url: car.images[i],
+                    fallbackIcon: Icons.directions_car_rounded,
+                    backgroundColor: _bg,
+                  ),
+                ),
+                PositionedDirectional(
+                  bottom: 8,
+                  start: 8,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _ink.withOpacity(0.7),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.photo_library_outlined,
+                            size: 13, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${car.images.length}',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  top: 8,
+                  end: 8,
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    elevation: 1,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _deleteCar(car),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(Icons.delete_outline_rounded,
+                            size: 18,
+                            color: _red,
+                            semanticLabel: _t('حذف', 'Delete')),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  car.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                    height: 1.3,
+                  ),
+                ),
+                Text(
+                  meta,
+                  style: GoogleFonts.cairo(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: _muted,
+                    height: 1.4,
+                  ),
+                ),
+                if (car.parts.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _t('القطع المتوفرة', 'Parts available'),
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: _ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (final part in car.parts)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: _orangeSoft,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: _orangeBorder),
+                          ),
+                          child: Text(
+                            scrapyardPartLabel(part),
+                            style: GoogleFonts.cairo(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFC2410C),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (car.notes.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: _bg,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(Icons.notes_rounded,
+                              size: 14, color: _muted),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            car.notes,
+                            style: GoogleFonts.cairo(
+                              fontSize: 11.5,
+                              color: const Color(0xFF334155),
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -746,6 +987,7 @@ class _SupplierWorkspaceSetupScreenState
     required String title,
     required String subtitle,
     required Widget child,
+    Widget? trailing,
   }) {
     return Container(
       width: double.infinity,
@@ -779,6 +1021,10 @@ class _SupplierWorkspaceSetupScreenState
                   ),
                 ),
               ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing,
+              ],
             ],
           ),
           const SizedBox(height: 6),

@@ -1,3 +1,58 @@
+/// One scrapyard car post: the car's details, the parts it still has, and its photos.
+class ScrapyardCarPost {
+  final String id;
+  final String title; // "make model year", shown as the post heading
+  final String make;
+  final String model;
+  final int? year;
+  final String color;
+  final List<String> parts;
+  final String notes;
+  final List<String> images;
+  final DateTime createdAt;
+
+  const ScrapyardCarPost({
+    required this.id,
+    required this.title,
+    this.make = '',
+    this.model = '',
+    this.year,
+    this.color = '',
+    this.parts = const [],
+    this.notes = '',
+    required this.images,
+    required this.createdAt,
+  });
+
+  static List<String> _strings(dynamic v) => v is List ? v.map((e) => '$e').toList() : const [];
+
+  factory ScrapyardCarPost.fromJson(Map<String, dynamic> json) => ScrapyardCarPost(
+        id: '${json['id'] ?? ''}',
+        title: '${json['title'] ?? ''}',
+        make: '${json['make'] ?? ''}',
+        model: '${json['model'] ?? ''}',
+        year: int.tryParse('${json['year']}'),
+        color: '${json['color'] ?? ''}',
+        parts: _strings(json['parts']),
+        notes: '${json['notes'] ?? ''}',
+        images: _strings(json['images']),
+        createdAt: DateTime.tryParse('${json['createdAt']}') ?? DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'make': make,
+        'model': model,
+        'year': year,
+        'color': color,
+        'parts': parts,
+        'notes': notes,
+        'images': images,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 class UserModel {
   final String id;
   final String email;
@@ -10,7 +65,8 @@ class UserModel {
   final String? companyLogo;
   final String? taxId;
   final String? specializations;
-  final List<String> scrapyardCarImages;
+  final List<String> scrapyardCarImages; // legacy flat list, replaced by scrapyardCars
+  final List<ScrapyardCarPost> scrapyardCars;
   final String? region;
   final String? city;
   final String? address;
@@ -47,6 +103,7 @@ class UserModel {
     this.taxId,
     this.specializations,
     this.scrapyardCarImages = const [],
+    this.scrapyardCars = const [],
     this.region,
     this.city,
     this.address,
@@ -117,6 +174,12 @@ class UserModel {
       specializations: json['specializations'],
       scrapyardCarImages: (json['scrapyardCarImages'] is List)
           ? (json['scrapyardCarImages'] as List).map((e) => e.toString()).toList()
+          : const [],
+      scrapyardCars: (json['scrapyardCars'] is List)
+          ? (json['scrapyardCars'] as List)
+              .whereType<Map>()
+              .map((e) => ScrapyardCarPost.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
           : const [],
       region: json['region'],
       city: json['city'],

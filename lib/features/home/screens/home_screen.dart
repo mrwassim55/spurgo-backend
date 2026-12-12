@@ -12,6 +12,7 @@ import '../../offers/controllers/offers_controller.dart';
 import '../../offers/models/offer_model.dart';
 import '../../points/screens/points_history_screen.dart';
 import 'workshops_directory_screen.dart';
+import 'scrapyards_directory_screen.dart';
 import '../../../routes/app_routes.dart';
 import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
@@ -128,17 +129,8 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildServiceTiles(BuildContext context) {
-    const blue = Color(0xFF2563EB);
     const gold = Color(0xFFD97706);
     const green = Color(0xFF10B981);
-    final history = _serviceTile(
-      icon: Icons.history_rounded,
-      color: blue,
-      title: _tr('tile_history', 'Request history', 'سجل الطلبات'),
-      subtitle: _tr('tile_history_desc',
-          'Follow your requests and their status', 'متابعة الطلبات وحالتها'),
-      onTap: () => Get.toNamed(AppRoutes.requestHistory),
-    );
     final wallet = _serviceTile(
       icon: Icons.account_balance_wallet_outlined,
       color: gold,
@@ -146,14 +138,6 @@ class HomeScreen extends GetView<HomeController> {
       subtitle: _tr('tile_wallet_desc', 'Points balance and plans',
           'رصيد النقاط والباقات'),
       onTap: () => Get.to(() => const PointsHistoryScreen()),
-    );
-    final notifications = _serviceTile(
-      icon: Icons.notifications_active_outlined,
-      color: _orange,
-      title: _tr('tile_notifications', 'Notifications', 'الإشعارات'),
-      subtitle: _tr('tile_notifications_desc', 'Alerts and important updates',
-          'تنبيهات وتحديثات هامة'),
-      onTap: () => Get.toNamed(AppRoutes.notifications),
     );
     final support = _serviceTile(
       icon: Icons.headset_mic_outlined,
@@ -171,6 +155,14 @@ class HomeScreen extends GetView<HomeController> {
           'Find and message nearby workshops', 'تصفح ورش الصيانة وتواصل معها'),
       onTap: () => Get.to(() => const WorkshopsDirectoryScreen()),
     );
+    final scrapyards = _serviceTile(
+      icon: Icons.car_repair_rounded,
+      color: const Color(0xFF7C3AED),
+      title: _tr('tile_scrapyards', 'Scrapyards', 'قائمة الروابش'),
+      subtitle: _tr('tile_scrapyards_desc', 'Browse scrapyard cars and parts',
+          'تصفح سيارات التشليح وقطعها'),
+      onTap: () => Get.to(() => const ScrapyardsDirectoryScreen()),
+    );
     // Equal heights per row, and large accessibility fonts can't push a tile out of shape.
     Widget row(Widget a, Widget b) => IntrinsicHeight(
           child: Row(
@@ -186,11 +178,9 @@ class HomeScreen extends GetView<HomeController> {
       maxScaleFactor: 1.15,
       child: Column(
         children: [
-          row(history, wallet),
+          row(wallet, support),
           const SizedBox(height: 10),
-          row(notifications, support),
-          const SizedBox(height: 10),
-          workshops,
+          row(workshops, scrapyards),
         ],
       ),
     );
@@ -340,6 +330,8 @@ class HomeScreen extends GetView<HomeController> {
     });
   }
 
+  // "Choose the right plan": one tappable card in the service-tile style
+  // (orange top stripe · icon · title/subtitle · price), with an action strip at the bottom.
   Widget _buildChoosePlanBanner() {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.08,
@@ -350,16 +342,148 @@ class HomeScreen extends GetView<HomeController> {
           borderRadius: BorderRadius.circular(6),
           side: const BorderSide(color: _line, width: 1.2),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(height: 3, color: _orange),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
-              child: _choosePlanContent(),
-            ),
-          ],
+        child: InkWell(
+          onTap: () => Get.toNamed(AppRoutes.choosePlan,
+              arguments: {'planId': 'search_normal'}),
+          splashColor: _orange.withOpacity(0.08),
+          highlightColor: _orange.withOpacity(0.04),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(height: 3, color: _orange),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: _orange,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const CustomPaint(painter: _CrownLayersPainter()),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _tr('choose_right_plan', 'Choose the right plan',
+                                'اختر الباقة المناسبة'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: _ink,
+                              height: 1.25,
+                            ),
+                          ),
+                          Text(
+                            _isArabic
+                                ? 'بحث عادي • بحث مباشر في شبكة المتاجر'
+                                : 'Normal search • direct store network search',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _muted,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Obx(() {
+                      final price = controller.searchPrices['search_normal'];
+                      final amount = price == null
+                          ? '…'
+                          : '${price % 1 == 0 ? price.toInt() : price}';
+                      // Black price card, same as the plans page.
+                      return Container(
+                        constraints: const BoxConstraints(minWidth: 66),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _ink,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                amount,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  height: 1.1,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                _tr('lyd_short', 'LYD', 'د.ل'),
+                                style: GoogleFonts.cairo(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: _orange,
+                                  height: 1.1,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            _isArabic ? 'لكل بحث' : 'per search',
+                            style: GoogleFonts.cairo(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white70,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              Container(
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFFAF5),
+                  border: Border(top: BorderSide(color: Color(0xFFFFEDD5))),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _isArabic ? 'عرض الباقات وشحن النقاط' : 'View plans & points',
+                      style: GoogleFonts.cairo(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: _orange,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    _chevron(size: 16, color: _orange),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -411,224 +535,6 @@ class HomeScreen extends GetView<HomeController> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _choosePlanContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Clean Section Header Row (consistent with Home Screen cards)
-        InkWell(
-          onTap: () => Get.toNamed(AppRoutes.choosePlan),
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: _orange,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  padding: const EdgeInsets.all(5),
-                  child: const CustomPaint(
-                    painter: _CrownLayersPainter(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _tr('choose_right_plan', 'Choose the right plan',
-                        'اختر الباقة المناسبة'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.cairo(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w900,
-                      color: _ink,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(color: const Color(0xFFFFEDD5)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _isArabic ? 'عرض الكل' : 'View all',
-                        style: GoogleFonts.cairo(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: _orange,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      _chevron(size: 14, color: _orange),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // Normal Search Plan Card (Smart search temporarily hidden)
-        _planChip(
-          planId: 'search_normal',
-          icon: Icons.search_rounded,
-          label: _tr('search_normal_short', 'Normal search', 'بحث عادي'),
-          subtitle: _isArabic ? 'بحث مباشر للمتاجر' : 'Direct store search',
-          accent: _orange,
-          surface: const Color(0xFFFFFAF5),
-          borderColor: const Color(0xFFFED7AA),
-        ),
-      ],
-    );
-  }
-
-  Widget _planChip({
-    required String planId,
-    required IconData icon,
-    required String label,
-    required String subtitle,
-    required Color accent,
-    required Color surface,
-    required Color borderColor,
-  }) {
-    return Material(
-      color: surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(5),
-        side: BorderSide(color: borderColor, width: 1),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () =>
-            Get.toNamed(AppRoutes.choosePlan, arguments: {'planId': planId}),
-        borderRadius: BorderRadius.circular(5),
-        splashColor: accent.withOpacity(0.1),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Start Side: Solid colored icon + Plan title & subtitle
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: accent,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Icon(icon, color: Colors.white, size: 16),
-                    ),
-                    const SizedBox(height: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.cairo(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
-                            color: _ink,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.cairo(
-                            fontSize: 9.8,
-                            fontWeight: FontWeight.w600,
-                            color: _muted,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // End Side: Full-Height Sleek Black Price Card (Big White Number + Warm Orange Currency)
-              Obx(() {
-                final price = controller.searchPrices[planId];
-                final currency = _tr('lyd_short', 'LYD', 'د.ل');
-                final amount = price == null
-                    ? '…'
-                    : '${price % 1 == 0 ? price.toInt() : price}';
-                return Container(
-                  width: 54,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          amount,
-                          style: GoogleFonts.cairo(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            height: 1.05,
-                          ),
-                        ),
-                      ),
-                      if (price != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          currency,
-                          maxLines: 1,
-                          style: GoogleFonts.cairo(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: _orange,
-                            height: 1.1,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
       ),
     );
   }

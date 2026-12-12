@@ -219,7 +219,6 @@ class ChoosePlanScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 20.0),
                   child: Column(
                     children: [
@@ -268,20 +267,9 @@ class ChoosePlanScreen extends StatelessWidget {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
 
-                      // Difference between Normal & Smart Search (Requirement #2 Mandatory Clarification)
-                      if (controller.selectedCategory.value == 'search') ...[
-                        _buildSearchComparisonBox(controller, isArabic),
-                        const SizedBox(height: 12),
-                        _buildUnavailablePartBanner(controller, isArabic),
-                        const SizedBox(height: 12),
-                      ] else ...[
-                        _buildPointsPolicyCard(isArabic),
-                        const SizedBox(height: 12),
-                      ],
-
-                      // Selected Plan Feature Details Box
+                      // Selected Plan Feature Details Box (directly under the card it describes)
                       if (selectedFeatures.isNotEmpty) ...[
                         Container(
                           width: double.infinity,
@@ -411,7 +399,11 @@ class ChoosePlanScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 12),
                       ],
+
+                      if (controller.selectedCategory.value == 'points')
+                        _buildPointsPolicyCard(isArabic),
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -652,8 +644,7 @@ class ChoosePlanScreen extends StatelessWidget {
     final planId = (plan['planId'] ?? 'basic').toString();
     final bool isSelected = controller.selectedPlanId.value == planId;
     final bool isSearchPlan = planId.startsWith('search_');
-    final bool isSmartSearch = planId == 'search_smart';
-    final bool isPopular = plan['isPopular'] == true || isSmartSearch || planId == 'pro';
+    final bool isPopular = plan['isPopular'] == true || planId == 'pro';
     final bool isElite = planId == 'elite';
 
     final String name = isArabic
@@ -668,7 +659,7 @@ class ChoosePlanScreen extends StatelessWidget {
         : (isElite ? const Color(0xFF1E293B) : const Color(0xFF0284C7));
 
     final IconData tierIcon = isSearchPlan
-        ? (isSmartSearch ? Icons.auto_awesome_rounded : Icons.search_rounded)
+        ? Icons.search_rounded
         : (isElite ? Icons.diamond_rounded : (isPopular ? Icons.stars_rounded : Icons.bolt_rounded));
 
     final Color borderColor = isSelected
@@ -783,7 +774,7 @@ class ChoosePlanScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              isSmartSearch ? (isArabic ? 'الأكثر طلباً' : 'RECOMMENDED') : 'most_popular'.tr,
+                              'most_popular'.tr,
                               style: GoogleFonts.cairo(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
@@ -823,16 +814,14 @@ class ChoosePlanScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            isSmartSearch ? Icons.bolt_rounded : Icons.lock_open_rounded,
+                            Icons.lock_open_rounded,
                             color: themeColor,
                             size: 13,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              isSmartSearch
-                                  ? (isArabic ? 'كشف العرض + تدقيق التوافق' : 'Unlock Offer + Compatibility Match')
-                                  : (isArabic ? 'كشف بيانات العرض المختار' : 'Unlock Selected Store Offer'),
+                              isArabic ? 'كشف بيانات العرض المختار' : 'Unlock Selected Store Offer',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.cairo(
@@ -874,15 +863,16 @@ class ChoosePlanScreen extends StatelessWidget {
 
               // Stable Price Block in Libyan Dinars (LYD)
               Container(
-                constraints: const BoxConstraints(minWidth: 66),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                width: 84,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -921,323 +911,12 @@ class ChoosePlanScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // Requirement #2: Difference Between Normal and Smart Search Explanation Box (Dynamically reflecting Admin Dashboard settings)
-  Widget _buildSearchComparisonBox(ChoosePlanController controller, bool isArabic) {
-    final normal = controller.normalSearchPlan;
-    final smart = controller.smartSearchPlan;
-
-    final String normalName = isArabic
-        ? (normal?['nameAr'] ?? normal?['nameEn'] ?? 'البحث العادي').toString()
-        : (normal?['nameEn'] ?? 'Normal Search').toString();
-    final double normalPrice = (normal?['price'] is num) ? (normal?['price'] as num).toDouble() : 10.0;
-    final String normalPriceStr = (normalPrice % 1 == 0) ? normalPrice.toInt().toString() : normalPrice.toStringAsFixed(1);
-    final List<String> normalFeatures = controller.getPlanFeatures(normal, isArabic);
-
-    final String smartName = isArabic
-        ? (smart?['nameAr'] ?? smart?['nameEn'] ?? 'البحث الذكي').toString()
-        : (smart?['nameEn'] ?? 'Smart Search').toString();
-    final double smartPrice = (smart?['price'] is num) ? (smart?['price'] as num).toDouble() : 20.0;
-    final String smartPriceStr = (smartPrice % 1 == 0) ? smartPrice.toInt().toString() : smartPrice.toStringAsFixed(1);
-    final List<String> smartFeatures = controller.getPlanFeatures(smart, isArabic);
-
-    final String currencySymbol = isArabic ? 'د.ل' : 'LYD';
-
-    Widget bulletRow(String text, Color dotColor) => Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 5,
-                height: 5,
-                margin: const EdgeInsets.only(top: 6),
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  text,
-                  style: GoogleFonts.cairo(
-                    fontSize: 11.5,
-                    color: const Color(0xFF475569),
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 3.5,
-                height: 16,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF7A00),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'search_diff_title'.tr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F172A),
-                    height: 1.25,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Normal Search Summary
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF0284C7),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        normalName,
-                        style: GoogleFonts.cairo(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '$normalPriceStr $currencySymbol',
-                        style: GoogleFonts.cairo(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0369A1),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (normalFeatures.isNotEmpty) ...[
-                  for (final feat in normalFeatures)
-                    bulletRow(feat, const Color(0xFF0284C7)),
-                ] else ...[
-                  bulletRow('search_diff_normal_desc'.tr, const Color(0xFF0284C7)),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Smart Search Summary
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFAF4),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFFED7AA), width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF7A00),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        smartName,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.cairo(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF7A00),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        isArabic ? 'الأكثر طلباً' : 'RECOMMENDED',
-                        style: GoogleFonts.cairo(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.15,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEDD5),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '$smartPriceStr $currencySymbol',
-                        style: GoogleFonts.cairo(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFFC2410C),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (smartFeatures.isNotEmpty) ...[
-                  for (final feat in smartFeatures)
-                    bulletRow(feat, const Color(0xFFFF7A00)),
-                ] else ...[
-                  bulletRow('search_diff_smart_desc'.tr, const Color(0xFFFF7A00)),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Requirement #2 & #4: Missing Part Request Banner
-  Widget _buildUnavailablePartBanner(ChoosePlanController controller, bool isArabic) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD97706).withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Icon(Icons.car_crash_rounded, color: Color(0xFFB45309), size: 17),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'request_missing_part_banner_title'.tr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF92400E),
-                    height: 1.25,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'request_missing_part_banner_sub'.tr,
-            style: GoogleFonts.cairo(
-              fontSize: 11.5,
-              color: const Color(0xFF78350F),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            height: 40,
-            child: OutlinedButton.icon(
-              onPressed: controller.openMissingPartRequest,
-              icon: const Icon(Icons.send_rounded, size: 15, color: Color(0xFFB45309)),
-              label: Text(
-                'request_missing_part_btn'.tr,
-                style: GoogleFonts.cairo(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF92400E),
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFF59E0B), width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
