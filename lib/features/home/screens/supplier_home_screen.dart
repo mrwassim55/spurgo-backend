@@ -14,6 +14,8 @@ import '../../../core/widgets/promo_banner.dart';
 import '../../../core/services/libya_location_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
 import 'supplier_workspace_setup_screen.dart';
+import 'workshop_share_screen.dart';
+import 'workshop_messages_screen.dart';
 
 class SupplierHomeScreen extends StatelessWidget {
   const SupplierHomeScreen({super.key});
@@ -193,6 +195,103 @@ class SupplierHomeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ),
+                      );
+                    }),
+
+                    Obx(() {
+                      final sType = Get.find<AuthController>().currentUser.value?.supplierType ?? 'shop';
+                      if (sType != 'workshop') return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Material(
+                                color: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                  side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
+                                ),
+                                child: InkWell(
+                                  onTap: () => Get.to(() => const WorkshopShareScreen()),
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: _orange,
+                                            borderRadius: BorderRadius.circular(5),
+                                          ),
+                                          child: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            _isArabic ? 'مشاركة الورشة' : 'Share Workshop',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.cairo(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: _ink,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Material(
+                                color: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                  side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+                                ),
+                                child: InkWell(
+                                  onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF0F172A),
+                                            borderRadius: BorderRadius.circular(5),
+                                          ),
+                                          child: const Icon(Icons.mark_email_unread_rounded, color: Colors.white, size: 18),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            _isArabic ? 'رسائل الورشة' : 'Messages',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.cairo(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: _ink,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }),

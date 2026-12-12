@@ -12,11 +12,83 @@ import '../../auth/controllers/auth_controller.dart';
 
 import '../../../core/widgets/spurgo_top_bar.dart';
 import 'supplier_workspace_setup_screen.dart';
+import 'workshop_share_screen.dart';
+import 'workshop_messages_screen.dart';
 
 class SupplierMenuScreen extends StatelessWidget {
   final bool showBackButton;
 
   const SupplierMenuScreen({super.key, this.showBackButton = false});
+
+  Widget _buildBusinessActionCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isAr,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF7A00),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 19),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Icon(
+                    isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                    size: 18,
+                    color: const Color(0xFFFF7A00),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   void _openEditProfile() {
     Get.to(
@@ -105,76 +177,42 @@ class SupplierMenuScreen extends StatelessWidget {
               }
               final isWorkshop = sType == 'workshop';
               final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-              return Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
-                  ),
-                  child: InkWell(
+              return Column(
+                children: [
+                  _buildBusinessActionCard(
+                    icon: isWorkshop
+                        ? Icons.location_on_rounded
+                        : Icons.directions_car_filled_rounded,
+                    title: isWorkshop
+                        ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
+                        : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
+                    subtitle: isWorkshop
+                        ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
+                        : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
+                    isAr: isAr,
                     onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF7A00),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Icon(
-                              isWorkshop
-                                  ? Icons.location_on_rounded
-                                  : Icons.directions_car_filled_rounded,
-                              color: Colors.white,
-                              size: 19,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isWorkshop
-                                      ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
-                                      : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF0F172A),
-                                  ),
-                                ),
-                                Text(
-                                  isWorkshop
-                                      ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
-                                      : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 11,
-                                    color: const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Icon(
-                              isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                              size: 18,
-                              color: const Color(0xFFFF7A00),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
-                ),
+                  if (isWorkshop) ...[
+                    _buildBusinessActionCard(
+                      icon: Icons.share_rounded,
+                      title: isAr ? 'مشاركة الورشة أونلاين' : 'Share Workshop Online',
+                      subtitle: isAr
+                          ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
+                          : 'Share location, specialities & contact info',
+                      isAr: isAr,
+                      onTap: () => Get.to(() => const WorkshopShareScreen()),
+                    ),
+                    _buildBusinessActionCard(
+                      icon: Icons.mark_email_unread_rounded,
+                      title: isAr ? 'رسائل الورشة' : 'Workshop Messages',
+                      subtitle: isAr
+                          ? 'استقبال رسائل واستفسارات العملاء'
+                          : 'Receive customer messages & inquiries',
+                      isAr: isAr,
+                      onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                    ),
+                  ],
+                ],
               );
             }),
 
@@ -257,76 +295,42 @@ class SupplierMenuScreen extends StatelessWidget {
               }
               final isWorkshop = sType == 'workshop';
               final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-              return Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
-                  ),
-                  child: InkWell(
+              return Column(
+                children: [
+                  _buildBusinessActionCard(
+                    icon: isWorkshop
+                        ? Icons.location_on_rounded
+                        : Icons.directions_car_filled_rounded,
+                    title: isWorkshop
+                        ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
+                        : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
+                    subtitle: isWorkshop
+                        ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
+                        : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
+                    isAr: isAr,
                     onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF7A00),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Icon(
-                              isWorkshop
-                                  ? Icons.location_on_rounded
-                                  : Icons.directions_car_filled_rounded,
-                              color: Colors.white,
-                              size: 19,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isWorkshop
-                                      ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
-                                      : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF0F172A),
-                                  ),
-                                ),
-                                Text(
-                                  isWorkshop
-                                      ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
-                                      : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 11,
-                                    color: const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Icon(
-                              isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                              size: 18,
-                              color: const Color(0xFFFF7A00),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
-                ),
+                  if (isWorkshop) ...[
+                    _buildBusinessActionCard(
+                      icon: Icons.share_rounded,
+                      title: isAr ? 'مشاركة الورشة أونلاين' : 'Share Workshop Online',
+                      subtitle: isAr
+                          ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
+                          : 'Share location, specialities & contact info',
+                      isAr: isAr,
+                      onTap: () => Get.to(() => const WorkshopShareScreen()),
+                    ),
+                    _buildBusinessActionCard(
+                      icon: Icons.mark_email_unread_rounded,
+                      title: isAr ? 'رسائل الورشة' : 'Workshop Messages',
+                      subtitle: isAr
+                          ? 'استقبال رسائل واستفسارات العملاء'
+                          : 'Receive customer messages & inquiries',
+                      isAr: isAr,
+                      onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                    ),
+                  ],
+                ],
               );
             }),
 
