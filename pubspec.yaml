@@ -2,7 +2,7 @@ name: spurgo
 description: "Spurgo - Car accessories exchange app powered by AI."
 publish_to: 'none'
 
-version: 1.0.2+9
+version: 1.0.2+10
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
