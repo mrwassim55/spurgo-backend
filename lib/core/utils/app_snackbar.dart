@@ -137,165 +137,148 @@ class AppSnackbar {
     return trValue != text ? trValue : text;
   }
 
-  static void success(String message) {
-    final titleText = Get.locale?.languageCode == 'ar' ? 'نجاح' : 'Success';
+  /// Unified premium dark-slate toast popup matching Spurgo's card design system.
+  static void show({
+    required String title,
+    required String message,
+    required IconData icon,
+    required Color accentColor,
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    if (Get.isSnackbarOpen) {
+      Get.closeCurrentSnackbar();
+    }
     final translatedMsg = _translate(message);
 
-    Get.snackbar(
-      '',
-      '',
-      titleText: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF16A34A).withOpacity(0.15),
-              borderRadius: BorderRadius.circular(4),
+    Get.rawSnackbar(
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: Colors.transparent,
+      padding: EdgeInsets.zero,
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      duration: duration,
+      animationDuration: const Duration(milliseconds: 260),
+      isDismissible: true,
+      dismissDirection: DismissDirection.horizontal,
+      boxShadows: const [],
+      messageText: Material(
+        color: const Color(0xFF0F172A),
+        clipBehavior: Clip.antiAlias,
+        elevation: 10,
+        shadowColor: const Color(0xFF0F172A).withOpacity(0.35),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: Color(0xFF334155), width: 1.1),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 3, color: accentColor),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accentColor,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 19),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                            color: Colors.white,
+                            height: 1.2,
+                          ),
+                        ),
+                        if (translatedMsg.trim().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            translatedMsg,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFCBD5E1),
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFF94A3B8),
+                        size: 15,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A34A), size: 18),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            titleText,
-            style: GoogleFonts.cairo(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: const Color(0xFF15803D),
-            ),
-          ),
-        ],
-      ),
-      messageText: Text(
-        translatedMsg,
-        style: GoogleFonts.cairo(
-          fontSize: 12,
-          color: const Color(0xFF166534),
-          height: 1.3,
+          ],
         ),
       ),
-      backgroundColor: const Color(0xFFF0FDF4),
-      borderColor: const Color(0xFFBBF7D0),
-      borderWidth: 1,
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 3),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      borderRadius: 6,
-      boxShadows: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.04),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
     );
   }
 
-  static void error(String message) {
-    final titleText = Get.locale?.languageCode == 'ar' ? 'تنبيه خطأ' : 'Error';
-    final translatedMsg = _translate(message);
+  static void success(String message, {String? title, IconData? icon}) {
+    final titleText = title ?? (Get.locale?.languageCode == 'ar' ? 'تم بنجاح' : 'Success');
+    show(
+      title: titleText,
+      message: message,
+      icon: icon ?? Icons.check_rounded,
+      accentColor: const Color(0xFF10B981),
+    );
+  }
 
-    Get.snackbar(
-      '',
-      '',
-      titleText: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEF4444).withOpacity(0.15),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: const Icon(Icons.error_outline_rounded, color: Color(0xFFEF4444), size: 18),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            titleText,
-            style: GoogleFonts.cairo(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: const Color(0xFF991B1B),
-            ),
-          ),
-        ],
-      ),
-      messageText: Text(
-        translatedMsg,
-        style: GoogleFonts.cairo(
-          fontSize: 12,
-          color: const Color(0xFF991B1B),
-          height: 1.3,
-        ),
-      ),
-      backgroundColor: const Color(0xFFFEF2F2),
-      borderColor: const Color(0xFFFEE2E2),
-      borderWidth: 1,
-      snackPosition: SnackPosition.BOTTOM,
+  static void error(String message, {String? title}) {
+    final titleText = title ?? (Get.locale?.languageCode == 'ar' ? 'تنبيه خطأ' : 'Error');
+    show(
+      title: titleText,
+      message: message,
+      icon: Icons.error_outline_rounded,
+      accentColor: const Color(0xFFEF4444),
       duration: const Duration(seconds: 4),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      borderRadius: 6,
-      boxShadows: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.04),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
     );
   }
 
-  static void info(String message) {
-    final titleText = Get.locale?.languageCode == 'ar' ? 'تنبيه' : 'Info';
-    final translatedMsg = _translate(message);
-
-    Get.snackbar(
-      '',
-      '',
-      titleText: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFF7A00).withOpacity(0.15),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: const Icon(Icons.info_outline_rounded, color: Color(0xFFFF7A00), size: 18),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            titleText,
-            style: GoogleFonts.cairo(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: const Color(0xFFC2410C),
-            ),
-          ),
-        ],
-      ),
-      messageText: Text(
-        translatedMsg,
-        style: GoogleFonts.cairo(
-          fontSize: 12,
-          color: const Color(0xFF9A3412),
-          height: 1.3,
-        ),
-      ),
-      backgroundColor: const Color(0xFFFFF7ED),
-      borderColor: const Color(0xFFFFEDD5),
-      borderWidth: 1,
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 3),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      borderRadius: 6,
-      boxShadows: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.04),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
+  static void info(String message, {String? title, IconData? icon}) {
+    final titleText = title ?? (Get.locale?.languageCode == 'ar' ? 'تنبيه' : 'Info');
+    show(
+      title: titleText,
+      message: message,
+      icon: icon ?? Icons.info_outline_rounded,
+      accentColor: const Color(0xFFFF7A00),
     );
   }
 

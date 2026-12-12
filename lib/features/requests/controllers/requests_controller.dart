@@ -17,6 +17,9 @@ class RequestsController extends GetxController {
   // Active tab in supplier Requests screen: 0 = Relevant Requests, 1 = My Requests
   final RxInt selectedTab = 0.obs;
 
+  // Active filter in customer RequestHistoryScreen: 'all' | 'pending' | 'offers'
+  final RxString historyFilter = 'all'.obs;
+
   DateTime? _lastFetched;
 
   @override
@@ -92,23 +95,24 @@ class RequestsController extends GetxController {
     }
   }
 
+  void clear() {
+    myRequests.clear();
+    availableRequests.clear();
+    _lastFetched = null;
+  }
+
   List<AccessoryRequest> get recentRequests => 
       myRequests.take(5).toList();
 
   int get todaysRequestsCount {
     final now = DateTime.now();
-    final list = availableRequests.isNotEmpty ? availableRequests : myRequests;
-    final todays = list.where((r) {
-      final dt = r.createdAt;
+    return availableRequests.where((r) {
+      final dt = r.createdAt.toLocal();
       return dt.year == now.year && dt.month == now.month && dt.day == now.day;
     }).length;
-    return todays > 0 ? todays : (list.isNotEmpty ? list.length : 13);
   }
 
-  int get totalAvailableCount {
-    final list = availableRequests.isNotEmpty ? availableRequests : myRequests;
-    return list.isNotEmpty ? list.length : 13;
-  }
+  int get totalAvailableCount => availableRequests.length;
 
 
   /// Deduce country of origin from vehicle brand name
@@ -205,6 +209,7 @@ class RequestsController extends GetxController {
   final RxString debouncedSearchQuery = ''.obs;
 
   // Main Filter states
+  final RxString demandsQuickFilter = 'all'.obs; // 'all', 'pending', 'offered', 'near_me'
   final RxList<String> filterBrandOrigins = <String>[].obs;
   final RxList<String> filterBrands = <String>[].obs;
   final RxList<String> filterManufactureCountries = <String>[].obs;
@@ -232,6 +237,7 @@ class RequestsController extends GetxController {
   }
 
   void clearFilters() {
+    demandsQuickFilter.value = 'all';
     filterBrandOrigins.clear();
     filterBrands.clear();
     filterManufactureCountries.clear();
@@ -398,6 +404,36 @@ class RequestsController extends GetxController {
       list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     } else if (filterSortOrder.value == 'oldest') {
       list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    }
+
+    return list;
+  }
+
+  /// Demands list for SupplierDemandsScreen applying both sheet filters and quick status pills.
+  List<AccessoryRequest> get filteredDemands {
+    var list = filteredRequests
+        .where((r) =>
+            r.targetStatus != 'declined' && r.targetStatus != 'unavailable')
+        .toList();
+
+    final quick = demandsQuickFilter.value;
+    if (quick == 'pending') {
+      list = list
+          .where((r) => r.targetStatus == null || r.targetStatus == 'pending')
+          .toList();
+    } else if (quick == 'offered') {
+      list = list.where((r) => r.targetStatus == 'offered').toList();
+    } else if (quick == 'near_me') {
+      final supplierCity =
+          Get.find<AuthController>().currentUser.value?.city?.toLowerCase().trim() ??
+              '';
+      if (supplierCity.isNotEmpty) {
+        list = list.where((r) {
+          final reqCity = r.city.toLowerCase().trim();
+          return reqCity.isNotEmpty &&
+              (reqCity.contains(supplierCity) || supplierCity.contains(reqCity));
+        }).toList();
+      }
     }
 
     return list;

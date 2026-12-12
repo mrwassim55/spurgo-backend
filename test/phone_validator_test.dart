@@ -13,6 +13,8 @@ void main() {
     test('Libya (+218) validation', () {
       expect(PhoneValidator.validate('+218', '912345678'), null); // Valid 9 digits
       expect(PhoneValidator.validate('+218', '91234567'), isNotNull); // Invalid 8 digits
+      expect(PhoneValidator.validate('+218', '0912345678'), null); // local leading 0 accepted
+      expect(PhoneValidator.validate('+218', '4322134566'), isNotNull); // 10 digits without the 0
     });
 
     test('UK (+44) validation', () {

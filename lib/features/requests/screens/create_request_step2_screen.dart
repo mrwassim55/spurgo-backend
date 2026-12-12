@@ -1057,7 +1057,23 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
                 return SizedBox(
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: isValid ? () => controller.nextStep() : null,
+                    // Always tappable: when something is missing, say what instead of a silent grey button.
+                    onPressed: () {
+                      final missing = controller.step2Missing;
+                      if (missing == null) {
+                        controller.nextStep();
+                      } else {
+                        Get.snackbar(
+                          _tr('incomplete_form', 'Incomplete form', 'بيانات ناقصة'),
+                          missing,
+                          snackPosition: SnackPosition.BOTTOM,
+                          backgroundColor: const Color(0xFF0F172A),
+                          colorText: Colors.white,
+                          margin: const EdgeInsets.all(12),
+                          duration: const Duration(seconds: 3),
+                        );
+                      }
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: isValid ? const Color(0xFFFF7A00) : const Color(0xFFCBD5E1),
                       foregroundColor: Colors.white,

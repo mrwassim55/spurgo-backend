@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import '../controllers/admin_controller.dart';
 
 class AdminNotificationsScreen extends StatefulWidget {
@@ -29,22 +30,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        leadingWidth: 58,
-        leading: Padding(
-          padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
-          child: InkWell(
-            onTap: () => Get.back(),
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: const Icon(Icons.arrow_back_rounded, color: Color(0xFFFF7A00), size: 20),
-            ),
-          ),
-        ),
+        leadingWidth: 56,
+        leading: const SpurgoBackButton(),
         title: Text(
           'مركز الإشعارات',
           style: GoogleFonts.cairo(

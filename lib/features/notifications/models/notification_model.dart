@@ -20,6 +20,7 @@ class NotificationModel {
   final String type;
   final String status;
   final String? message;
+  final String? title; // heading sent by the server; older notices have none
   final DateTime createdAt;
 
   NotificationModel({
@@ -31,8 +32,14 @@ class NotificationModel {
     required this.type,
     required this.status,
     this.message,
+    this.title,
     required this.createdAt,
   });
+
+  /// An information notice (not a customer ↔ store match). Older notices were saved as match requests
+  /// sent to oneself, so those count as system notices too.
+  bool get isSystem =>
+      sender.id == receiver.id || !const {'match_request', 'match_accepted', 'match_declined'}.contains(type);
 
   String get displayStatus {
     if (Get.locale?.languageCode == 'ar') {
@@ -146,6 +153,7 @@ class NotificationModel {
       type: json['type']?.toString() ?? 'match_request',
       status: json['status']?.toString() ?? 'pending',
       message: json['message']?.toString(),
+      title: (json['title']?.toString().trim().isEmpty ?? true) ? null : json['title'].toString(),
       createdAt: json['createdAt'] != null
           ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
           : DateTime.now(),
@@ -162,6 +170,7 @@ class NotificationModel {
       'type': type,
       'status': status,
       'message': message,
+      'title': title,
       'createdAt': createdAt.toIso8601String(),
     };
   }

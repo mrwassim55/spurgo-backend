@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_offer_controller.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 
 class CreateOfferStep1Screen extends GetView<CreateOfferController> {
   const CreateOfferStep1Screen({super.key});
@@ -95,26 +96,8 @@ class CreateOfferStep1Screen extends GetView<CreateOfferController> {
       backgroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leadingWidth: 58,
-      leading: Padding(
-        padding: const EdgeInsets.only(right: 12, left: 12, top: 8, bottom: 8),
-        child: InkWell(
-          onTap: () => Get.back(),
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: const Color(0xFFFFEDD5)),
-            ),
-            child: const Icon(
-              Icons.close_rounded,
-              color: Color(0xFFFF7A00),
-              size: 18,
-            ),
-          ),
-        ),
-      ),
+      leadingWidth: 56,
+      leading: const SpurgoBackButton(),
       title: Text(
         'new_offer'.tr,
         style: GoogleFonts.cairo(color: const Color(0xFFFF7A00), fontWeight: FontWeight.w900, fontSize: 18),

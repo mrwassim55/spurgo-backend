@@ -15,8 +15,9 @@ class MatchParty {
   final String phone;
   final String whatsapp;
   final String location;
+  final String city; // city name only, for compact cards
 
-  const MatchParty._(this.user, this.isStore, this.phone, this.whatsapp, this.location);
+  const MatchParty._(this.user, this.isStore, this.phone, this.whatsapp, this.location, this.city);
 
   factory MatchParty.of(UserModel other, {AccessoryRequest? request, Offer? offer, String? contactPhone}) {
     String pick(List<String?> values) =>
@@ -30,13 +31,14 @@ class MatchParty {
     final address = isStore ? pick([other.address]) : pick([request?.address, other.address]);
 
     final repo = Get.isRegistered<LibyaLocationRepository>() ? Get.find<LibyaLocationRepository>() : null;
+    final cityName = repo?.getCityName(region, city) ?? city;
     final location = <String>{
       address,
-      repo?.getCityName(region, city) ?? city,
+      cityName,
       repo?.getRegionName(region) ?? region,
     }.where((s) => s.isNotEmpty).join('، ');
 
-    return MatchParty._(other, isStore, phone, pick([other.whatsapp, phone]), location);
+    return MatchParty._(other, isStore, phone, pick([other.whatsapp, phone]), location, cityName);
   }
 
   /// Whoever is not the signed-in user: match lists contain requests the user sent as well as received.

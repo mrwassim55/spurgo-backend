@@ -315,49 +315,67 @@ class SupplierRequestsScreen extends StatelessWidget {
           
           // Action Buttons
           isMatchedType
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Get.toNamed(
-                            AppRoutes.createOfferStep4,
-                            arguments: {
-                              'requestId': request.id,
-                              'request': request,
-                            },
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF7A00),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          minimumSize: const Size(0, 36),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'send_offer'.tr,
-                                style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 11.5),
-                                maxLines: 1,
-                              ),
+              ? Builder(
+                  builder: (_) {
+                    final hasOffered = request.targetStatus != null &&
+                        request.targetStatus != 'pending';
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: hasOffered
+                                ? null
+                                : () {
+                                    Get.toNamed(
+                                      AppRoutes.createOfferStep4,
+                                      arguments: {
+                                        'requestId': request.id,
+                                        'request': request,
+                                      },
+                                    );
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFF7A00),
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: const Color(0xFFE2E8F0),
+                              disabledForegroundColor: const Color(0xFF94A3B8),
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              minimumSize: const Size(0, 36),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6)),
                             ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.send_rounded, size: 13),
-                          ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    hasOffered
+                                        ? 'target_status_offered'.tr
+                                        : 'send_offer'.tr,
+                                    style: GoogleFonts.cairo(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11.5),
+                                    maxLines: 1,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  hasOffered
+                                      ? Icons.check_circle_rounded
+                                      : Icons.send_rounded,
+                                  size: 13,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Get.toNamed(
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Get.toNamed(
                             AppRoutes.requestDetails,
                             arguments: request,
                           );
@@ -387,7 +405,9 @@ class SupplierRequestsScreen extends StatelessWidget {
                       ),
                     ),
                   ],
-                )
+                );
+              },
+            )
               : OutlinedButton(
                   onPressed: () {
                     Get.toNamed(

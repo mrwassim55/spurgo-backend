@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import 'package:get/get.dart';
 
 class SubmitOfferScreen extends StatefulWidget {
@@ -34,31 +35,8 @@ class _SubmitOfferScreenState extends State<SubmitOfferScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          leading: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: GestureDetector(
-              onTap: () => Get.back(),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFFFEDD5), width: 1),
-                ),
-                child: Center(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Icon(
-                      (Get.locale?.languageCode == 'en')
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
-                      color: const Color(0xFFFF7A00),
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          leadingWidth: 56,
+          leading: const SpurgoBackButton(),
           title: Text(
             'Spurgo',
             style: GoogleFonts.cairo(color: const Color(0xFFFF7A00), fontWeight: FontWeight.w900, fontSize: 22),
@@ -412,7 +390,7 @@ class _SubmitOfferScreenState extends State<SubmitOfferScreen> {
   }
 
   Widget _buildDropdownField(String value) {
-    final options = ['1-2 يوم', '3-5 أيام', 'أسبوع واحد', 'أسبوعين أو أكثر'];
+    final options = ['الاستلام من المحل', '1-2 يوم', '3-5 أيام', 'أسبوع واحد', 'أسبوعين أو أكثر'];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       decoration: BoxDecoration(

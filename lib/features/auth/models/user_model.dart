@@ -6,12 +6,16 @@ class UserModel {
   final String? phoneNumber;
   final String? whatsapp;
   final String? companyName;
+  final String? supplierType;
   final String? companyLogo;
   final String? taxId;
   final String? specializations;
+  final List<String> scrapyardCarImages;
   final String? region;
   final String? city;
   final String? address;
+  final double? latitude;
+  final double? longitude;
   final int points;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -26,6 +30,9 @@ class UserModel {
   final bool trialActiveNow;
   final int shopOpenHour;
   final int shopCloseHour;
+  // Paid searches bought / still unused (home banner: upgrade vs choose a plan).
+  final int paidSearches;
+  final int searchCredits;
 
   UserModel({
     required this.id,
@@ -35,12 +42,16 @@ class UserModel {
     this.phoneNumber,
     this.whatsapp,
     this.companyName,
+    this.supplierType,
     this.companyLogo,
     this.taxId,
     this.specializations,
+    this.scrapyardCarImages = const [],
     this.region,
     this.city,
     this.address,
+    this.latitude,
+    this.longitude,
     this.avatar,
     required this.points,
     required this.createdAt,
@@ -53,6 +64,8 @@ class UserModel {
     this.trialActiveNow = false,
     this.shopOpenHour = 10,
     this.shopCloseHour = 16,
+    this.paidSearches = 0,
+    this.searchCredits = 0,
   });
 
   bool get trialExpired => trialEndsAt == null || DateTime.now().isAfter(trialEndsAt!);
@@ -65,8 +78,10 @@ class UserModel {
     if (parsedId == null || parsedId.toString().isEmpty) {
       throw const FormatException('Invalid user profile: missing or empty user id.');
     }
-    if (parsedEmail == null || parsedEmail.toString().isEmpty) {
-      throw const FormatException('Invalid user profile: missing or empty email.');
+    final emailStr = parsedEmail?.toString() ?? '';
+    final phoneStr = json['phoneNumber']?.toString() ?? '';
+    if (emailStr.isEmpty && phoneStr.isEmpty) {
+      throw const FormatException('Invalid user profile: missing both email and phoneNumber.');
     }
     if (parsedRole == null || (parsedRole != 'customer' && parsedRole != 'supplier' && parsedRole != 'admin' && parsedRole != 'moderator' && parsedRole != 'staff')) {
       throw FormatException('Invalid user profile: unknown or missing role "$parsedRole".');
@@ -81,27 +96,33 @@ class UserModel {
       }
     }
 
-    final status = json['verificationStatus'] ?? (parsedRole.toString() == 'supplier' ? 'pending' : 'approved');
     final roleStr = parsedRole.toString();
+    final status = json['verificationStatus'] ?? (roleStr == 'supplier' ? 'pending' : 'approved');
     final bool rawApproved = json['isApproved'] != null
         ? (json['isApproved'] == true || json['isApproved'] == 1 || json['isApproved'].toString() == 'true')
-        : (roleStr != 'supplier');
-    final isApprovedSupplier = (roleStr == 'supplier') ? (rawApproved && status == 'approved') : rawApproved;
+        : true;
+    final isApprovedSupplier = rawApproved;
 
     return UserModel(
       id: parsedId.toString(),
-      email: parsedEmail.toString(),
+      email: emailStr,
       fullName: json['fullName'] ?? 'User',
       role: roleStr,
       phoneNumber: json['phoneNumber'],
       whatsapp: json['whatsapp'],
       companyName: json['companyName'],
+      supplierType: json['supplierType'],
       companyLogo: json['companyLogo'],
       taxId: json['taxId'],
       specializations: json['specializations'],
+      scrapyardCarImages: (json['scrapyardCarImages'] is List)
+          ? (json['scrapyardCarImages'] as List).map((e) => e.toString()).toList()
+          : const [],
       region: json['region'],
       city: json['city'],
       address: json['address'],
+      latitude: json['latitude'] is num ? (json['latitude'] as num).toDouble() : double.tryParse('${json['latitude'] ?? ''}'),
+      longitude: json['longitude'] is num ? (json['longitude'] as num).toDouble() : double.tryParse('${json['longitude'] ?? ''}'),
       avatar: json['avatar'],
       points: json['points'] != null ? int.parse(json['points'].toString()) : 0,
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
@@ -114,6 +135,8 @@ class UserModel {
       trialActiveNow: json['trialActiveNow'] == true,
       shopOpenHour: int.tryParse('${json['shopOpenHour'] ?? 10}') ?? 10,
       shopCloseHour: int.tryParse('${json['shopCloseHour'] ?? 16}') ?? 16,
+      paidSearches: int.tryParse('${json['paidSearches'] ?? 0}') ?? 0,
+      searchCredits: int.tryParse('${json['searchCredits'] ?? 0}') ?? 0,
     );
   }
 
@@ -144,6 +167,8 @@ class UserModel {
       'trialActiveNow': trialActiveNow,
       'shopOpenHour': shopOpenHour,
       'shopCloseHour': shopCloseHour,
+      'paidSearches': paidSearches,
+      'searchCredits': searchCredits,
     };
   }
 
@@ -193,6 +218,8 @@ class UserModel {
       trialActiveNow: trialActiveNow,
       shopOpenHour: shopOpenHour,
       shopCloseHour: shopCloseHour,
+      paidSearches: paidSearches,
+      searchCredits: searchCredits,
     );
   }
 }

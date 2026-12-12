@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import 'package:get/get.dart';
 import '../../../routes/app_routes.dart';
 
@@ -19,27 +20,8 @@ class OffersHubScreen extends StatelessWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
-          leadingWidth: 70,
-          leading: Center(
-            child: InkWell(
-              onTap: () => Get.back(),
-              borderRadius: BorderRadius.circular(4),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFFFEDD5)),
-                ),
-                child: Icon(
-                  isRtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-                  color: const Color(0xFFFF7A00),
-                  size: 18,
-                ),
-              ),
-            ),
-          ),
+          leadingWidth: 56,
+          leading: const SpurgoBackButton(),
           title: Text(
             'offers_hub'.tr.isNotEmpty && 'offers_hub'.tr != 'offers_hub'
                 ? 'offers_hub'.tr

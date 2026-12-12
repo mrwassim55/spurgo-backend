@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/auth_controller.dart';
 import '../../../routes/app_routes.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 
 class ForgotPasswordOtpScreen extends StatefulWidget {
   const ForgotPasswordOtpScreen({super.key});
@@ -131,27 +132,15 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        leadingWidth: 58,
-        leading: Padding(
-          padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
-          child: InkWell(
-            onTap: () {
-              if (Navigator.canPop(context)) {
-                Get.back();
-              } else {
-                Get.offAllNamed(AppRoutes.login);
-              }
-            },
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: const Icon(Icons.arrow_back_rounded, color: Color(0xFFFF7A00), size: 20),
-            ),
-          ),
+        leadingWidth: 56,
+        leading: SpurgoBackButton(
+          onTap: () {
+            if (Navigator.canPop(context)) {
+              Get.back();
+            } else {
+              Get.offAllNamed(AppRoutes.login);
+            }
+          },
         ),
         title: Text(
           'Spurgo',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import 'package:spurgo/core/config/api_endpoints.dart';
 import 'package:spurgo/core/network/dio_client.dart';
 
@@ -66,30 +67,8 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: Center(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12),
-            child: InkWell(
-              onTap: () => Get.back(),
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                ),
-                child: const Center(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Icon(Icons.chevron_right_rounded, color: Color(0xFF0F172A), size: 20),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leadingWidth: 56,
+        leading: const SpurgoBackButton(),
         title: Text(
           _tr('privacy_policy', 'Privacy Policy', 'سياسة الخصوصية'),
           style: GoogleFonts.cairo(

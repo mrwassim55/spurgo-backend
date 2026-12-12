@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -8,6 +10,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import '../network/dio_client.dart';
 import '../../routes/app_routes.dart';
+import '../../features/notifications/controllers/notifications_controller.dart';
+import '../../features/notifications/notification_router.dart';
+import '../../features/auth/controllers/auth_controller.dart';
+import '../../features/requests/controllers/requests_controller.dart';
+import '../../features/offers/controllers/offers_controller.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -18,20 +25,104 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 class FcmService extends GetxService {
   static FcmService get to => Get.find<FcmService>();
 
+  static const String channelId = 'spurgo_chaching_v2';
+  static const String _legacyChannelId = 'high_importance_channel';
+
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final AndroidNotificationChannel _channel = const AndroidNotificationChannel(
-    'high_importance_channel',
-    'High Importance Notifications',
-    description: 'This channel is used for critical match and offer push notifications.',
-    importance: Importance.high,
+    channelId,
+    'Spurgo Alerts',
+    description: 'Critical match, request, and offer notifications with custom sound.',
+    importance: Importance.max,
     sound: RawResourceAndroidNotificationSound('shopify_chaching'),
     playSound: true,
+    enableVibration: true,
+    audioAttributesUsage: AudioAttributesUsage.notification,
   );
 
+  bool _localNotificationsReady = false;
   String? _fcmToken;
   String? get fcmToken => _fcmToken;
 
+  Future<void> _initLocalNotifications() async {
+    if (_localNotificationsReady || kIsWeb) return;
+    try {
+      const initializationSettingsAndroid =
+          AndroidInitializationSettings('@mipmap/launcher_icon');
+      const initializationSettingsIOS = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      );
+      const initializationSettings = InitializationSettings(
+        android: initializationSettingsAndroid,
+        iOS: initializationSettingsIOS,
+      );
+
+      await _localNotifications.initialize(
+        initializationSettings,
+        onDidReceiveNotificationResponse: (response) {
+          _onNotificationTap(response.payload);
+        },
+      );
+
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (androidPlugin != null) {
+        // Remove stale immutable channel so devices pick up the custom sound channel.
+        await androidPlugin.deleteNotificationChannel(_legacyChannelId);
+        await androidPlugin.createNotificationChannel(_channel);
+        await androidPlugin.requestNotificationsPermission();
+      }
+
+      final iosPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
+      if (iosPlugin != null) {
+        await iosPlugin.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+
+      _localNotificationsReady = true;
+    } catch (e) {
+      print('Local notifications init notice: $e');
+    }
+  }
+
+  NotificationDetails _buildNotificationDetails() {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channel.id,
+        _channel.name,
+        channelDescription: _channel.description,
+        icon: '@mipmap/launcher_icon',
+        importance: Importance.max,
+        priority: Priority.high,
+        sound: const RawResourceAndroidNotificationSound('shopify_chaching'),
+        playSound: true,
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.notification,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentBadge: true,
+        presentSound: true,
+        sound: 'shopify_chaching.wav',
+      ),
+    );
+  }
+
   Future<FcmService> init() async {
+    // 1. Always initialize local notifications & sound channel first (independent of Firebase).
+    await _initLocalNotifications();
+
+    // 2. Initialize Firebase Messaging for remote pushes.
     try {
       await Firebase.initializeApp();
 
@@ -45,24 +136,6 @@ class FcmService extends GetxService {
       );
 
       print('FCM Permission status: ${settings.authorizationStatus}');
-
-      const initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/launcher_icon');
-      const initializationSettingsIOS = DarwinInitializationSettings();
-      const initializationSettings = InitializationSettings(
-        android: initializationSettingsAndroid,
-        iOS: initializationSettingsIOS,
-      );
-
-      await _localNotifications.initialize(
-        initializationSettings,
-        onDidReceiveNotificationResponse: (response) {
-          _onNotificationTap(response.payload);
-        },
-      );
-
-      await _localNotifications
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.createNotificationChannel(_channel);
 
       await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
         alert: true,
@@ -90,10 +163,9 @@ class FcmService extends GetxService {
         syncFcmTokenWithBackend(newToken);
       });
 
+      // Opened from a push while the app was closed: wait for sign-in before opening its screen.
       FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? message) {
-        if (message != null) {
-          _handleNavigationFromData(message.data);
-        }
+        if (message != null) _openWhenSignedIn(message.data);
       });
 
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -102,42 +174,28 @@ class FcmService extends GetxService {
         final data = message.data;
 
         final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-        String displayTitle = notification?.title ?? data['title'] ?? (isAr ? 'إشعار جديد' : 'New Notification');
-        String displayBody = notification?.body ?? data['body'] ?? '';
+        final String displayTitle = notification?.title ?? data['title'] ?? (isAr ? 'إشعار جديد' : 'New Notification');
+        final String displayBody = notification?.body ?? data['body'] ?? '';
 
-        if (isAr) {
-          if (displayTitle.contains('New Match Request')) {
-            displayTitle = 'طلب تطابق جديد! 🤝';
-          }
-          if (displayBody.contains('wants to match and connect with you')) {
-            displayBody = displayBody.replaceAll('wants to match and connect with you.', 'يرغب في التطابق والتوصل معك حول قطعة الغيار.');
-          }
+        // On iOS, APNs already plays shopify_chaching.wav & presents the banner in foreground
+        // when `notification != null` (via setForegroundNotificationPresentationOptions).
+        // Calling _localNotifications.show on top would cause duplicate notifications & cut off audio.
+        final shouldShowLocal = kIsWeb
+            ? false
+            : !(Platform.isIOS && notification != null);
+
+        if (shouldShowLocal) {
+          _localNotifications.show(
+            notification?.hashCode ?? DateTime.now().millisecondsSinceEpoch ~/ 1000,
+            displayTitle,
+            displayBody,
+            _buildNotificationDetails(),
+            payload: jsonEncode(data),
+          );
         }
 
-        _localNotifications.show(
-          notification?.hashCode ?? DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          displayTitle,
-          displayBody,
-          NotificationDetails(
-            android: AndroidNotificationDetails(
-              _channel.id,
-              _channel.name,
-              channelDescription: _channel.description,
-              icon: '@mipmap/launcher_icon',
-              importance: Importance.high,
-              priority: Priority.high,
-              sound: const RawResourceAndroidNotificationSound('shopify_chaching'),
-              playSound: true,
-            ),
-            iOS: const DarwinNotificationDetails(
-              presentAlert: true,
-              presentBadge: true,
-              presentSound: true,
-              sound: 'shopify_chaching.wav',
-            ),
-          ),
-          payload: jsonEncode(data),
-        );
+        // Refresh what the push is about, so open screens and the bell badge update live.
+        _refreshFor(data['type']?.toString());
 
         // Show immediate rich In-App Popup Dialog for new marketplace products
         if (data['type'] == 'marketplace_product' || data['itemId'] != null) {
@@ -162,6 +220,17 @@ class FcmService extends GetxService {
     return this;
   }
 
+  Future<void> syncCurrentToken() async {
+    try {
+      _fcmToken ??= await FirebaseMessaging.instance.getToken();
+      if (_fcmToken != null && _fcmToken!.isNotEmpty) {
+        await syncFcmTokenWithBackend(_fcmToken!);
+      }
+    } catch (e) {
+      print('FCM current token sync notice: $e');
+    }
+  }
+
   Future<void> syncFcmTokenWithBackend(String token) async {
     try {
       if (!Get.isRegistered<DioClient>()) return;
@@ -173,12 +242,50 @@ class FcmService extends GetxService {
     }
   }
 
-  void _handleNavigationFromData(Map<String, dynamic> data) {
-    if (data['type'] == 'marketplace_product' && data['itemId'] != null) {
-      Get.toNamed(AppRoutes.marketplaceDetails, arguments: data['itemId'].toString());
-      return;
+  void _handleNavigationFromData(Map<String, dynamic> data) => NotificationRouter.openFromData(data);
+
+  Future<void> _openWhenSignedIn(Map<String, dynamic> data) async {
+    for (var i = 0; i < 60; i++) {
+      final signedIn = Get.isRegistered<AuthController>() && Get.find<AuthController>().currentUser.value != null;
+      if (signedIn && Get.currentRoute == AppRoutes.dashboard) {
+        NotificationRouter.openFromData(data);
+        return;
+      }
+      await Future.delayed(const Duration(milliseconds: 250));
     }
-    Get.toNamed(AppRoutes.notifications);
+  }
+
+  void _refreshFor(String? type) {
+    try {
+      if (Get.isRegistered<NotificationsController>()) {
+        final notifCtrl = Get.find<NotificationsController>();
+        notifCtrl.fetchNotifications();
+        notifCtrl.fetchMyMatches();
+      }
+      final role = Get.isRegistered<AuthController>() ? Get.find<AuthController>().currentUser.value?.role : null;
+      if (Get.isRegistered<RequestsController>()) {
+        final requests = Get.find<RequestsController>();
+        role == 'supplier' ? requests.fetchAllRequests() : requests.fetchMyRequests();
+      }
+      if (role == 'customer' &&
+          const {'new_offer', 'match_accepted', 'match_declined', 'sale_confirmed'}.contains(type) &&
+          Get.isRegistered<OffersController>()) {
+        Get.find<OffersController>().fetchOffersForCustomerRequests();
+      }
+      if (type == 'payment_success' && Get.isRegistered<AuthController>()) {
+        Get.find<AuthController>().refreshProfile();
+      }
+    } catch (_) {}
+  }
+
+  /// Stop this phone receiving the account's pushes (call while still signed in, before logout).
+  Future<void> unregister() async {
+    try {
+      if (!Get.isRegistered<DioClient>()) return;
+      await Get.find<DioClient>().post('/users/fcm-token', data: {'fcmToken': ''});
+    } catch (e) {
+      print('FCM unregister notice: $e');
+    }
   }
 
   void _onNotificationTap(String? payload) {
@@ -402,29 +509,13 @@ class FcmService extends GetxService {
 
   /// Triggers a local popup notification with Shopify "Cha-Ching" sound
   Future<void> showTestPopupNotification() async {
-    final isAr = Get.locale?.languageCode == 'ar';
+    await _initLocalNotifications();
+    final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
     await _localNotifications.show(
       DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      isAr ? '🔔 إشعار سبورجو (صوت Shopify)' : '🔔 Spurgo Alert (Shopify Sound)',
+      isAr ? '🔔 إشعار سبورجو' : '🔔 Spurgo Alert',
       isAr ? 'تم استلام استجابة جديدة لطلبك! 💰' : 'A new offer response has arrived! 💰',
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channel.id,
-          _channel.name,
-          channelDescription: _channel.description,
-          icon: '@mipmap/launcher_icon',
-          importance: Importance.high,
-          priority: Priority.high,
-          sound: const RawResourceAndroidNotificationSound('shopify_chaching'),
-          playSound: true,
-        ),
-        iOS: const DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-          sound: 'shopify_chaching.wav',
-        ),
-      ),
+      _buildNotificationDetails(),
       payload: 'test_shopify_sound',
     );
   }

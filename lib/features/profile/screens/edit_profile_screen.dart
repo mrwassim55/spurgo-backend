@@ -11,6 +11,7 @@ import '../../../core/utils/country_codes.dart';
 import '../../../core/utils/phone_validator.dart';
 import '../../../core/models/libya_location_model.dart';
 import '../../../core/widgets/libya_location_picker.dart';
+import '../../../core/widgets/country_code_picker_dialog.dart';
 
 Map<String, String> parsePhoneNumber(String? fullNumber) {
   if (fullNumber == null || fullNumber.isEmpty) {
@@ -68,6 +69,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _phoneCode = '+218';
   String _whatsappCode = '+218';
   final List<String> _selectedSpecializations = <String>[];
+  FocusNode? _phoneFocusNode;
+  FocusNode? _whatsappFocusNode;
+
+  FocusNode get _phoneFocus =>
+      _phoneFocusNode ??= FocusNode()..addListener(_onPhoneFocusChanged);
+
+  FocusNode get _whatsappFocus =>
+      _whatsappFocusNode ??= FocusNode()..addListener(_onPhoneFocusChanged);
+
+  void _onPhoneFocusChanged() {
+    if (mounted) setState(() {});
+  }
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
     try {
@@ -78,210 +91,124 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return lang.startsWith('ar') ? fallbackAr : fallbackEn;
   }
 
-  void _showCountryPickerDialog(BuildContext context, String currentCode, ValueChanged<String> onChanged) {
-    final searchController = TextEditingController();
-    final RxList<Country> filteredCountries = RxList<Country>(countriesList);
+  Future<void> _showCountryPicker(
+    BuildContext context,
+    String currentCode,
+    ValueChanged<String> onChanged,
+  ) async {
+    FocusScope.of(context).unfocus();
+    final picked = await showCountryCodePickerDialog(
+      context,
+      currentCode: currentCode,
+    );
+    if (picked != null && mounted) {
+      onChanged(picked);
+    }
+  }
 
-    searchController.addListener(() {
-      final query = searchController.text.trim().toLowerCase();
-      if (query.isEmpty) {
-        filteredCountries.assignAll(countriesList);
-      } else {
-        filteredCountries.assignAll(countriesList.where((c) {
-          return c.name.toLowerCase().contains(query) ||
-              c.code.contains(query);
-        }).toList());
-      }
-    });
+  Widget _buildLtrPhoneField({
+    required BuildContext context,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required String code,
+    required String hint,
+    required ValueChanged<String> onCodeChanged,
+  }) {
+    final isFocused = focusNode.hasFocus;
+    final selectedCountry = countriesList.firstWhere(
+      (c) => c.code == code,
+      orElse: () => const Country(name: 'Libya', code: '+218', flag: '🇱🇾'),
+    );
 
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        backgroundColor: Colors.white,
-        elevation: 4,
-        child: ClipRRect(
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 48,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(6),
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: Get.height * 0.72,
-              maxWidth: 420,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Top Brand Strip
-                Container(
-                  height: 3.5,
+          border: Border.all(
+            color: isFocused ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+            width: isFocused ? 1.5 : 1.2,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _showCountryPicker(context, code, onCodeChanged),
+                borderRadius: const BorderRadius.horizontal(left: Radius.circular(5)),
+                child: Container(
+                  height: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
-                    ),
+                    color: Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.horizontal(left: Radius.circular(5)),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _tr('select_country_code', 'Select Country Code', 'اختر رمز الدولة'),
-                            style: GoogleFonts.cairo(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => Get.back(),
-                            borderRadius: BorderRadius.circular(4),
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                              ),
-                              child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        selectedCountry.flag,
+                        style: const TextStyle(fontSize: 16, height: 1.0),
                       ),
-                      const SizedBox(height: 12),
-                      // Search Bar
-                      TextField(
-                        controller: searchController,
-                        style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A)),
-                        decoration: InputDecoration(
-                          hintText: _tr('search_country', 'Search country name or code...', 'ابحث باسم الدولة أو كود الاتصال...'),
-                          hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
-                          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFFF7A00), size: 18),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(6),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(6),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(6),
-                            borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
-                          ),
+                      const SizedBox(width: 6),
+                      Text(
+                        selectedCountry.code,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0F172A),
+                          height: 1.0,
                         ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Color(0xFF64748B),
+                        size: 16,
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                // Country List
-                Flexible(
-                  child: Obx(() {
-                    if (filteredCountries.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Text(
-                          _tr('no_countries_found', 'No matching country code found', 'لم يتم العثور على رمز دولة مطابق'),
-                          style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 13),
-                          textAlign: TextAlign.center,
-                        ),
-                      );
-                    }
-                    return ListView.separated(
-                      shrinkWrap: true,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: filteredCountries.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFF8FAFC)),
-                      itemBuilder: (context, index) {
-                        final country = filteredCountries[index];
-                        final isSelected = country.code == currentCode;
-                        return InkWell(
-                          onTap: () {
-                            onChanged(country.code);
-                            Get.back();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            color: isSelected ? const Color(0xFFFFF7ED) : Colors.transparent,
-                            child: Row(
-                              children: [
-                                Text(country.flag, style: const TextStyle(fontSize: 20)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    country.name,
-                                    style: GoogleFonts.cairo(
-                                      fontSize: 13,
-                                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                      color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    country.code,
-                                    style: GoogleFonts.cairo(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: isSelected ? Colors.white : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  }),
+              ),
+            ),
+            Container(width: 1, height: 24, color: const Color(0xFFE2E8F0)),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                keyboardType: TextInputType.phone,
+                textAlign: TextAlign.left,
+                textAlignVertical: TextAlignVertical.center,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: GoogleFonts.cairo(
+                  fontSize: 13.5,
+                  color: const Color(0xFF0F172A),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  height: 1.1,
                 ),
-              ],
+                decoration: InputDecoration(
+                  hintText: hint,
+                  hintStyle: GoogleFonts.cairo(
+                    color: const Color(0xFF94A3B8),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    height: 1.1,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCountryPickerButton(BuildContext context, String currentCode, ValueChanged<String> onChanged) {
-    final selectedCountry = countriesList.firstWhere(
-      (c) => c.code == currentCode,
-      orElse: () => const Country(name: 'Libya', code: '+218', flag: '🇱🇾'),
-    );
-    return InkWell(
-      onTap: () => _showCountryPickerDialog(context, currentCode, onChanged),
-      child: Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: const BoxDecoration(
-          border: BorderDirectional(
-            end: BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${selectedCountry.flag} ${selectedCountry.code}',
-              style: GoogleFonts.cairo(fontSize: 12.5, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A)),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 16),
           ],
         ),
       ),
@@ -340,6 +267,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _phoneController.dispose();
     _whatsappController.dispose();
     _companyNameController.dispose();
+    _phoneFocusNode?.removeListener(_onPhoneFocusChanged);
+    _phoneFocusNode?.dispose();
+    _whatsappFocusNode?.removeListener(_onPhoneFocusChanged);
+    _whatsappFocusNode?.dispose();
     super.dispose();
   }
 
@@ -383,7 +314,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     final user = authController.currentUser.value;
-    final isSupplier = user?.role == 'supplier';
+    final isSupplier = user?.role == 'supplier' || user?.role == 'store';
 
     if (isSupplier) {
       if (_selectedSpecializations.isEmpty) {
@@ -482,376 +413,489 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = authController.currentUser.value;
-    final isSupplier = user?.role == 'supplier';
-    final isRtl = Get.locale?.languageCode == 'ar';
+    final isSupplier = user?.role == 'supplier' || user?.role == 'store';
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leadingWidth: 58,
-        leading: Padding(
-          padding: const EdgeInsets.only(right: 12, left: 12, top: 8, bottom: 8),
-          child: InkWell(
-            onTap: () => Get.back(),
-            borderRadius: BorderRadius.circular(4),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: Icon(
-                isRtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-                color: const Color(0xFFFF7A00),
-                size: 18,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leadingWidth: 56,
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 12),
+              child: Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+                ),
+                child: InkWell(
+                  onTap: () => Get.back(),
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Center(
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Icon(
+                          isRtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                          color: const Color(0xFF0F172A),
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        title: Text(
-          _tr('edit_profile', 'Edit Profile', 'تعديل الملف الشخصي'),
-          style: GoogleFonts.cairo(
-            color: const Color(0xFFFF7A00),
-            fontWeight: FontWeight.w900,
-            fontSize: 18,
+          title: Text(
+            _tr('edit_profile', 'Edit Profile', 'تعديل الملف الشخصي'),
+            style: GoogleFonts.cairo(
+              color: const Color(0xFFFF7A00),
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
+          ),
+          centerTitle: true,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(color: const Color(0xFFE2E8F0), height: 1),
           ),
         ),
-        centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
-        ),
-      ),
-      body: Obx(() {
-        final isLoading = profileController.isLoading.value;
+        body: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          behavior: HitTestBehavior.translucent,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. Compact Profile Photo Card
+                _buildAvatarCard(user),
+                const SizedBox(height: 14),
 
-        return Stack(
-          children: [
-            SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Avatar Section
-                  Center(
-                    child: Column(
-                      children: [
-                        Stack(
-                          children: [
-                            Container(
-                              width: 90,
-                              height: 90,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF7A00),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFFF7A00).withOpacity(0.2), width: 3),
-                              ),
-                              child: ClipOval(
-                                child: SafeNetworkAvatar(
-                                  url: _avatarUrl,
-                                  radius: 45,
-                                  fallbackIcon: Icons.person_rounded,
-                                  iconColor: Colors.white, // WHITE user icon
-                                  iconSize: 48,
-                                ),
-                              ),
-                            ),
-                            if (_isUploading)
-                              Positioned.fill(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.4),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              bottom: 2,
-                              right: 2,
-                              child: GestureDetector(
-                                onTap: _isUploading ? null : _pickAndUploadImage,
-                                child: Container(
-                                  padding: const EdgeInsets.all(7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: const Color(0xFF16A34A), width: 1.5),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.08),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    color: Color(0xFF16A34A),
-                                    size: 15,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                // 2. Store Info Card (Suppliers only)
+                if (isSupplier) ...[
+                  _buildFormCard(
+                    title: _tr('store_info_section', 'Store & Specializations', 'بيانات المتجر والتخصصات'),
+                    showTopAccent: true,
+                    children: [
+                      _buildLabel(_tr('company_name_label', 'Company Name', 'اسم المتجر / الشركة'), isRequired: true),
+                      _buildTextField(
+                        hint: _tr('company_name_hint', 'Enter company name', 'أدخل اسم المحل أو الشركة'),
+                        controller: _companyNameController,
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Icon(Icons.store_rounded, color: Color(0xFFFF7A00), size: 18),
                         ),
-                        const SizedBox(height: 8),
-                        GestureDetector(
-                          onTap: _isUploading ? null : _pickAndUploadImage,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0FDF4),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFBBF7D0)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.photo_camera_outlined, size: 12, color: Color(0xFF16A34A)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _tr('change_photo', 'Change Photo', 'تغيير الصورة الشخصية'),
-                                  style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF15803D)),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Form Container Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Stack(
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
                         children: [
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: 3.5,
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
-                                ),
-                              ),
+                          _buildLabel(_tr('specializations_label', 'Specializations', 'التخصصات'), isRequired: true, bottomPadding: 0),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: const Color(0xFFFFEDD5)),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(18.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 3.5,
-                                      height: 14,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFF7A00),
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      _tr('personal_info_section', 'Personal & Account Info', 'معلومات الحساب والشخصية'),
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF0F172A),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-
-                                if (isSupplier) ...[
-                                  _buildLabel(_tr('company_name_label', 'Company Name', 'اسم الشركة / المحل'), isRequired: true),
-                                  _buildTextField(
-                                    hint: _tr('company_name_hint', 'Enter company name', 'أدخل اسم المحل أو الشركة'),
-                                    controller: _companyNameController,
-                                    prefixIcon: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 12),
-                                      child: Icon(Icons.store_rounded, color: Color(0xFFFF7A00), size: 18),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _buildLabel(_tr('specializations_label', 'Specializations', 'التخصصات'), isRequired: true),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      _tr('specialization_german', 'German', 'ألماني'),
-                                      _tr('specialization_japanese', 'Japanese', 'ياباني'),
-                                      _tr('specialization_korean', 'Korean', 'كوري'),
-                                      _tr('specialization_american', 'American', 'أمريكي'),
-                                      _tr('specialization_european', 'European', 'أوروبي'),
-                                      _tr('specialization_luxury', 'Luxury', 'فاخر'),
-                                      _tr('specialization_heavy', 'Heavy Duty', 'شاحنات ومعدات'),
-                                    ].map((spec) {
-                                      final isSelected = _selectedSpecializations.contains(spec);
-                                      return FilterChip(
-                                        label: Text(spec),
-                                        selected: isSelected,
-                                        onSelected: (val) {
-                                          setState(() {
-                                            if (val) {
-                                              _selectedSpecializations.add(spec);
-                                            } else {
-                                              _selectedSpecializations.remove(spec);
-                                            }
-                                          });
-                                        },
-                                        selectedColor: const Color(0xFFFFF7ED),
-                                        checkmarkColor: const Color(0xFFFF7A00),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(6),
-                                          side: BorderSide(
-                                            color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
-                                          ),
-                                        ),
-                                        labelStyle: GoogleFonts.cairo(
-                                          color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFF0F172A),
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                          fontSize: 11.5,
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                  const SizedBox(height: 16),
-                                ],
-
-                                _buildLabel(_tr('full_name_label', 'Full Name', 'الاسم الكامل'), isRequired: true),
-                                _buildTextField(
-                                  hint: _tr('full_name_hint', 'Enter full name', 'أدخل اسمك بالكامل'),
-                                  controller: _fullNameController,
-                                  prefixIcon: const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 12),
-                                    child: Icon(Icons.person_outline_rounded, color: Color(0xFFFF7A00), size: 18),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-
-                                _buildLabel(_tr('phone_number_label', 'Phone Number', 'رقم الهاتف')),
-                                _buildTextField(
-                                  hint: _tr('phone_number_hint', 'Enter phone number', 'أدخل رقم الهاتف'),
-                                  controller: _phoneController,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                  prefixIcon: _buildCountryPickerButton(context, _phoneCode, (val) {
-                                    setState(() {
-                                      _phoneCode = val;
-                                    });
-                                  }),
-                                ),
-                                const SizedBox(height: 16),
-
-                                _buildLabel(_tr('whatsapp_label', 'WhatsApp (Optional)', 'واتساب (اختياري)')),
-                                _buildTextField(
-                                  hint: _tr('whatsapp_hint', 'Enter WhatsApp number', 'أدخل رقم الواتساب'),
-                                  controller: _whatsappController,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                  prefixIcon: _buildCountryPickerButton(context, _whatsappCode, (val) {
-                                    setState(() {
-                                      _whatsappCode = val;
-                                    });
-                                  }),
-                                ),
-                                const SizedBox(height: 16),
-
-                                _buildLabel(_tr('location_label', 'Location', 'الموقع'), isRequired: true),
-                                const SizedBox(height: 6),
-                                LibyaLocationPicker(
-                                  initialValue: (_selectedRegionId != null && _selectedCityId != null)
-                                      ? LibyaLocation(regionId: _selectedRegionId!, cityId: _selectedCityId!)
-                                      : null,
-                                  isRequired: true,
-                                  errorText: _locationError,
-                                  onChanged: (loc) {
-                                    setState(() {
-                                      if (loc != null) {
-                                        _selectedRegionId = loc.regionId;
-                                        _selectedCityId = loc.cityId;
-                                        _locationError = null;
-                                      } else {
-                                        _selectedRegionId = null;
-                                        _selectedCityId = null;
-                                      }
-                                    });
-                                  },
-                                ),
-                                const SizedBox(height: 24),
-
-                                // Save Profile Button
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 50,
-                                  child: ElevatedButton(
-                                    onPressed: isLoading || _isUploading ? null : _saveProfile,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFFF7A00),
-                                      foregroundColor: Colors.white,
-                                      elevation: 2,
-                                      shadowColor: const Color(0xFFFF7A00).withOpacity(0.3),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _tr('save_changes', 'Save Changes', 'حفظ التغييرات'),
-                                      style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w900),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              isRtl
+                                  ? '${_selectedSpecializations.length} محدد'
+                                  : '${_selectedSpecializations.length} selected',
+                              style: GoogleFonts.cairo(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFFFF7A00),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _tr('specialization_german', 'German', 'ألماني'),
+                          _tr('specialization_japanese', 'Japanese', 'ياباني'),
+                          _tr('specialization_korean', 'Korean', 'كوري'),
+                          _tr('specialization_american', 'American', 'أمريكي'),
+                          _tr('specialization_european', 'European', 'أوروبي'),
+                          _tr('specialization_luxury', 'Luxury', 'فاخر'),
+                          _tr('specialization_heavy', 'Heavy Duty', 'شاحنات ومعدات'),
+                        ].map((spec) {
+                          final isSelected = _selectedSpecializations.contains(spec);
+                          return Material(
+                            color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFF8FAFC),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                              side: BorderSide(
+                                color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: InkWell(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  if (isSelected) {
+                                    _selectedSpecializations.remove(spec);
+                                  } else {
+                                    _selectedSpecializations.add(spec);
+                                  }
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (isSelected) ...[
+                                      const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                                      const SizedBox(width: 5),
+                                    ],
+                                    Text(
+                                      spec,
+                                      style: GoogleFonts.cairo(
+                                        color: isSelected ? Colors.white : const Color(0xFF334155),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 14),
                 ],
-              ),
+
+                // 3. Personal & Contact Info Card
+                _buildFormCard(
+                  title: _tr('personal_info_section', 'Personal & Contact Info', 'المعلومات الشخصية والتواصل'),
+                  showTopAccent: !isSupplier,
+                  children: [
+                    _buildLabel(_tr('full_name_label', 'Full Name', 'الاسم الكامل'), isRequired: true),
+                    _buildTextField(
+                      hint: _tr('full_name_hint', 'Enter full name', 'أدخل اسمك بالكامل'),
+                      controller: _fullNameController,
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Icon(Icons.person_outline_rounded, color: Color(0xFFFF7A00), size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    _buildLabel(_tr('phone_number_label', 'Phone Number', 'رقم الهاتف')),
+                    _buildLtrPhoneField(
+                      context: context,
+                      controller: _phoneController,
+                      focusNode: _phoneFocus,
+                      code: _phoneCode,
+                      hint: '91 234 5678',
+                      onCodeChanged: (val) => setState(() => _phoneCode = val),
+                    ),
+                    const SizedBox(height: 14),
+
+                    _buildLabel(_tr('whatsapp_label', 'WhatsApp (Optional)', 'واتساب (اختياري)')),
+                    _buildLtrPhoneField(
+                      context: context,
+                      controller: _whatsappController,
+                      focusNode: _whatsappFocus,
+                      code: _whatsappCode,
+                      hint: '91 234 5678',
+                      onCodeChanged: (val) => setState(() => _whatsappCode = val),
+                    ),
+                    const SizedBox(height: 14),
+
+                    _buildLabel(_tr('location_label', 'Location', 'الموقع'), isRequired: true),
+                    LibyaLocationPicker(
+                      initialValue: (_selectedRegionId != null && _selectedCityId != null)
+                          ? LibyaLocation(regionId: _selectedRegionId!, cityId: _selectedCityId!)
+                          : null,
+                      isRequired: true,
+                      errorText: _locationError,
+                      onChanged: (loc) {
+                        setState(() {
+                          if (loc != null) {
+                            _selectedRegionId = loc.regionId;
+                            _selectedCityId = loc.cityId;
+                            _locationError = null;
+                          } else {
+                            _selectedRegionId = null;
+                            _selectedCityId = null;
+                          }
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ),
-            if (isLoading)
-              Container(
-                color: Colors.black.withOpacity(0.05),
-                child: const LoadingWidget(),
-              ),
-          ],
-        );
-      }),
+          ),
+        ),
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1.2)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Obx(() {
+                final isLoading = profileController.isLoading.value;
+                return SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: isLoading || _isUploading ? null : _saveProfile,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF7A00),
+                      disabledBackgroundColor: const Color(0xFFFF7A00).withOpacity(0.55),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.check_circle_outline_rounded, size: 18, color: Colors.white),
+                              const SizedBox(width: 8),
+                              Text(
+                                _tr('save_changes', 'Save Changes', 'حفظ التغييرات'),
+                                style: GoogleFonts.cairo(fontSize: 14.5, fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildLabel(String text, {bool isRequired = false}) {
+  Widget _buildAvatarCard(dynamic user) {
+    final displayName = (user?.fullName ?? '').toString().trim();
+    final email = (user?.email ?? '').toString().trim();
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Stack(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF7A00),
+                  shape: BoxShape.circle,
+                ),
+                child: ClipOval(
+                  child: SafeNetworkAvatar(
+                    url: _avatarUrl,
+                    radius: 28,
+                    fallbackIcon: Icons.person_rounded,
+                    iconColor: Colors.white,
+                    iconSize: 30,
+                  ),
+                ),
+              ),
+              if (_isUploading)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.45),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName.isNotEmpty ? displayName : _tr('profile_photo', 'Profile Photo', 'الصورة الشخصية'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                    height: 1.25,
+                  ),
+                ),
+                if (email.isNotEmpty)
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(
+                        fontSize: 11.5,
+                        color: const Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: const Color(0xFF16A34A),
+            borderRadius: BorderRadius.circular(4),
+            child: InkWell(
+              onTap: _isUploading ? null : _pickAndUploadImage,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.photo_camera_outlined, size: 14, color: Colors.white),
+                    const SizedBox(width: 5),
+                    Text(
+                      _tr('change_photo', 'Change', 'تغيير الصورة'),
+                      style: GoogleFonts.cairo(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormCard({
+    required String title,
+    required List<Widget> children,
+    bool showTopAccent = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Stack(
+          children: [
+            if (showTopAccent)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 3.5,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, showTopAccent ? 18 : 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 3.5,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF7A00),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        title,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  ...children,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text, {bool isRequired = false, double bottomPadding = 6}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: bottomPadding),
       child: RichText(
         text: TextSpan(
           text: text,
           style: GoogleFonts.cairo(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
             color: const Color(0xFF0F172A),
           ),
           children: [
@@ -872,20 +916,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     Widget? prefixIcon,
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
+    bool isLtrInput = false,
     List<TextInputFormatter>? inputFormatters,
   }) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
+      textDirection: isLtrInput ? TextDirection.ltr : null,
+      textAlign: isLtrInput ? (isRtl ? TextAlign.right : TextAlign.left) : TextAlign.start,
       inputFormatters: inputFormatters,
       style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A), fontWeight: FontWeight.w600),
       decoration: InputDecoration(
+        isDense: true,
         hintText: hint,
         hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
         filled: true,
         fillColor: const Color(0xFFF8FAFC),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         prefixIcon: prefixIcon,
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         border: OutlineInputBorder(
@@ -894,7 +943,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),

@@ -42,22 +42,24 @@ class OnboardingScreen extends GetView<OnboardingController> {
                           Container(
                             width: 38,
                             height: 38,
-                            padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: const Color(0xFFFF7A00).withOpacity(0.3), width: 1.2),
+                              borderRadius: BorderRadius.circular(6),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFFF7A00).withOpacity(0.12),
+                                  color: const Color(0xFFFF7A00).withOpacity(0.18),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
-                            child: Image.asset(
-                              'lib/assets/spurgoLogo.png',
-                              fit: BoxFit.contain,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.asset(
+                                'lib/assets/spurgo_mark_tile.png',
+                                width: 38,
+                                height: 38,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -65,46 +67,14 @@ class OnboardingScreen extends GetView<OnboardingController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Spurgo',
-                                    style: GoogleFonts.cairo(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                      color: const Color(0xFF0F172A),
-                                      letterSpacing: 0.3,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF7ED),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFFFEDD5)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      children: [
-                                        const Icon(Icons.star_rounded, size: 10, color: Color(0xFFFF7A00)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          '4.9',
-                                          textAlign: TextAlign.center,
-                                          style: GoogleFonts.cairo(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                            color: const Color(0xFFFF7A00),
-                                            height: 1.1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'Spurgo',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: const Color(0xFF0F172A),
+                                  letterSpacing: 0.3,
+                                ),
                               ),
                               Text(
                                 'منصة قطع الغيار الأولى',
@@ -147,24 +117,27 @@ class OnboardingScreen extends GetView<OnboardingController> {
                 ),
 
                 // ── Main Page View Carousel ───────────────────────────────────
+                // Index 0 (rightmost in RTL): Role selection.
+                // Indexes 1..3: Tailored slides based on selectedRole ('customer' or 'supplier').
                 Expanded(
                   child: PageView(
                     controller: controller.pageController,
                     onPageChanged: controller.onPageChanged,
                     physics: const BouncingScrollPhysics(),
                     children: const [
-                      OnboardingPageOne(),
-                      OnboardingPageTwo(),
-                      OnboardingPageThree(),
                       OnboardingPageFour(),
+                      OnboardingRoleSlideOne(),
+                      OnboardingRoleSlideTwo(),
+                      OnboardingRoleSlideThree(),
                     ],
                   ),
                 ),
 
-                // ── Footer CTA & Indicators ───────────────────────────────────
+                // ── Footer CTA & Indicators (Fixed height across all pages for zero layout shift) ──
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       // Indicator dots
                       Obx(() => Row(
@@ -178,99 +151,125 @@ class OnboardingScreen extends GetView<OnboardingController> {
 
                       // Primary Action Button
                       Obx(() {
-                        final isLastPage = controller.currentPage.value == controller.totalPages - 1;
+                        final page = controller.currentPage.value;
+                        final isFirstPage = page == 0;
+                        final isLastPage = page == controller.totalPages - 1;
+                        final isSupplier = controller.selectedRole.value == 'supplier';
                         final isRtl = Get.locale?.languageCode == 'ar';
 
-                        return Column(
-                          children: [
-                            SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: ElevatedButton(
-                                onPressed: () => controller.next(),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF7A00),
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      isLastPage ? 'continue'.tr : 'ابدأ الآن - مجانًا',
-                                      textAlign: TextAlign.center,
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                        height: 1.1,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Icon(
-                                      isRtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-                                      color: Colors.white,
-                                      size: 18,
-                                    ),
-                                  ],
-                                ),
+                        final String ctaText = isFirstPage
+                            ? 'continue'.tr
+                            : isLastPage
+                                ? (isSupplier ? 'ابدأ كتاجر - مجانًا' : 'ابدأ كعميل - مجانًا')
+                                : 'التالي';
+
+                        return SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: () => controller.next(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFF7A00),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
                               ),
                             ),
-
-                            const SizedBox(height: 6),
-                            // Trust Guarantee
-                            Row(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                const Icon(Icons.shield_outlined, size: 11, color: Color(0xFF64748B)),
-                                const SizedBox(width: 6),
                                 Text(
-                                  'تسجيل مجاني 100% • بدون أي رسوم خفية',
+                                  ctaText,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.cairo(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF64748B),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
                                     height: 1.1,
                                   ),
                                 ),
+                                const SizedBox(width: 10),
+                                Icon(
+                                  isRtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                               ],
                             ),
-
-                            if (isLastPage) ...[
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'already_have_account'.tr,
-                                    style: GoogleFonts.cairo(
-                                      color: const Color(0xFF64748B),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => controller.skip(),
-                                    child: Text(
-                                      'login_link'.tr,
-                                      style: GoogleFonts.cairo(
-                                        color: const Color(0xFFFF7A00),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ],
+                          ),
                         );
                       }),
+
+                      const SizedBox(height: 10),
+
+                      // Trust Guarantee (always visible, fixed height)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.verified_user_outlined, size: 12, color: Color(0xFF64748B)),
+                            const SizedBox(width: 5),
+                            Text(
+                              'تسجيل مجاني 100% • بدون أي رسوم خفية',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.cairo(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF64748B),
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // Login Link (always rendered so footer never jumps between slides)
+                      SizedBox(
+                        height: 28,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'already_have_account'.tr,
+                              style: GoogleFonts.cairo(
+                                color: const Color(0xFF64748B),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => controller.skip(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                child: Text(
+                                  'login_link'.tr,
+                                  style: GoogleFonts.cairo(
+                                    color: const Color(0xFFFF7A00),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -428,7 +427,23 @@ class OnboardingPageOne extends StatelessWidget {
             ),
           ),
 
-          const Spacer(),
+          const SizedBox(height: 10),
+
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.asset(
+                  'lib/assets/onboarding_compare_quotes.jpg',
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
 
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -1294,6 +1309,855 @@ class OnboardingPageFour extends GetView<OnboardingController> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ROLE-AWARE SLIDE WRAPPERS (Pages 1, 2, 3 react to selectedRole)
+// ─────────────────────────────────────────────────────────────────────────────
+class OnboardingRoleSlideOne extends GetView<OnboardingController> {
+  const OnboardingRoleSlideOne({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => controller.selectedRole.value == 'supplier'
+        ? const OnboardingSupplierPageOne()
+        : const OnboardingPageOne());
+  }
+}
+
+class OnboardingRoleSlideTwo extends GetView<OnboardingController> {
+  const OnboardingRoleSlideTwo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => controller.selectedRole.value == 'supplier'
+        ? const OnboardingSupplierPageTwo()
+        : const OnboardingPageTwo());
+  }
+}
+
+class OnboardingRoleSlideThree extends GetView<OnboardingController> {
+  const OnboardingRoleSlideThree({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => controller.selectedRole.value == 'supplier'
+        ? const OnboardingSupplierPageThree()
+        : const OnboardingPageThree());
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPPLIER SLIDE 1: Receive Live Customer Part Requests Instantly
+// ─────────────────────────────────────────────────────────────────────────────
+class OnboardingSupplierPageOne extends StatelessWidget {
+  const OnboardingSupplierPageOne({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFFFEDD5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF7A00),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 13),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'طلبات عملاء جديدة لمتجرك الآن',
+                          style: GoogleFonts.cairo(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF9A3412),
+                            height: 1.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'مباشر',
+                          style: GoogleFonts.cairo(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildIncomingRequestRow(
+                  part: 'فحمات فرامل أمامية • تويوتا كورولا 2021',
+                  meta: 'طرابلس • منذ دقيقتين',
+                  cta: 'أرسل عرضك',
+                  accentColor: const Color(0xFFFF7A00),
+                  isHighlighted: true,
+                ),
+                const SizedBox(height: 10),
+                _buildIncomingRequestRow(
+                  part: 'كمبروسر مكيف • هيونداي سوناتا 2020',
+                  meta: 'بنغازي • منذ 5 دقائق',
+                  cta: 'أرسل عرضك',
+                  accentColor: const Color(0xFF2563EB),
+                  isHighlighted: false,
+                ),
+                const SizedBox(height: 10),
+                _buildIncomingRequestRow(
+                  part: 'مصباح أمامي LED • مرسيدس C200',
+                  meta: 'مصراتة • منذ 9 دقائق',
+                  cta: 'أرسل عرضك',
+                  accentColor: const Color(0xFF16A34A),
+                  isHighlighted: false,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Matching 3D Isometric Storefront & Live Orders Illustration
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.asset(
+                  'lib/assets/supplier_orders.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'استلم طلبات العملاء الجادين فوراً',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: GoogleFonts.cairo(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0F172A),
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'تصل طلبات قطع الغيار في تخصصك ومدينتك مباشرة إلى متجرك لتقديم عروض أسعارك بضغطة زر.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              color: const Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIncomingRequestRow({
+    required String part,
+    required String meta,
+    required String cta,
+    required Color accentColor,
+    required bool isHighlighted,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: isHighlighted ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: isHighlighted ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+          width: isHighlighted ? 1.5 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: accentColor.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(Icons.directions_car_rounded, size: 15, color: accentColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  part,
+                  style: GoogleFonts.cairo(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                    height: 1.15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  style: GoogleFonts.cairo(
+                    fontSize: 10,
+                    color: const Color(0xFF64748B),
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: isHighlighted ? const Color(0xFFFF7A00) : Colors.white,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: isHighlighted ? const Color(0xFFFF7A00) : const Color(0xFFCBD5E1),
+              ),
+            ),
+            child: Text(
+              cta,
+              style: GoogleFonts.cairo(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isHighlighted ? Colors.white : const Color(0xFF0F172A),
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPPLIER SLIDE 2: Manage Inventory, Offers & Grow Sales
+// ─────────────────────────────────────────────────────────────────────────────
+class OnboardingSupplierPageTwo extends StatelessWidget {
+  const OnboardingSupplierPageTwo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF7A00),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 15),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'لوحة متجرك • إدارة القطع والعروض',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                            height: 1.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: Text(
+                          'نشط الآن',
+                          style: GoogleFonts.cairo(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF15803D),
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                Text(
+                  'أدوات ذكية لنمو متجرك',
+                  style: GoogleFonts.cairo(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(child: _buildToolTile('إدارة المخزون', 'أضف قطعك بالصور', Icons.inventory_2_rounded, const Color(0xFFFF7A00), const Color(0xFFFFF7ED))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildToolTile('عروض فورية', 'تسعير سريع ومرن', Icons.local_offer_rounded, const Color(0xFF2563EB), const Color(0xFFEFF6FF))),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _buildToolTile('نقاط ومكافآت', 'اربح على كل عرض', Icons.stars_rounded, const Color(0xFF16A34A), const Color(0xFFF0FDF4))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildToolTile('تواصل مباشر', 'اتصال وواتساب فوري', Icons.chat_rounded, const Color(0xFF9333EA), const Color(0xFFFAF5FF))),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.trending_up_rounded, size: 14, color: Color(0xFF16A34A)),
+                      const SizedBox(width: 8),
+                      Text(
+                        'اعرض قطعك لآلاف السائقين والورش الفنية يومياً',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF15803D),
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Matching 3D Isometric Inventory & Sales Growth Illustration
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.asset(
+                  'lib/assets/supplier_inventory.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'اعرض مخزونك وضاعف مبيعات متجرك',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: GoogleFonts.cairo(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0F172A),
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'اعرض قطعك المتوفرة بالمتجر، أرسل عروض أسعار منافسة، وابنِ سمعة قوية بتقييمات العملاء.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              color: const Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToolTile(String title, String subtitle, IconData icon, Color color, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(icon, size: 13, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.cairo(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                    height: 1.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.cairo(
+                    fontSize: 9,
+                    color: const Color(0xFF64748B),
+                    height: 1.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPPLIER SLIDE 3: Verified Badge & Direct Deal Closing
+// ─────────────────────────────────────────────────────────────────────────────
+class OnboardingSupplierPageThree extends StatelessWidget {
+  const OnboardingSupplierPageThree({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Icon(Icons.verified_rounded, color: Colors.white, size: 15),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'متجر معتمد على منصة سبورجو',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                            height: 1.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFFFFEDD5)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star_rounded, size: 11, color: Color(0xFFFF7A00)),
+                            const SizedBox(width: 2),
+                            Text(
+                              '5.0',
+                              style: GoogleFonts.cairo(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFFFF7A00),
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Performance Highlights Grid
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatBox(
+                        value: '0%',
+                        label: 'عمولة خفية',
+                        color: const Color(0xFF16A34A),
+                        bg: const Color(0xFFF0FDF4),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildStatBox(
+                        value: '+3x',
+                        label: 'فرص بيع أسرع',
+                        color: const Color(0xFFFF7A00),
+                        bg: const Color(0xFFFFF7ED),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildStatBox(
+                        value: '24/7',
+                        label: 'استقبال الطلبات',
+                        color: const Color(0xFF2563EB),
+                        bg: const Color(0xFFEFF6FF),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // 3-Step Merchant Journey Timeline
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: _buildJourneyStep('توثيق المتجر', 'شارة معتمد', Icons.verified_user_rounded, const Color(0xFF16A34A))),
+                      Container(width: 20, height: 2, margin: const EdgeInsets.only(bottom: 14), color: const Color(0xFF16A34A)),
+                      Expanded(child: _buildJourneyStep('إرسال العرض', 'خلال ثوانٍ', Icons.send_rounded, const Color(0xFFFF7A00))),
+                      Container(width: 20, height: 2, margin: const EdgeInsets.only(bottom: 14), color: const Color(0xFFFF7A00)),
+                      Expanded(child: _buildJourneyStep('إتمام البيع', 'تقييم ونقاط', Icons.handshake_rounded, const Color(0xFF2563EB))),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: const Color(0xFFFFEDD5)),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'انضم لشبكة أفضل متاجر وموردي قطع الغيار في ليبيا',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.cairo(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF9A3412),
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Matching 3D Isometric Verified Merchant & Deals Illustration
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.asset(
+                  'lib/assets/supplier_verified.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          Text(
+            'توثيق معتمد وصفقات أسرع وأكثر أماناً',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFF0F172A),
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'احصل على شارة المورد المعتمد لزيادة ثقة العملاء، وتواصل معهم مباشرة لإتمام صفقاتك بسهولة.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              color: const Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatBox({
+    required String value,
+    required String label,
+    required Color color,
+    required Color bg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.cairo(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: color,
+              height: 1.1,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 9.5,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF334155),
+              height: 1.1,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJourneyStep(String title, String subtitle, IconData icon, Color color) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(height: 3),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.cairo(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF0F172A),
+            height: 1.1,
+          ),
+          maxLines: 1,
+        ),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.cairo(
+            fontSize: 9,
+            color: const Color(0xFF64748B),
+            height: 1.1,
+          ),
+          maxLines: 1,
+        ),
+      ],
     );
   }
 }

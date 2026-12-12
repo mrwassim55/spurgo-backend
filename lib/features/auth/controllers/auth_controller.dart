@@ -5,10 +5,10 @@ import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../models/user_model.dart';
 import '../../home/controllers/dashboard_controller.dart';
+import '../../requests/controllers/requests_controller.dart';
+import '../../offers/controllers/offers_controller.dart';
 import '../../../core/utils/token_storage.dart';
 import '../../../core/utils/app_storage.dart';
-import '../screens/upload_supplier_documents_screen.dart';
-import '../screens/supplier_pending_approval_screen.dart';
 import '../../../core/services/fcm_service.dart';
 
 /// Manages auth state and orchestrates UI ↔ API flow.
@@ -37,33 +37,6 @@ class AuthController extends GetxController {
         if (result.error == 'EMAIL_NOT_VERIFIED') {
           AppSnackbar.error('Please verify your email address.');
           Get.offNamed(AppRoutes.otpVerification, arguments: cleanEmail);
-        } else if (result.error == 'SUPPLIER_PENDING_APPROVAL') {
-          Get.dialog(
-            AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: const Row(
-                children: [
-                  Icon(Icons.hourglass_top_rounded, color: Color(0xFFFF7A00)),
-                  SizedBox(width: 10),
-                  Text('Account Pending Review', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                ],
-              ),
-              content: const Text(
-                'Your supplier tax & company documents are currently under review by our admin team. You will be able to sign in once your account is verified.',
-                style: TextStyle(height: 1.4),
-              ),
-              actions: [
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF7A00),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => Get.back(),
-                  child: const Text('OK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          );
         } else if (result.error == 'SUPPLIER_REJECTED') {
           Get.dialog(
             AlertDialog(
@@ -128,7 +101,12 @@ class AuthController extends GetxController {
   Future<void> register(Map<String, dynamic> data) async {
     if (isLoading.value) return;
     if (data['email'] != null) {
-      data['email'] = (data['email'] as String).trim().toLowerCase();
+      final cleaned = (data['email'] as String).trim().toLowerCase();
+      if (cleaned.isEmpty) {
+        data.remove('email');
+      } else {
+        data['email'] = cleaned;
+      }
     }
     isLoading.value = true;
     try {
@@ -137,7 +115,11 @@ class AuthController extends GetxController {
 
       if (result.isSuccess) {
         AppSnackbar.success('otp_sent_whatsapp'.tr);
-        Get.offNamed(AppRoutes.otpVerification, arguments: data['email']);
+        final verificationKey = result.data?['email']?.toString() ??
+            data['email']?.toString() ??
+            data['phoneNumber']?.toString() ??
+            '';
+        Get.offNamed(AppRoutes.otpVerification, arguments: verificationKey);
       } else {
         AppSnackbar.error(result.error!);
       }
@@ -184,7 +166,9 @@ class AuthController extends GetxController {
         await _routeUserAfterAuth();
       }
     } else {
-      if (result.statusCode == 401 || result.statusCode == 403) {
+      // 404 = the account behind this token doesn't exist on this server (deleted, or a token from
+      // another environment): the session is dead, so sign out instead of keeping it.
+      if (result.statusCode == 401 || result.statusCode == 403 || result.statusCode == 404) {
         print('AUTH: Session unauthorized (Code: ${result.statusCode}). Clearing session.');
         await logout();
       } else {
@@ -199,6 +183,8 @@ class AuthController extends GetxController {
     isLoading.value = true;
     
     try {
+      // While still signed in: stop this phone receiving the account's pushes.
+      if (Get.isRegistered<FcmService>()) await Get.find<FcmService>().unregister();
       await _authService.logout();
     } catch (e) {
       print('AUTH: API Logout failed, proceeding with deep local cleanup...');
@@ -214,8 +200,14 @@ class AuthController extends GetxController {
         Get.back();
       }
 
-      // 4. Reset Dashboard State (snap back to home tab)
+      // 4. Reset Dashboard & feature controller caches so no previous account data leaks
       try {
+        if (Get.isRegistered<RequestsController>()) {
+          Get.find<RequestsController>().clear();
+        }
+        if (Get.isRegistered<OffersController>()) {
+          Get.find<OffersController>().clear();
+        }
         if (Get.isRegistered<DashboardController>()) {
           final dashboardController = Get.find<DashboardController>();
           dashboardController.changeIndex(0);
@@ -240,24 +232,11 @@ class AuthController extends GetxController {
     // Sync FCM Push Token upon successful authentication routing
     try {
       if (Get.isRegistered<FcmService>()) {
-        final fcm = Get.find<FcmService>();
-        if (fcm.fcmToken != null) {
-          fcm.syncFcmTokenWithBackend(fcm.fcmToken!);
-        }
+        Get.find<FcmService>().syncCurrentToken();
       }
     } catch (_) {}
 
     final user = currentUser.value;
-    if (user != null && user.role == 'supplier' && !user.isApproved) {
-      if (user.verificationDocuments.isEmpty) {
-        Get.offAll(() => const UploadSupplierDocumentsScreen());
-        return;
-      } else {
-        Get.offAll(() => const SupplierPendingApprovalScreen());
-        return;
-      }
-    }
-
     final role = user?.role;
     if (role == 'admin' || role == 'moderator' || role == 'staff' || role == 'supplier') {
       Get.offAllNamed(AppRoutes.dashboard);
@@ -292,23 +271,22 @@ class AuthController extends GetxController {
 
       if (result.isSuccess) {
         final data = result.data;
-        if (data != null && data['accessToken'] != null) {
+        final hasToken = data != null && data['accessToken'] != null;
+        if (hasToken) {
           await TokenStorage.saveTokens(accessToken: data['accessToken']);
         }
 
         if (data != null && data['user'] != null) {
           final userMap = data['user'] as Map<String, dynamic>;
           currentUser.value = UserModel.fromJson(userMap);
-
-          if (userMap['role'] == 'supplier' && userMap['isApproved'] == false) {
-            AppSnackbar.success('Email verified! Please submit your tax and company documents.');
-            Get.off(() => const UploadSupplierDocumentsScreen());
-            return true;
-          }
         }
 
-        AppSnackbar.success('Email verified successfully! Please log in.');
-        Get.offNamed(AppRoutes.login);
+        AppSnackbar.success('otp_verified_success'.tr);
+        if (hasToken && currentUser.value != null) {
+          await _routeUserAfterAuth();
+        } else {
+          Get.offAllNamed(AppRoutes.login);
+        }
         return true;
       } else {
         AppSnackbar.error(result.error ?? 'Verification failed.');

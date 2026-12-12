@@ -18,6 +18,11 @@ class ChoosePlanController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final preselect = Get.arguments is Map ? Get.arguments['planId'] : null;
+    if (preselect is String) {
+      selectedPlanId.value = preselect;
+      selectedCategory.value = preselect.startsWith('search_') ? 'search' : 'points';
+    }
     fetchPlans();
   }
 

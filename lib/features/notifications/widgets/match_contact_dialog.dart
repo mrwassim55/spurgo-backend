@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../auth/models/user_model.dart';
 import '../controllers/notifications_controller.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../match_party.dart';
 
 import '../../requests/controllers/requests_controller.dart';
@@ -173,11 +174,26 @@ class MatchContactDialog {
                     ),
                     const SizedBox(height: 10),
 
-                    _buildContactRow(Icons.email_outlined, 'email_address_label'.tr, targetUser.email),
+                    _buildContactRow(
+                      Icons.email_outlined,
+                      'email_address_label'.tr,
+                      targetUser.email,
+                      isLtrValue: targetUser.email.trim().isNotEmpty,
+                    ),
                     const SizedBox(height: 8),
-                    _buildContactRow(Icons.phone_android_outlined, 'phone_number_label'.tr, party.phone.isNotEmpty ? party.phone : 'not_provided_label'.tr),
+                    _buildContactRow(
+                      Icons.phone_android_outlined,
+                      'phone_number_label'.tr,
+                      party.phone.isNotEmpty ? party.phone : 'not_provided_label'.tr,
+                      isLtrValue: party.phone.isNotEmpty,
+                    ),
                     const SizedBox(height: 8),
-                    _buildContactRow(Icons.chat_bubble_outline_rounded, 'whatsapp_label_short'.tr, party.whatsapp.isNotEmpty ? party.whatsapp : 'not_provided_label'.tr),
+                    _buildContactRow(
+                      Icons.chat_bubble_outline_rounded,
+                      'whatsapp_label_short'.tr,
+                      party.whatsapp.isNotEmpty ? party.whatsapp : 'not_provided_label'.tr,
+                      isLtrValue: party.whatsapp.isNotEmpty,
+                    ),
                     const SizedBox(height: 8),
                     _buildContactRow(
                       Icons.location_on_outlined,
@@ -197,6 +213,9 @@ class MatchContactDialog {
                           requestId: requestId,
                           offerId: offerId,
                         );
+                        if (Get.isRegistered<OffersController>()) {
+                          Get.find<OffersController>().fetchOffersForCustomerRequests();
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFF7A00),
@@ -220,59 +239,23 @@ class MatchContactDialog {
     );
   }
 
-  static Widget _buildContactRow(IconData icon, String label, String value, {VoidCallback? onOpen}) {
+  static Widget _buildContactRow(
+    IconData icon,
+    String label,
+    String value, {
+    VoidCallback? onOpen,
+    bool isLtrValue = false,
+  }) {
+    final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
     final row = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: value));
-              Get.snackbar(
-                'copied_title'.tr.isNotEmpty && 'copied_title'.tr != 'copied_title' ? 'copied_title'.tr : 'تم النسخ',
-                'value_copied_clipboard'.trParams({'value': value}),
-                snackPosition: SnackPosition.BOTTOM,
-                backgroundColor: const Color(0xFFFF7A00),
-                colorText: Colors.white,
-                duration: const Duration(milliseconds: 1500),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              child: Icon(Icons.copy_rounded, color: Colors.grey.shade500, size: 14),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label.isNotEmpty ? label : 'معلومات الاتصال',
-                  style: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 10.5, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  value,
-                  style: GoogleFonts.cairo(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-                if (onOpen != null)
-                  Text(
-                    'open_in_maps'.tr,
-                    style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFFF7A00)),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
@@ -280,6 +263,76 @@ class MatchContactDialog {
               borderRadius: BorderRadius.circular(4),
             ),
             child: Icon(icon, color: const Color(0xFF16A34A), size: 16),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.isNotEmpty ? label : 'معلومات الاتصال',
+                  style: GoogleFonts.cairo(
+                    color: const Color(0xFF94A3B8),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    value,
+                    textDirection: isLtrValue ? TextDirection.ltr : null,
+                    textAlign: isLtrValue
+                        ? (isAr ? TextAlign.right : TextAlign.left)
+                        : TextAlign.start,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                if (onOpen != null)
+                  Text(
+                    'open_in_maps'.tr,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFFF7A00),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () {
+              Clipboard.setData(ClipboardData(text: value));
+              AppSnackbar.show(
+                title: 'copied_title'.tr.isNotEmpty && 'copied_title'.tr != 'copied_title'
+                    ? 'copied_title'.tr
+                    : 'تم النسخ',
+                message: 'value_copied_clipboard'.trParams({'value': value}),
+                icon: Icons.copy_rounded,
+                accentColor: const Color(0xFFFF7A00),
+                duration: const Duration(milliseconds: 1800),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Icon(
+                Icons.copy_rounded,
+                color: Colors.grey.shade600,
+                size: 14,
+              ),
+            ),
           ),
         ],
       ),

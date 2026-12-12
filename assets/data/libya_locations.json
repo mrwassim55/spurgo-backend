@@ -2,7 +2,7 @@
   "_meta": {
     "note": "Libya has no postal/ZIP code system (confirmed: Libya Post uses locality + PO Box, not codes). Do not add a zip field.",
     "region_count": 23,
-    "sources": "Cross-referenced against the 22 officially recognized shabiyat/districts (2007 reorg) plus Al Wahat (split from Ajdabiya) and the live location taxonomy used by OpenSooq Libya, the largest active classifieds platform in the country."
+    "sources": "Comprehensive coverage of all 22 official shabiyat/districts plus Al Wahat, including major cities, municipalities, towns, and key urban districts across Libya."
   },
   "regions": [
     {
@@ -10,12 +10,27 @@
       "name_en": "Tripoli",
       "name_ar": "طرابلس",
       "cities": [
-        { "id": "tripoli_city", "name_en": "Tripoli", "name_ar": "طرابلس" },
+        { "id": "tripoli_city", "name_en": "Tripoli Center", "name_ar": "طرابلس المركز" },
         { "id": "tajoura", "name_en": "Tajoura", "name_ar": "تاجوراء" },
         { "id": "souk_al_juma", "name_en": "Souk Al Juma", "name_ar": "سوق الجمعة" },
         { "id": "ain_zara", "name_en": "Ain Zara", "name_ar": "عين زارة" },
         { "id": "qasr_bin_ghashir", "name_en": "Qasr Bin Ghashir", "name_ar": "قصر بن غشير" },
-        { "id": "ghout_al_shaal", "name_en": "Ghout Al Shaal", "name_ar": "غوط الشعال" }
+        { "id": "ghout_al_shaal", "name_en": "Ghout Al Shaal", "name_ar": "غوط الشعال" },
+        { "id": "abu_salim", "name_en": "Abu Salim", "name_ar": "أبو سليم" },
+        { "id": "hay_al_andalus", "name_en": "Hay Al Andalus", "name_ar": "حي الأندلس" },
+        { "id": "al_sarraj", "name_en": "Al Sarraj", "name_ar": "السراج" },
+        { "id": "salah_al_din", "name_en": "Salah Al Din", "name_ar": "صلاح الدين" },
+        { "id": "al_furnaj", "name_en": "Al Furnaj", "name_ar": "الفرناج" },
+        { "id": "al_sabaa", "name_en": "Al Sabaa", "name_ar": "السبعة" },
+        { "id": "al_hadba", "name_en": "Al Hadba", "name_ar": "الهضبة" },
+        { "id": "ben_ashour", "name_en": "Ben Ashour", "name_ar": "بن عاشور" },
+        { "id": "al_dahra", "name_en": "Al Dahra", "name_ar": "الظهرة" },
+        { "id": "gargaresh", "name_en": "Gargaresh", "name_ar": "قرقارش" },
+        { "id": "al_siyahiya", "name_en": "Al Siyahiya", "name_ar": "السياحية" },
+        { "id": "wadi_al_rabi", "name_en": "Wadi Al Rabi", "name_ar": "وادي الربيع" },
+        { "id": "sidi_al_saih", "name_en": "Sidi Al Saih", "name_ar": "سيدي السائح" },
+        { "id": "airport_road", "name_en": "Airport Road", "name_ar": "طريق المطار" },
+        { "id": "cremia", "name_en": "Cremia", "name_ar": "الكريمية" }
       ]
     },
     {
@@ -24,10 +39,16 @@
       "name_ar": "الجفارة",
       "cities": [
         { "id": "al_aziziya", "name_en": "Al Aziziya", "name_ar": "العزيزية" },
-        { "id": "sabratha", "name_en": "Sabratha", "name_ar": "صبراتة" },
-        { "id": "sorman", "name_en": "Sorman", "name_ar": "صرمان" },
         { "id": "janzour", "name_en": "Janzour", "name_ar": "جنزور" },
-        { "id": "al_maya", "name_en": "Al Maya", "name_ar": "الماية" }
+        { "id": "swani_bin_adem", "name_en": "Swani Bin Adem", "name_ar": "السواني" },
+        { "id": "al_zahra", "name_en": "Al Zahra", "name_ar": "الزهراء" },
+        { "id": "al_maya", "name_en": "Al Maya", "name_ar": "الماية" },
+        { "id": "al_njila", "name_en": "Al Njila", "name_ar": "النجيلة" },
+        { "id": "al_twaisha", "name_en": "Al Twaisha", "name_ar": "الطويشة" },
+        { "id": "al_amiriya", "name_en": "Al Amiriya", "name_ar": "العامرية" },
+        { "id": "al_maamoura", "name_en": "Al Maamoura", "name_ar": "المعمورة" },
+        { "id": "sabratha", "name_en": "Sabratha", "name_ar": "صبراتة" },
+        { "id": "sorman", "name_en": "Sorman", "name_ar": "صرمان" }
       ]
     },
     {
@@ -36,9 +57,14 @@
       "name_ar": "الزاوية",
       "cities": [
         { "id": "zawiya_city", "name_en": "Zawiya", "name_ar": "الزاوية" },
-        { "id": "al_jumayl", "name_en": "Al Jumayl", "name_ar": "الجميل" },
-        { "id": "harshah", "name_en": "Harshah", "name_ar": "الحرشة" },
-        { "id": "bir_shuaib", "name_en": "Bir Shuaib", "name_ar": "بئر الشعيب" }
+        { "id": "al_harsha", "name_en": "Al Harsha", "name_ar": "الحرشة" },
+        { "id": "al_mutrad", "name_en": "Al Mutrad", "name_ar": "المطرد" },
+        { "id": "abu_issa", "name_en": "Abu Issa", "name_ar": "أبو عيسى" },
+        { "id": "bir_al_shuaib", "name_en": "Bir Al Shuaib", "name_ar": "بئر الشعيب" },
+        { "id": "bir_al_ghanam", "name_en": "Bir Al Ghanam", "name_ar": "بئر الغنم" },
+        { "id": "al_jamil", "name_en": "Al Jamil", "name_ar": "الجميل" },
+        { "id": "judaim", "name_en": "Judaim", "name_ar": "جودائم" },
+        { "id": "zawiya_south", "name_en": "Zawiya South", "name_ar": "الزاوية الجنوبية" }
       ]
     },
     {
@@ -47,10 +73,13 @@
       "name_ar": "النقاط الخمس",
       "cities": [
         { "id": "zuwara", "name_en": "Zuwara", "name_ar": "زوارة" },
+        { "id": "al_ajaylat", "name_en": "Al Ajaylat", "name_ar": "العجيلات" },
+        { "id": "al_jamil_nk", "name_en": "Al Jamil", "name_ar": "الجميل" },
         { "id": "regdalin", "name_en": "Regdalin", "name_ar": "رقدالين" },
-        { "id": "jmeil_nk", "name_en": "Jmeil", "name_ar": "الجميل" },
-        { "id": "ajaylat", "name_en": "Ajaylat", "name_ar": "العجيلات" },
-        { "id": "abu_kammash", "name_en": "Abu Kammash", "name_ar": "أبو كماش" }
+        { "id": "zaltan", "name_en": "Zaltan", "name_ar": "زلطن" },
+        { "id": "al_assa", "name_en": "Al Assa", "name_ar": "العسة" },
+        { "id": "abu_kammash", "name_en": "Abu Kammash", "name_ar": "أبو كماش" },
+        { "id": "ras_ajdir", "name_en": "Ras Ajdir", "name_ar": "رأس جدير" }
       ]
     },
     {
@@ -59,11 +88,19 @@
       "name_ar": "الجبل الغربي",
       "cities": [
         { "id": "gharyan", "name_en": "Gharyan", "name_ar": "غريان" },
-        { "id": "yafran", "name_en": "Yafran", "name_ar": "يفرن" },
+        { "id": "al_zintan", "name_en": "Al Zintan", "name_ar": "الزنتان" },
+        { "id": "yefren", "name_en": "Yefren", "name_ar": "يفرن" },
         { "id": "mizda", "name_en": "Mizda", "name_ar": "مزدة" },
         { "id": "kikla", "name_en": "Kikla", "name_ar": "ككلة" },
-        { "id": "zintan", "name_en": "Zintan", "name_ar": "الزنتان" },
-        { "id": "al_qalaa", "name_en": "Al Qalaa", "name_ar": "القلعة" }
+        { "id": "al_qalaa", "name_en": "Al Qalaa", "name_ar": "القلعة" },
+        { "id": "al_asabia", "name_en": "Al Asabia", "name_ar": "الأصابعة" },
+        { "id": "al_rajban", "name_en": "Al Rajban", "name_ar": "الرجبان" },
+        { "id": "al_rayayna", "name_en": "Al Rayayna", "name_ar": "الرياينة" },
+        { "id": "al_ruhaibat", "name_en": "Al Ruhaibat", "name_ar": "الرحيبات" },
+        { "id": "al_shaqiqa", "name_en": "Al Shaqiqa", "name_ar": "الشقيقة" },
+        { "id": "nesma", "name_en": "Nesma", "name_ar": "نسمة" },
+        { "id": "al_qawalish", "name_en": "Al Qawalish", "name_ar": "القواليش" },
+        { "id": "shakshuk", "name_en": "Shakshuk", "name_ar": "شكشوك" }
       ]
     },
     {
@@ -73,9 +110,14 @@
       "cities": [
         { "id": "nalut_city", "name_en": "Nalut", "name_ar": "نالوت" },
         { "id": "jadu", "name_en": "Jadu", "name_ar": "جادو" },
+        { "id": "ghadames", "name_en": "Ghadames", "name_ar": "غدامس" },
         { "id": "kabaw", "name_en": "Kabaw", "name_ar": "كاباو" },
         { "id": "wazin", "name_en": "Wazin", "name_ar": "وازن" },
-        { "id": "ghadames", "name_en": "Ghadames", "name_ar": "غدامس" }
+        { "id": "tiji", "name_en": "Tiji", "name_ar": "تيجي" },
+        { "id": "sinawan", "name_en": "Sinawan", "name_ar": "سيناون" },
+        { "id": "derj", "name_en": "Derj", "name_ar": "درج" },
+        { "id": "al_hawamid", "name_en": "Al Hawamid", "name_ar": "الحوامد" },
+        { "id": "badr", "name_en": "Badr", "name_ar": "بدر" }
       ]
     },
     {
@@ -84,10 +126,13 @@
       "name_ar": "المرقب",
       "cities": [
         { "id": "al_khums", "name_en": "Al Khums", "name_ar": "الخمس" },
+        { "id": "tarhuna", "name_en": "Tarhuna", "name_ar": "ترهونة" },
         { "id": "msallata", "name_en": "Msallata", "name_ar": "مسلاتة" },
+        { "id": "al_garabulli", "name_en": "Al Garabulli", "name_ar": "القره بوللي" },
         { "id": "qasr_al_akhyar", "name_en": "Qasr Al Akhyar", "name_ar": "قصر الأخيار" },
-        { "id": "suq_al_khamis", "name_en": "Suq Al Khamis", "name_ar": "سوق الخميس" },
-        { "id": "tarhuna", "name_en": "Tarhuna", "name_ar": "ترهونة" }
+        { "id": "souk_al_khamis", "name_en": "Souk Al Khamis", "name_ar": "سوق الخميس" },
+        { "id": "kaam", "name_en": "Kaam", "name_ar": "كعام" },
+        { "id": "ghanima", "name_en": "Ghanima", "name_ar": "غنيمة" }
       ]
     },
     {
@@ -97,9 +142,15 @@
       "cities": [
         { "id": "misrata_city", "name_en": "Misrata", "name_ar": "مصراتة" },
         { "id": "zliten", "name_en": "Zliten", "name_ar": "زليتن" },
+        { "id": "bani_walid", "name_en": "Bani Walid", "name_ar": "بني وليد" },
         { "id": "tawergha", "name_en": "Tawergha", "name_ar": "تاورغاء" },
-        { "id": "qasr_ahmad", "name_en": "Qasr Ahmad", "name_ar": "قصر أحمد" },
-        { "id": "bani_walid", "name_en": "Bani Walid", "name_ar": "بني وليد" }
+        { "id": "qasr_ahmed", "name_en": "Qasr Ahmed", "name_ar": "قصر أحمد" },
+        { "id": "al_dafniya", "name_en": "Al Dafniya", "name_ar": "الدافنية" },
+        { "id": "tammina", "name_en": "Tammina", "name_ar": "طمينة" },
+        { "id": "abu_grein", "name_en": "Abu Grein", "name_ar": "أبو قرين" },
+        { "id": "al_qaddahiya", "name_en": "Al Qaddahiya", "name_ar": "القداحية" },
+        { "id": "al_washka", "name_en": "Al Washka", "name_ar": "الوشكة" },
+        { "id": "zawiyat_al_mahjoub", "name_en": "Zawiyat Al Mahjoub", "name_ar": "زاوية المحجوب" }
       ]
     },
     {
@@ -109,8 +160,12 @@
       "cities": [
         { "id": "sirte_city", "name_en": "Sirte", "name_ar": "سرت" },
         { "id": "harawa", "name_en": "Harawa", "name_ar": "هراوة" },
-        { "id": "nofaliya", "name_en": "Nofaliya", "name_ar": "النوفلية" },
-        { "id": "ras_lanuf", "name_en": "Ras Lanuf", "name_ar": "راس لانوف" }
+        { "id": "al_nawfaliya", "name_en": "Al Nawfaliya", "name_ar": "النوفلية" },
+        { "id": "ras_lanuf", "name_en": "Ras Lanuf", "name_ar": "راس لانوف" },
+        { "id": "ben_jawad", "name_en": "Ben Jawad", "name_ar": "بن جواد" },
+        { "id": "abu_hadi", "name_en": "Abu Hadi", "name_ar": "أبو هادي" },
+        { "id": "al_sidra", "name_en": "Al Sidra", "name_ar": "السدرة" },
+        { "id": "zamzam", "name_en": "Zamzam", "name_ar": "زمزم" }
       ]
     },
     {
@@ -120,7 +175,9 @@
       "cities": [
         { "id": "hun", "name_en": "Hun", "name_ar": "هون" },
         { "id": "waddan", "name_en": "Waddan", "name_ar": "ودان" },
-        { "id": "sokna", "name_en": "Sokna", "name_ar": "سوكنة" }
+        { "id": "sokna", "name_en": "Sokna", "name_ar": "سوكنة" },
+        { "id": "zella", "name_en": "Zella", "name_ar": "زلة" },
+        { "id": "al_fuqaha", "name_en": "Al Fuqaha", "name_ar": "الفقهاء" }
       ]
     },
     {
@@ -128,10 +185,21 @@
       "name_en": "Benghazi",
       "name_ar": "بنغازي",
       "cities": [
-        { "id": "benghazi_city", "name_en": "Benghazi", "name_ar": "بنغازي" },
-        { "id": "qanfudah", "name_en": "Qanfudah", "name_ar": "القنفودة" },
-        { "id": "suluq", "name_en": "Suluq", "name_ar": "سلوق" },
-        { "id": "toukra", "name_en": "Toukra", "name_ar": "توكرة" }
+        { "id": "benghazi_city", "name_en": "Benghazi Center", "name_ar": "بنغازي المركز" },
+        { "id": "ganfouda", "name_en": "Ganfouda", "name_ar": "القنفودة" },
+        { "id": "soluq", "name_en": "Soluq", "name_ar": "سلوق" },
+        { "id": "tocra", "name_en": "Tocra", "name_ar": "توكرة" },
+        { "id": "qaminis", "name_en": "Qaminis", "name_ar": "قمينس" },
+        { "id": "benina", "name_en": "Benina", "name_ar": "بنينة" },
+        { "id": "al_rajma", "name_en": "Al Rajma", "name_ar": "الرجمة" },
+        { "id": "al_kuwayfiya", "name_en": "Al Kuwayfiya", "name_ar": "الكويفية" },
+        { "id": "al_hawari", "name_en": "Al Hawari", "name_ar": "الهواري" },
+        { "id": "sidi_hussein", "name_en": "Sidi Hussein", "name_ar": "سيدي حسين" },
+        { "id": "al_berka", "name_en": "Al Berka", "name_ar": "البركة" },
+        { "id": "buhedima", "name_en": "Buhedima", "name_ar": "بوهديمة" },
+        { "id": "al_salmani", "name_en": "Al Salmani", "name_ar": "السلماني" },
+        { "id": "al_majouri", "name_en": "Al Majouri", "name_ar": "الماجوري" },
+        { "id": "al_maqrun", "name_en": "Al Maqrun", "name_ar": "المقرون" }
       ]
     },
     {
@@ -140,8 +208,12 @@
       "name_ar": "أجدابيا",
       "cities": [
         { "id": "ajdabiya_city", "name_en": "Ajdabiya", "name_ar": "أجدابيا" },
-        { "id": "brega", "name_en": "Brega", "name_ar": "البريقة" },
-        { "id": "el_agheila", "name_en": "El Agheila", "name_ar": "العقيلة" }
+        { "id": "brega", "name_en": "Marsa El Brega", "name_ar": "البريقة" },
+        { "id": "al_uqayla", "name_en": "Al Uqayla", "name_ar": "العقيلة" },
+        { "id": "al_zuwaytina", "name_en": "Al Zuwaytina", "name_ar": "الزويتينة" },
+        { "id": "sultan", "name_en": "Sultan", "name_ar": "سلطان" },
+        { "id": "bishr", "name_en": "Bishr", "name_ar": "بشر" },
+        { "id": "antelat", "name_en": "Antelat", "name_ar": "انتلات" }
       ]
     },
     {
@@ -151,8 +223,8 @@
       "cities": [
         { "id": "jalu", "name_en": "Jalu", "name_ar": "جالو" },
         { "id": "awjila", "name_en": "Awjila", "name_ar": "أوجلة" },
-        { "id": "jakharra", "name_en": "Jakharra", "name_ar": "جخرة" },
-        { "id": "marada", "name_en": "Marada", "name_ar": "مردة" }
+        { "id": "jakhra", "name_en": "Ejkherra", "name_ar": "اجخرة" },
+        { "id": "marada", "name_en": "Marada", "name_ar": "مرادة" }
       ]
     },
     {
@@ -160,10 +232,13 @@
       "name_en": "Marj",
       "name_ar": "المرج",
       "cities": [
-        { "id": "marj_city", "name_en": "Marj", "name_ar": "المرج" },
-        { "id": "tolmeita", "name_en": "Tolmeita", "name_ar": "طلميثة" },
-        { "id": "qandulah", "name_en": "Qandulah", "name_ar": "قندولة" },
-        { "id": "abyar", "name_en": "Abyar", "name_ar": "الأبيار" }
+        { "id": "marj_city", "name_en": "Al Marj", "name_ar": "المرج" },
+        { "id": "al_abyar", "name_en": "Al Abyar", "name_ar": "الأبيار" },
+        { "id": "tolmeitha", "name_en": "Tolmeitha", "name_ar": "طلميثة" },
+        { "id": "qandoula", "name_en": "Qandoula", "name_ar": "قندولة" },
+        { "id": "jardas_al_abid", "name_en": "Jardas Al Abid", "name_ar": "جردس العبيد" },
+        { "id": "taknis", "name_en": "Taknis", "name_ar": "تاكنس" },
+        { "id": "al_mulaytaniha", "name_en": "Al Mulaytaniya", "name_ar": "المليطانية" }
       ]
     },
     {
@@ -172,9 +247,14 @@
       "name_ar": "الجبل الأخضر",
       "cities": [
         { "id": "al_bayda", "name_en": "Al Bayda", "name_ar": "البيضاء" },
-        { "id": "shahhat", "name_en": "Shahhat", "name_ar": "شحات" },
+        { "id": "shahat", "name_en": "Shahat", "name_ar": "شحات" },
         { "id": "al_qubba", "name_en": "Al Qubba", "name_ar": "القبة" },
-        { "id": "susa", "name_en": "Susa", "name_ar": "سوسة" }
+        { "id": "susa", "name_en": "Susa", "name_ar": "سوسة" },
+        { "id": "massa", "name_en": "Massa", "name_ar": "مسة" },
+        { "id": "omar_al_mukhtar", "name_en": "Omar Al Mukhtar", "name_ar": "عمر المختار" },
+        { "id": "al_faydiya", "name_en": "Al Faydiya", "name_ar": "الفايدية" },
+        { "id": "slonta", "name_en": "Slonta", "name_ar": "اسلنطة" },
+        { "id": "labraq", "name_en": "Labraq", "name_ar": "لابرق" }
       ]
     },
     {
@@ -183,7 +263,13 @@
       "name_ar": "درنة",
       "cities": [
         { "id": "derna_city", "name_en": "Derna", "name_ar": "درنة" },
-        { "id": "ras_al_hilal", "name_en": "Ras Al Hilal", "name_ar": "رأس الهلال" }
+        { "id": "ras_al_hilal", "name_en": "Ras Al Hilal", "name_ar": "رأس الهلال" },
+        { "id": "umm_al_rizam", "name_en": "Umm Al Rizam", "name_ar": "أم الرزم" },
+        { "id": "martuba", "name_en": "Martuba", "name_ar": "مرتوبة" },
+        { "id": "al_tamimi", "name_en": "Al Tamimi", "name_ar": "التميمي" },
+        { "id": "ain_mara", "name_en": "Ain Mara", "name_ar": "عين مارة" },
+        { "id": "al_fatayeh", "name_en": "Al Fatayeh", "name_ar": "الفتائح" },
+        { "id": "al_athrun", "name_en": "Al Athrun", "name_ar": "الأثرون" }
       ]
     },
     {
@@ -192,8 +278,12 @@
       "name_ar": "البطنان",
       "cities": [
         { "id": "tobruk", "name_en": "Tobruk", "name_ar": "طبرق" },
+        { "id": "musaid", "name_en": "Musaid", "name_ar": "إمساعد" },
         { "id": "al_jaghbub", "name_en": "Al Jaghbub", "name_ar": "الجغبوب" },
-        { "id": "musaid", "name_en": "Musaid", "name_ar": "مساعد" }
+        { "id": "bir_al_ashhab", "name_en": "Bir Al Ashhab", "name_ar": "بئر الأشهب" },
+        { "id": "kambut", "name_en": "Kambut", "name_ar": "كمبوت" },
+        { "id": "al_qaa", "name_en": "Al Qara", "name_ar": "القعرة" },
+        { "id": "al_mursas", "name_en": "Al Mursas", "name_ar": "المرصص" }
       ]
     },
     {
@@ -201,8 +291,9 @@
       "name_en": "Kufra",
       "name_ar": "الكفرة",
       "cities": [
-        { "id": "al_jawf", "name_en": "Al Jawf", "name_ar": "الجوف" },
-        { "id": "tazirbu", "name_en": "Tazirbu", "name_ar": "تازربو" }
+        { "id": "al_jawf", "name_en": "Al Jawf (Kufra)", "name_ar": "الجوف (الكفرة)" },
+        { "id": "tazerbo", "name_en": "Tazerbo", "name_ar": "تازربو" },
+        { "id": "rebiana", "name_en": "Rebiana", "name_ar": "ربيانة" }
       ]
     },
     {
@@ -211,7 +302,11 @@
       "name_ar": "سبها",
       "cities": [
         { "id": "sabha_city", "name_en": "Sabha", "name_ar": "سبها" },
-        { "id": "traghen", "name_en": "Traghen", "name_ar": "تراغن" }
+        { "id": "traghen", "name_en": "Traghen", "name_ar": "تراغن" },
+        { "id": "samnu", "name_en": "Samnu", "name_ar": "سمنو" },
+        { "id": "al_zighan", "name_en": "Al Zighan", "name_ar": "الزيغن" },
+        { "id": "tamanhint", "name_en": "Tamanhint", "name_ar": "تمنهنت" },
+        { "id": "al_qarda_sabha", "name_en": "Al Qarda", "name_ar": "القرضة" }
       ]
     },
     {
@@ -219,8 +314,12 @@
       "name_en": "Wadi Al Shati",
       "name_ar": "وادي الشاطئ",
       "cities": [
-        { "id": "brak", "name_en": "Brak Al Shati", "name_ar": "براك الشاطئ" },
-        { "id": "idri", "name_en": "Idri", "name_ar": "إدري" }
+        { "id": "brak_al_shati", "name_en": "Brak Al Shati", "name_ar": "براك الشاطئ" },
+        { "id": "idri", "name_en": "Idri", "name_ar": "إدري" },
+        { "id": "agar_al_shati", "name_en": "Agar Al Shati", "name_ar": "أقار الشاطئ" },
+        { "id": "al_qarda_al_shati", "name_en": "Al Qarda Al Shati", "name_ar": "القرضة الشاطئ" },
+        { "id": "berghen", "name_en": "Berghen", "name_ar": "برقن" },
+        { "id": "ashkida", "name_en": "Ashkida", "name_ar": "اشكدة" }
       ]
     },
     {
@@ -229,8 +328,12 @@
       "name_ar": "وادي الحياة",
       "cities": [
         { "id": "ubari", "name_en": "Ubari", "name_ar": "أوباري" },
-        { "id": "aweinat", "name_en": "Aweinat", "name_ar": "أوينات" },
-        { "id": "al_gseibat", "name_en": "Al Gseibat", "name_ar": "القصيبات" }
+        { "id": "bint_baya", "name_en": "Bint Baya", "name_ar": "بنت بية" },
+        { "id": "al_ghurayfah", "name_en": "Al Ghurayfah", "name_ar": "الغريفة" },
+        { "id": "germa", "name_en": "Germa", "name_ar": "جرمة" },
+        { "id": "takariba", "name_en": "Takariba", "name_ar": "تكركيبة" },
+        { "id": "uwaynat", "name_en": "Al Uwaynat", "name_ar": "العوينات" },
+        { "id": "al_qusaybat", "name_en": "Al Qusaybat", "name_ar": "القصيبات" }
       ]
     },
     {
@@ -239,7 +342,12 @@
       "name_ar": "مرزق",
       "cities": [
         { "id": "murzuq_city", "name_en": "Murzuq", "name_ar": "مرزق" },
-        { "id": "al_qatrun", "name_en": "Al Qatrun", "name_ar": "القطرون" }
+        { "id": "al_qatrun", "name_en": "Al Qatrun", "name_ar": "القطرون" },
+        { "id": "umm_al_aranib", "name_en": "Umm Al Aranib", "name_ar": "أم الأرانب" },
+        { "id": "wadi_utba", "name_en": "Wadi Utba", "name_ar": "وادي عتبة" },
+        { "id": "zuwayla", "name_en": "Zuwayla", "name_ar": "زويلة" },
+        { "id": "tamsa", "name_en": "Tamsa", "name_ar": "تمسة" },
+        { "id": "tajerhi", "name_en": "Tajerhi", "name_ar": "تجرهي" }
       ]
     },
     {
@@ -248,7 +356,9 @@
       "name_ar": "غات",
       "cities": [
         { "id": "ghat_city", "name_en": "Ghat", "name_ar": "غات" },
-        { "id": "al_barkat", "name_en": "Al Barkat", "name_ar": "البركات" }
+        { "id": "al_barkat", "name_en": "Al Barkat", "name_ar": "البركات" },
+        { "id": "tahala", "name_en": "Tahala", "name_ar": "تهالة" },
+        { "id": "serdeles", "name_en": "Serdeles", "name_ar": "سردلس" }
       ]
     }
   ]

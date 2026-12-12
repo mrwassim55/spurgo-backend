@@ -49,6 +49,9 @@ class SpurgoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep GetX's cached translation table in sync across hot reloads.
+    Get.addTranslations(AppTranslations().keys);
+
     return GetMaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,

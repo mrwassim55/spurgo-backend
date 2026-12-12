@@ -3,14 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/services/in_app_popup_service.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/services/auth_api_service.dart';
-import '../../../core/services/in_app_popup_service.dart';
+import '../../requests/models/accessory_request_model.dart';
 
-/// Wallet & points screen (Requirements §8–9):
-/// Displays user points balance, earning rules, redemption policy,
-/// and full historical movements ledger matching Spurgo UI direction.
+/// Wallet & points screen:
+/// Displays user points balance, role-aware earning rules, redemption notice,
+/// and full historical movements ledger matching Spurgo's 6px UI system.
 class PointsHistoryScreen extends StatefulWidget {
   const PointsHistoryScreen({super.key});
 
@@ -19,6 +21,13 @@ class PointsHistoryScreen extends StatefulWidget {
 }
 
 class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
+  static const _orange = Color(0xFFFF7A00);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _line = Color(0xFFE2E8F0);
+  static const _bg = Color(0xFFF8FAFC);
+  static const _green = Color(0xFF059669);
+
   late Future<List<dynamic>> _future;
 
   @override
@@ -42,10 +51,9 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
         return res.data!;
       }
     } catch (_) {
-      // Graceful fallback to avoid unhandled errors on screen
+      // Graceful fallback
     }
 
-    // Fallback: If user has a positive balance, show the welcome / initial points entry
     final currentPoints = auth.currentUser.value?.points ?? 0;
     if (currentPoints > 0) {
       return [
@@ -68,10 +76,15 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
     return t == key ? reason : t;
   }
 
+  Future<void> _refresh() async {
+    setState(() => _future = _load());
+    await _future;
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
-    final isArabic = Get.locale?.languageCode == 'ar';
+    final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -82,607 +95,641 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: _bg,
         appBar: AppBar(
-          systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
-            statusBarColor: Colors.transparent,
-            statusBarBrightness: Brightness.light,
-            statusBarIconBrightness: Brightness.dark,
-          ),
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
-          automaticallyImplyLeading: false,
-          toolbarHeight: 52,
-        leading: Navigator.canPop(context)
-            ? Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          centerTitle: false,
+          leadingWidth: 56,
+          leading: const SpurgoBackButton(),
+          shape: const Border(bottom: BorderSide(color: _line, width: 1.2)),
+          titleSpacing: 4,
+          title: Text(
+            'wallet_points'.tr,
+            style: GoogleFonts.cairo(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: _ink,
+            ),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: Center(
                 child: Material(
-                  color: Colors.transparent,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    side: const BorderSide(color: _line, width: 1.2),
+                  ),
                   child: InkWell(
-                    onTap: () => Navigator.pop(context),
+                    onTap: _refresh,
                     borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Icon(
-                          isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-                          size: 18,
-                          color: const Color(0xFF334155),
-                        ),
-                      ),
+                    child: const SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: Icon(Icons.refresh_rounded, size: 19, color: _ink),
                     ),
-                  ),
-                ),
-              )
-            : null,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => Get.toNamed(AppRoutes.choosePlan),
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7EF),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: const Color(0xFFFF7A00).withOpacity(0.25),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFFFF7A00)),
-                      const SizedBox(width: 4),
-                      Text(
-                        isArabic ? 'شحن باقة' : 'Top Up',
-                        style: GoogleFonts.cairo(
-                          color: const Color(0xFFFF7A00),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: const Color(0xFFFF7A00),
-          onRefresh: () async {
-            setState(() => _future = _load());
-            await _future;
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(16.0, 22.0, 16.0, 24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Top Spurgo Pill Badge (Consistent with ChoosePlanScreen)
-                Container(
-                  margin: const EdgeInsets.only(top: 6, bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)],
-                    ),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.stars_rounded, size: 14, color: Color(0xFFD97706)),
-                      const SizedBox(width: 5),
-                      Text(
-                        isArabic ? 'سبورجو | رصيد المحفظة والنقاط' : 'Spurgo | Points & Wallet',
-                        style: GoogleFonts.cairo(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFB45309),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          ],
+        ),
+        body: SafeArea(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: RefreshIndicator(
+              color: _orange,
+              onRefresh: _refresh,
+              child: FutureBuilder<List<dynamic>>(
+                future: _future,
+                builder: (context, snap) {
+                  final rows = snap.data ?? [];
+                  int totalEarned = 0;
+                  int totalSpent = 0;
+                  for (final r in rows) {
+                    final amt = int.tryParse('${r['amount']}') ?? 0;
+                    if (amt >= 0) {
+                      totalEarned += amt;
+                    } else {
+                      totalSpent += amt.abs();
+                    }
+                  }
 
-                // Page Title & Subtitle Header (Identical typographic hierarchy to ChoosePlanScreen)
-                Text(
-                  'wallet_points'.tr,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isArabic
-                      ? 'تتبع رصيدك وسجل حركات النقاط ومكافآت العمليات في سبورجو.'
-                      : 'wallet_points_desc'.tr,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    fontSize: 12.5,
-                    color: const Color(0xFF64748B),
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Hero Points Balance Card (Border-radius reduced to 7px, matching ChoosePlan cards)
-                Obx(() {
-                  final int points = auth.currentUser.value?.points ?? 0;
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF7A00), Color(0xFFFF9500)],
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                      ),
-                      borderRadius: BorderRadius.circular(7),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF7A00).withOpacity(0.24),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                  return SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
                     ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.stars_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'your_balance_label'.tr,
-                                    style: GoogleFonts.cairo(
-                                      color: Colors.white.withOpacity(0.85),
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    '$points ${'pts'.tr}',
-                                    style: GoogleFonts.cairo(
-                                      color: Colors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.5,
-                                      height: 1.15,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        const Divider(height: 1, thickness: 0.8, color: Colors.white24),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () => Get.toNamed(AppRoutes.choosePlan),
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 8),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.05),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Icons.add_shopping_cart_rounded,
-                                          size: 15,
-                                          color: Color(0xFFFF7A00),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          isArabic ? 'شحن باقات النقاط والبحث' : 'Top Up Points & Search',
-                                          style: GoogleFonts.cairo(
-                                            color: const Color(0xFFFF7A00),
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                        // 1. Hero Points Balance Card
+                        Obx(() {
+                          final user = auth.currentUser.value;
+                          final int points = user?.points ?? 0;
+                          final isSupplier = user?.role == 'supplier';
+                          final ctaLabel = isSupplier
+                              ? (isArabic
+                                  ? 'إدارة باقة الاشتراك'
+                                  : 'Manage Subscription Plan')
+                              : (isArabic
+                                  ? 'شحن باقات النقاط والبحث'
+                                  : 'Top Up Points & Search');
 
-                const SizedBox(height: 12),
-
-                // Requirement #8 Points Rules & Policy Box (Border-radius reduced to 6px)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withOpacity(0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(4),
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF7A00).withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFFFF7A00)),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            isArabic ? 'قواعد نقاط ومكافآت سبورجو' : 'Spurgo Points & Reward Rules',
-                            style: GoogleFonts.cairo(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 9),
-
-                      // Rule 1: Paid subscription / search
-                      Row(
-                        children: [
-                          const Icon(Icons.check_circle_outline, size: 14, color: Color(0xFF10B981)),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              isArabic
-                                  ? '10 نقاط ترحيبية / عند الاشتراك المدفوع واستخدام خدمات البحث.'
-                                  : '10 points upon paid subscription and search usage.',
-                              style: GoogleFonts.cairo(
-                                fontSize: 11.5,
-                                color: const Color(0xFF334155),
-                                fontWeight: FontWeight.w500,
+                              gradient: const LinearGradient(
+                                colors: [_orange, Color(0xFFEA580C)],
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-
-                      // Rule 2: Review bonus
-                      Row(
-                        children: [
-                          const Icon(Icons.check_circle_outline, size: 14, color: Color(0xFF10B981)),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              isArabic
-                                  ? '5 نقاط مكافأة إضافية بعد تقييم تجربة الخدمة.'
-                                  : '5 bonus points credited upon rating your service experience.',
-                              style: GoogleFonts.cairo(
-                                fontSize: 11.5,
-                                color: const Color(0xFF334155),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      const Divider(height: 12, thickness: 0.8, color: Color(0xFFF1F5F9)),
-
-                      // Redemption notice
-                      Row(
-                        children: [
-                          const Icon(Icons.campaign_outlined, size: 13, color: Color(0xFF64748B)),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'points_redeem_later'.tr,
-                              style: GoogleFonts.cairo(
-                                fontSize: 10.5,
-                                color: const Color(0xFF64748B),
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // Requirement #9: History Section Header
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Icon(
-                        Icons.receipt_long_rounded,
-                        size: 14,
-                        color: Color(0xFF0284C7),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isArabic ? 'سجل حركات وعمليات النقاط' : 'Points Movements History',
-                      style: GoogleFonts.cairo(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                // Points History Ledger List (Cards reduced to 6px radius)
-                FutureBuilder<List<dynamic>>(
-                  future: _future,
-                  builder: (context, snap) {
-                    if (snap.connectionState != ConnectionState.done) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
-                        child: Center(
-                          child: CircularProgressIndicator(color: Color(0xFFFF7A00)),
-                        ),
-                      );
-                    }
-
-                    final rows = snap.data ?? [];
-                    if (rows.isEmpty) {
-                      return Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF1F5F9),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.history_rounded,
-                                color: Color(0xFF94A3B8),
-                                size: 28,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'no_points_yet'.tr,
-                              style: GoogleFonts.cairo(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF475569),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              isArabic
-                                  ? 'ستظهر هنا كل النقاط المكتسبة والمستخدمة لفتح بيانات المتاجر.'
-                                  : 'All earned and spent points will appear here.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.cairo(
-                                fontSize: 11,
-                                color: const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return Column(
-                      children: rows.map((r) {
-                        final amount = int.tryParse('${r['amount']}') ?? 0;
-                        final date = DateTime.tryParse('${r['createdAt']}')?.toLocal();
-                        final requestId = r['requestId']?.toString();
-                        final isCredit = amount >= 0;
-
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 7),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF0F172A).withOpacity(0.02),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              // Type Icon Indicator
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: isCredit
-                                      ? const Color(0xFFECFDF5)
-                                      : const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: isCredit
-                                        ? const Color(0xFFA7F3D0)
-                                        : const Color(0xFFFECACA),
-                                  ),
+                              borderRadius: BorderRadius.circular(6),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _orange.withOpacity(0.2),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
                                 ),
-                                child: Icon(
-                                  isCredit
-                                      ? Icons.arrow_downward_rounded
-                                      : Icons.arrow_upward_rounded,
-                                  color: isCredit
-                                      ? const Color(0xFF059669)
-                                      : const Color(0xFFDC2626),
-                                  size: 17,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-
-                              // Movement Title, Date & Linked Request
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Text(
-                                      _reason('${r['reason']}'),
-                                      style: GoogleFonts.cairo(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12.5,
-                                        color: const Color(0xFF0F172A),
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.18),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Icon(
+                                        Icons.stars_rounded,
+                                        color: Colors.white,
+                                        size: 26,
                                       ),
                                     ),
-                                    const SizedBox(height: 1),
-                                    Row(
-                                      children: [
-                                        if (date != null)
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
                                           Text(
-                                            DateFormat('dd/MM/yyyy • hh:mm a').format(date),
+                                            'your_balance_label'.tr,
                                             style: GoogleFonts.cairo(
-                                              fontSize: 10.5,
-                                              color: const Color(0xFF64748B),
+                                              color:
+                                                  Colors.white.withOpacity(0.9),
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.2,
                                             ),
                                           ),
-                                        if (requestId != null && requestId.length >= 8) ...[
-                                          const SizedBox(width: 5),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF1F5F9),
-                                              borderRadius: BorderRadius.circular(3),
-                                            ),
-                                            child: Text(
-                                              '#${requestId.substring(0, 8).toUpperCase()}',
-                                              style: GoogleFonts.cairo(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: const Color(0xFF475569),
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.baseline,
+                                            textBaseline:
+                                                TextBaseline.alphabetic,
+                                            children: [
+                                              Text(
+                                                '$points',
+                                                style: GoogleFonts.cairo(
+                                                  color: Colors.white,
+                                                  fontSize: 30,
+                                                  fontWeight: FontWeight.w900,
+                                                  height: 1.05,
+                                                ),
                                               ),
-                                            ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'pts'.tr,
+                                                style: GoogleFonts.cairo(
+                                                  color: Colors.white
+                                                      .withOpacity(0.92),
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
+                                if (rows.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      _balanceStatChip(
+                                        label:
+                                            isArabic ? 'المكتسبة' : 'Earned',
+                                        value: '+$totalEarned',
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _balanceStatChip(
+                                        label: isArabic ? 'المستخدمة' : 'Used',
+                                        value: '$totalSpent',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 40,
+                                  child: Material(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: InkWell(
+                                      onTap: () =>
+                                          Get.toNamed(AppRoutes.choosePlan),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            isSupplier
+                                                ? Icons.layers_rounded
+                                                : Icons
+                                                    .add_shopping_cart_rounded,
+                                            size: 16,
+                                            color: _orange,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            ctaLabel,
+                                            style: GoogleFonts.cairo(
+                                              color: _orange,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
 
-                              // Amount Pill
+                        const SizedBox(height: 12),
+
+                        // 2. Role-Aware Points Rules & Policy Card
+                        Obx(() {
+                          final isSupplier =
+                              auth.currentUser.value?.role == 'supplier';
+                          final rules = isSupplier
+                              ? (isArabic
+                                  ? const [
+                                      'الاشتراك الربع سنوي: 10 نقاط · نصف سنوي: 20 نقطة · سنوي: 30 نقطة.',
+                                      'الرد على طلب عميل: 5 نقاط · إتمام الطلب بنجاح: 10 نقاط.',
+                                    ]
+                                  : const [
+                                      'Quarterly: 10 pts · Semi-annual: 20 pts · Yearly: 30 pts.',
+                                      'Replying to a request: 5 pts · Completing an order: 10 pts.',
+                                    ])
+                              : (isArabic
+                                  ? const [
+                                      '10 نقاط ترحيبية / عند الاشتراك المدفوع واستخدام خدمات البحث.',
+                                      '5 نقاط مكافأة إضافية بعد تقييم تجربة الخدمة.',
+                                    ]
+                                  : const [
+                                      '10 points upon paid subscription and search usage.',
+                                      '5 bonus points credited upon rating your service experience.',
+                                    ]);
+
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: _line, width: 1.2),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: _orange.withOpacity(0.12),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Icon(
+                                        Icons.info_outline_rounded,
+                                        size: 15,
+                                        color: _orange,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      isArabic
+                                          ? 'قواعد نقاط ومكافآت سبورجو'
+                                          : 'Spurgo Points & Reward Rules',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: _ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                for (var i = 0; i < rules.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 6),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 3),
+                                        child: Icon(
+                                          Icons.check_circle_outline,
+                                          size: 14,
+                                          color: Color(0xFF10B981),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 7),
+                                      Expanded(
+                                        child: Text(
+                                          rules[i],
+                                          style: GoogleFonts.cairo(
+                                            fontSize: 12,
+                                            color: const Color(0xFF334155),
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                const Divider(
+                                  height: 12,
+                                  thickness: 1,
+                                  color: Color(0xFFF1F5F9),
+                                ),
+                                Text(
+                                  'points_redeem_later'.tr,
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 11,
+                                    color: _muted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+
+                        const SizedBox(height: 16),
+
+                        // 3. History Section Header
+                        Row(
+                          children: [
+                            Container(
+                              width: 3.5,
+                              height: 15,
+                              decoration: BoxDecoration(
+                                color: _orange,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isArabic
+                                  ? 'سجل حركات وعمليات النقاط'
+                                  : 'Points Movements History',
+                              style: GoogleFonts.cairo(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: _ink,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (rows.isNotEmpty)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 1.5,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: isCredit
-                                      ? const Color(0xFFECFDF5)
-                                      : const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(5),
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: _line),
                                 ),
                                 child: Text(
-                                  '${isCredit ? '+' : ''}$amount ${'pts'.tr}',
+                                  '${rows.length}',
                                   style: GoogleFonts.cairo(
-                                    fontSize: 12.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: isCredit
-                                        ? const Color(0xFF059669)
-                                        : const Color(0xFFDC2626),
+                                    color: _muted,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-              ],
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+
+                        // 4. Ledger List
+                        if (snap.connectionState != ConnectionState.done)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: CircularProgressIndicator(color: _orange),
+                            ),
+                          )
+                        else if (rows.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 32,
+                              horizontal: 16,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: _line, width: 1.2),
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Icon(
+                                    Icons.history_rounded,
+                                    color: Color(0xFF94A3B8),
+                                    size: 26,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'no_points_yet'.tr,
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: _ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isArabic
+                                      ? 'ستظهر هنا كل النقاط المكتسبة والمستخدمة.'
+                                      : 'All earned and spent points will appear here.',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 11.5,
+                                    color: _muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          for (final r in rows)
+                            _buildMovementRow(r),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  Widget _balanceStatChip({required String label, required String value}) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.16),
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.cairo(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withOpacity(0.9),
+              ),
+            ),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                value,
+                style: GoogleFonts.cairo(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMovementRow(dynamic r) {
+    final amount = int.tryParse('${r['amount']}') ?? 0;
+    final date = DateTime.tryParse('${r['createdAt']}')?.toLocal();
+    final requestId = r['requestId']?.toString();
+    final isCredit = amount >= 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _line, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isCredit
+                  ? const Color(0xFFECFDF5)
+                  : const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                color: isCredit
+                    ? const Color(0xFFA7F3D0)
+                    : const Color(0xFFFECACA),
+              ),
+            ),
+            child: Icon(
+              isCredit
+                  ? Icons.arrow_downward_rounded
+                  : Icons.arrow_upward_rounded,
+              color: isCredit ? _green : const Color(0xFFDC2626),
+              size: 17,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _reason('${r['reason']}'),
+                  style: GoogleFonts.cairo(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    if (date != null)
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          DateFormat('dd/MM/yyyy • hh:mm a').format(date),
+                          style: GoogleFonts.cairo(
+                            fontSize: 11,
+                            color: _muted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    if (requestId != null && requestId.length >= 8) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '#${requestRef(requestId)}',
+                          textDirection: TextDirection.ltr,
+                          style: GoogleFonts.cairo(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF475569),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isCredit
+                  ? const Color(0xFFECFDF5)
+                  : const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: isCredit
+                    ? const Color(0xFFA7F3D0)
+                    : const Color(0xFFFECACA),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    '${isCredit ? '+' : ''}$amount',
+                    style: GoogleFonts.cairo(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      color: isCredit ? _green : const Color(0xFFDC2626),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  'pts'.tr,
+                  style: GoogleFonts.cairo(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isCredit ? _green : const Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

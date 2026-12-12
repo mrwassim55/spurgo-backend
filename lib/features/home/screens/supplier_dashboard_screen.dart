@@ -10,6 +10,9 @@ import 'track_screen.dart';
 class SupplierDashboardScreen extends GetView<DashboardController> {
   const SupplierDashboardScreen({super.key});
 
+  static const _orange = Color(0xFFFF7A00);
+  static const _muted = Color(0xFF64748B);
+
   static const List<Widget> _screens = [
     SupplierHomeScreen(),
     SupplierDemandsScreen(),
@@ -22,32 +25,23 @@ class SupplierDashboardScreen extends GetView<DashboardController> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: Obx(() {
-        final currentIndex = controller.currentIndex;
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
-          transitionBuilder: (child, animation) {
-            return FadeTransition(
-              opacity: animation,
-              child: child,
-            );
-          },
-          child: KeyedSubtree(
-            key: ValueKey<int>(currentIndex),
-            child: _screens[currentIndex],
-          ),
+        final currentIndex =
+            controller.currentIndex.clamp(0, _screens.length - 1);
+        return IndexedStack(
+          index: currentIndex,
+          children: _screens,
         );
       }),
       bottomNavigationBar: Obx(() {
-        final currentIndex = controller.currentIndex;
+        final currentIndex =
+            controller.currentIndex.clamp(0, _screens.length - 1);
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
             border: const Border(
               top: BorderSide(
                 color: Color(0xFFE2E8F0),
-                width: 1.5,
+                width: 1.2,
               ),
             ),
             boxShadow: [
@@ -112,51 +106,49 @@ class SupplierDashboardScreen extends GetView<DashboardController> {
     return Expanded(
       child: InkWell(
         onTap: () => controller.changeIndex(index),
-        splashColor: const Color(0xFFFF7A00).withOpacity(0.08),
+        splashColor: _orange.withOpacity(0.08),
         highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              height: 3,
-              width: isSelected ? 24 : 0,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF7A00),
-                borderRadius: BorderRadius.circular(1.5),
-              ),
+        child: Center(
+          heightFactor: 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFFFF7ED) : Colors.transparent,
+              borderRadius: BorderRadius.circular(5),
+              border: isSelected
+                  ? Border.all(color: const Color(0xFFFFEDD5), width: 1)
+                  : null,
             ),
-            const SizedBox(height: 4),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              width: 46,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFFFF3E0) : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                isSelected ? icon : unselectedIcon,
-                color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFF64748B),
-                size: 21,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 46,
+                  height: 28,
+                  child: Center(
+                    child: Icon(
+                      isSelected ? icon : unselectedIcon,
+                      color: isSelected ? _orange : _muted,
+                      size: 23,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(
+                    fontSize: 10.5,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: isSelected ? _orange : _muted,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.cairo(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFF64748B),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

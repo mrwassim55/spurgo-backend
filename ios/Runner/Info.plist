@@ -39,10 +39,18 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>يستخدم سبورجو الكاميرا لتصوير قطعة الغيار وإرفاق صورتها بالطلب أو العرض.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app needs access to your location to automatically determine your city, region, and address for service listings.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يستخدم سبورجو مكتبة الصور لاختيار صورة قطعة الغيار وإرفاقها بالطلب أو العرض.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

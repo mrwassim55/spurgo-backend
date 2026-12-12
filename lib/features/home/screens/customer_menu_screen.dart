@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import '../../points/screens/points_history_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
-import '../../../core/widgets/support_bottom_sheet.dart';
+import '../../profile/bindings/profile_binding.dart';
+import '../../profile/screens/edit_profile_screen.dart';
+import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -12,6 +14,13 @@ import '../../../core/widgets/spurgo_top_bar.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
   const CustomerMenuScreen({super.key});
+
+  void _openEditProfile() {
+    Get.to(
+      () => const EditProfileScreen(),
+      binding: ProfileBinding(),
+    );
+  }
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
     try {
@@ -193,7 +202,7 @@ class CustomerMenuScreen extends StatelessWidget {
                   icon: Icons.support_agent_rounded,
                   color: const Color(0xFF10B981),
                   bgColor: const Color(0xFFECFDF5),
-                  onTap: () => showSupportBottomSheet(context),
+                  onTap: () => Get.to(() => const SupportScreen()),
                 ),
               ],
             ),
@@ -218,7 +227,7 @@ class CustomerMenuScreen extends StatelessWidget {
                     icon: Icons.person_outline_rounded,
                     iconColor: const Color(0xFFFF7A00),
                     title: _tr('edit_profile', 'Edit Profile', 'تعديل الملف الشخصي'),
-                    onTap: () => Get.toNamed(AppRoutes.profile),
+                    onTap: _openEditProfile,
                   ),
                   const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                   _buildListTileItem(
@@ -421,17 +430,22 @@ class CustomerMenuScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    InkWell(
-                      onTap: () => Get.toNamed(AppRoutes.profile),
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFFFEDD5)),
+                    Material(
+                      color: const Color(0xFFFFF7ED),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                        side: const BorderSide(color: Color(0xFFFFEDD5)),
+                      ),
+                      child: InkWell(
+                        onTap: _openEditProfile,
+                        borderRadius: BorderRadius.circular(4),
+                        child: const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Center(
+                            child: Icon(Icons.edit_rounded, size: 18, color: Color(0xFFFF7A00)),
+                          ),
                         ),
-                        child: const Icon(Icons.edit_rounded, size: 16, color: Color(0xFFFF7A00)),
                       ),
                     ),
                   ],
@@ -613,9 +627,8 @@ class CustomerMenuScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: const Color(0xFFEF4444),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFEE2E2), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -636,19 +649,20 @@ class CustomerMenuScreen extends StatelessWidget {
             }
           },
           borderRadius: BorderRadius.circular(6),
+          splashColor: Colors.white.withOpacity(0.15),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 18),
+                const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
                 Text(
                   logoutLabel,
                   style: GoogleFonts.cairo(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFEF4444),
+                    color: Colors.white,
                   ),
                 ),
               ],

@@ -162,7 +162,7 @@ void main() {
     final api = Get.find<AuthApiService>() as FakeAuthApiService;
     expect(api.lastPlanId, 'basic');
     expect(api.lastMethod, 'edfaly');
-    expect(api.lastPhone, '091-1234567');
+    expect(api.lastPhone, '0911234567'); // sent to the gateway without spaces or dashes
 
     expect(find.text('666666'), findsOneWidget);
     expect(find.text('6666'), findsOneWidget);

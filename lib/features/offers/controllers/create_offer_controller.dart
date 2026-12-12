@@ -59,10 +59,13 @@ class CreateOfferController extends GetxController {
   final selectedCondition = 'New'.obs;
   final priceController = TextEditingController();
   final isPriceEntered = false.obs;
-  final estimatedDelivery = '1-2 days'.obs;
+  final estimatedDelivery = 'Pickup from store'.obs;
   final notesController = TextEditingController();
   final selectedQuantity = 1.obs;
   final inStore = false.obs;
+  // What the store offers on top of the part (shown to the customer on the offer).
+  final deliveryAvailable = false.obs;
+  final exchangeAvailable = false.obs;
   final rxPhoneCode = '+218'.obs;
   final phoneNumber = ''.obs;
 
@@ -76,15 +79,36 @@ class CreateOfferController extends GetxController {
   late final TextEditingController manufactureCountryOtherCtrl;
   late final TextEditingController phoneCtrl;
 
+  String? _initializedRequestId;
+
+  void _applyProfileDefaults({bool force = false}) {
+    if (!Get.isRegistered<AuthController>()) return;
+    final user = Get.find<AuthController>().currentUser.value;
+    if (user == null) return;
+
+    if (force || phoneNumber.value.trim().isEmpty) {
+      final parsedPhone = PhoneValidator.parsePhoneNumber(user.phoneNumber);
+      rxPhoneCode.value = parsedPhone['code']!;
+      phoneNumber.value = parsedPhone['number']!;
+    }
+
+    final profileRegion = (user.region ?? '').trim();
+    final profileCity = (user.city ?? '').trim();
+    if (force || (selectedRegion.value.trim().isEmpty && selectedCity.value.trim().isEmpty)) {
+      if (profileRegion.isNotEmpty) {
+        selectedRegion.value = profileRegion;
+      }
+      if (profileCity.isNotEmpty) {
+        selectedCity.value = profileCity;
+      }
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
-    
-    final authController = Get.find<AuthController>();
-    final user = authController.currentUser.value;
-    final parsedPhone = PhoneValidator.parsePhoneNumber(user?.phoneNumber);
-    rxPhoneCode.value = parsedPhone['code']!;
-    phoneNumber.value = parsedPhone['number']!;
+
+    _applyProfileDefaults(force: true);
 
     _initControllers();
 
@@ -110,6 +134,11 @@ class CreateOfferController extends GetxController {
       onBehalfOfSupplierId.value = args['supplierId']?.toString();
       if (args['request'] != null && args['request'] is AccessoryRequest) {
         final request = args['request'] as AccessoryRequest;
+        if (_initializedRequestId == request.id) {
+          return;
+        }
+        _initializedRequestId = request.id;
+
         requestId.value = request.id;
         vehicleBrand.value = request.vehicleBrand;
         modelName.value = request.vehicleModel;
@@ -118,19 +147,25 @@ class CreateOfferController extends GetxController {
         selectedFuelType.value = request.fuelType.isNotEmpty ? request.fuelType : 'Petrol';
         selectedCategory.value = request.category.isNotEmpty ? request.category : 'Accessories';
         partDescription.value = request.description;
-        selectedCity.value = request.city;
-        selectedRegion.value = request.region ?? '';
         selectedVehicleType.value = request.vehicleType.isNotEmpty ? request.vehicleType : 'Car';
         brandOriginCountry.value = request.manufactureCountry;
         selectedCountry.value = request.manufactureCountry;
+
+        // Default phone & location from the supplier's profile; only fall back to request location if profile has none.
+        _applyProfileDefaults(force: false);
+        if (selectedRegion.value.trim().isEmpty && selectedCity.value.trim().isEmpty) {
+          selectedRegion.value = request.region ?? '';
+          selectedCity.value = request.city;
+        }
 
         _safeSetControllerText(vehicleBrandCtrl, request.vehicleBrand);
         _safeSetControllerText(modelNameCtrl, request.vehicleModel);
         _safeSetControllerText(manufactureYearCtrl, request.vehicleYear);
         _safeSetControllerText(engineSizeCtrl, request.vehicleEngine);
         _safeSetControllerText(partDescriptionCtrl, request.description);
-        _safeSetControllerText(cityCtrl, request.city);
-        _safeSetControllerText(regionCtrl, request.region ?? '');
+        _safeSetControllerText(cityCtrl, selectedCity.value);
+        _safeSetControllerText(regionCtrl, selectedRegion.value);
+        _safeSetControllerText(phoneCtrl, phoneNumber.value);
       }
     } else if (args is String) {
       requestId.value = args;
@@ -212,6 +247,22 @@ class CreateOfferController extends GetxController {
     super.onClose();
   }
 
+  void setDeliveryAvailable(bool value) {
+    deliveryAvailable.value = value;
+    if (value) {
+      if (estimatedDelivery.value == 'Pickup from store') {
+        estimatedDelivery.value = '1-2 days';
+      }
+    } else {
+      estimatedDelivery.value = 'Pickup from store';
+    }
+  }
+
+  void setEstimatedDelivery(String value) {
+    estimatedDelivery.value = value;
+    deliveryAvailable.value = value != 'Pickup from store';
+  }
+
   // Validations
   bool get isStep2Valid =>
       vehicleBrand.value.trim().isNotEmpty &&
@@ -224,10 +275,7 @@ class CreateOfferController extends GetxController {
       selectedCity.value.trim().isNotEmpty &&
       selectedRegion.value.trim().isNotEmpty;
 
-  bool get isStep4Valid {
-    final phoneErr = PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
-    return isPriceEntered.value && phoneErr == null;
-  }
+  bool get isStep4Valid => isPriceEntered.value;
 
   // Navigation
   Future<void> nextStep() async {
@@ -243,6 +291,19 @@ class CreateOfferController extends GetxController {
 
   void previousStep() {
     Get.back();
+  }
+
+  /// Photo of the actual part for the offer: camera (default) or gallery. Replaces any earlier photo.
+  Future<void> pickOfferPhoto(ImageSource source) async {
+    try {
+      final XFile? image = await ImagePicker().pickImage(source: source, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
+      if (image == null) return;
+      selectedImages
+        ..clear()
+        ..add(image.path);
+    } catch (e) {
+      Get.snackbar('error'.tr, e.toString(), backgroundColor: Colors.red, colorText: Colors.white);
+    }
   }
 
   // AI Scanning Native logic
@@ -479,6 +540,8 @@ class CreateOfferController extends GetxController {
   }
 
   Future<void> submitOffer() async {
+    _applyProfileDefaults(force: false);
+
     if (!isPriceEntered.value || priceController.text.trim().isEmpty) {
       Get.snackbar(
         'offer_price'.tr,
@@ -489,94 +552,11 @@ class CreateOfferController extends GetxController {
       return;
     }
 
-    final phoneErr = PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
-    if (phoneErr != null) {
-      Get.snackbar(
-        'invalid_phone'.tr,
-        phoneErr,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
     if (requestId.value != null) {
-      // Respond to request: Ask if they also want to list it in their store!
-      Get.dialog(
-        AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Row(
-            children: [
-              const Icon(Icons.store_mall_directory_rounded, color: Color(0xFFFF7A00)),
-              const SizedBox(width: 12),
-              Text('add_to_my_store'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'add_to_store_question'.tr,
-                style: const TextStyle(fontSize: 14, height: 1.4),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'initial_quantity'.tr,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      if (selectedQuantity.value > 1) {
-                        selectedQuantity.value--;
-                      }
-                    },
-                    icon: const Icon(Icons.remove_circle_outline_rounded, color: Colors.grey, size: 28),
-                  ),
-                  const SizedBox(width: 16),
-                  Obx(() => Text(
-                    '${selectedQuantity.value}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  )),
-                  const SizedBox(width: 16),
-                  IconButton(
-                    onPressed: () => selectedQuantity.value++,
-                    icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFFFF7A00), size: 28),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                Get.back(); // close dialog
-                inStore.value = false;
-                selectedQuantity.value = 1;
-                await _performSubmit();
-              },
-              child: Text('no_only_offer'.tr, style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF7A00),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () async {
-                Get.back(); // close dialog
-                inStore.value = true;
-                await _performSubmit();
-              },
-              child: Text('yes_add_to_store'.tr, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-        barrierDismissible: false,
-      );
+      // Respond directly to the customer's request
+      inStore.value = false;
+      selectedQuantity.value = 1;
+      await _performSubmit();
     } else {
       // General Listing (directly in store): It is inStore by default!
       inStore.value = true;
@@ -596,8 +576,26 @@ class CreateOfferController extends GetxController {
         barrierDismissible: false,
       );
 
+      // Upload the part photo first (a picked photo is a local file; a URL is already uploaded).
+      String? imageUrl;
+      if (selectedImages.isNotEmpty) {
+        final path = selectedImages.first;
+        if (path.startsWith('http') || path.startsWith('/uploads/')) {
+          imageUrl = path;
+        } else {
+          try {
+            imageUrl = await _apiService.uploadPhoto(path);
+          } catch (e) {
+            debugPrint('Offer photo upload failed: $e');
+          }
+        }
+      }
+
       final offerData = {
         'requestId': requestId.value,
+        if (imageUrl != null) 'imageUrl': imageUrl,
+        'deliveryAvailable': deliveryAvailable.value,
+        'exchangeAvailable': exchangeAvailable.value,
         'price': double.tryParse(priceController.text) ?? 0.0,
         'condition': selectedCondition.value,
         'deliveryTime': estimatedDelivery.value,
@@ -638,6 +636,10 @@ class CreateOfferController extends GetxController {
       // Reset form state
       priceController.clear();
       notesController.clear();
+      selectedImages.clear();
+      deliveryAvailable.value = false;
+      estimatedDelivery.value = 'Pickup from store';
+      exchangeAvailable.value = false;
       requestId.value = null;
       onBehalfOfSupplierId.value = null;
 

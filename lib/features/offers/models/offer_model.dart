@@ -32,6 +32,10 @@ class Offer {
   final DateTime? completedAt;
   final DateTime? ratingRequestedAt;
   final int? rating;
+  // Store's photo of the actual part, and what it offers on top (delivery / exchange).
+  final String? imageUrl;
+  final bool deliveryAvailable;
+  final bool exchangeAvailable;
 
   Offer({
     required this.id,
@@ -63,6 +67,9 @@ class Offer {
     this.completedAt,
     this.ratingRequestedAt,
     this.rating,
+    this.imageUrl,
+    this.deliveryAvailable = false,
+    this.exchangeAvailable = false,
   });
 
   static UserModel? _parseSupplier(dynamic raw) {
@@ -111,6 +118,9 @@ class Offer {
       completedAt: _date(json['completedAt']),
       ratingRequestedAt: _date(json['ratingRequestedAt']),
       rating: json['rating'] != null ? int.tryParse(json['rating'].toString()) : null,
+      imageUrl: (json['imageUrl'] ?? '').toString().trim().isEmpty ? null : json['imageUrl'].toString(),
+      deliveryAvailable: json['deliveryAvailable'] == true || json['deliveryAvailable'] == 1,
+      exchangeAvailable: json['exchangeAvailable'] == true || json['exchangeAvailable'] == 1,
     );
   }
 

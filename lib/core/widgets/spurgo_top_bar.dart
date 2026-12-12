@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
-import '../../core/services/libya_location_repository.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../features/auth/controllers/auth_controller.dart';
+import '../../features/home/controllers/dashboard_controller.dart';
+import '../../features/notifications/controllers/notifications_controller.dart';
+import '../../features/requests/screens/supplier_requests_search_screen.dart';
 
-/// Unified signature top header bar across Spurgo screens.
-/// Features: Logo/Back, Location Picker, Upgrade/Crown, Notifications, and Profile Avatar.
+/// Shared top bar: logo (or back) · "request a part" · plans · notifications · profile.
+/// The middle button is the main action: customers request a part, suppliers add a part to their store.
 class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final VoidCallback? onBack;
@@ -24,8 +26,13 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
   });
 
+  static const double _h = 40;
+  static const _orange = Color(0xFFFF7A00);
+  static const _ink = Color(0xFF0F172A);
+  static final _radius = BorderRadius.circular(6);
+
   @override
-  Size get preferredSize => const Size.fromHeight(54);
+  Size get preferredSize => const Size.fromHeight(_h + 16);
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
     try {
@@ -36,11 +43,18 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
     return lang.startsWith('ar') ? fallbackAr : fallbackEn;
   }
 
+  void _go(String route, {dynamic arguments}) {
+    if (Get.currentRoute != route) Get.toNamed(route, arguments: arguments);
+  }
+
   @override
   Widget build(BuildContext context) {
     final authController = Get.isRegistered<AuthController>()
         ? Get.find<AuthController>()
         : Get.put(AuthController());
+    final notificationsController = Get.isRegistered<NotificationsController>()
+        ? Get.find<NotificationsController>()
+        : Get.put(NotificationsController());
 
     final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
     final canPop = showBackButton || Navigator.canPop(context);
@@ -50,239 +64,250 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
         color: backgroundColor,
         border: showBottomBorder
             ? const Border(
-                bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
-              )
+                bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.2))
             : null,
       ),
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: padding,
-          child: SizedBox(
-            height: 38,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // 1. Logo or Back Button (38x38, 6px rounded, White BG, Slate Border)
-                if (showBackButton && canPop)
-                  GestureDetector(
-                    onTap: onBack ?? () => Navigator.pop(context),
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                      ),
-                      child: Center(
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Icon(
-                            isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-                            color: const Color(0xFF0F172A),
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Container(
-                    width: 38,
-                    height: 38,
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
+          // Fixed height + clamped text scale: the bar never grows or wraps with large system fonts.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: SizedBox(
+              height: _h,
+              child: Row(
+                children: [
+                  // 1. Logo, or back on pushed screens
+                  if (showBackButton && canPop)
+                    _square(
+                      onTap: onBack ?? () => Navigator.pop(context),
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                    ),
-                    child: Image.asset(
-                      'lib/assets/spurgoLogo.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.local_shipping_rounded,
-                        color: Color(0xFFFF7A00),
-                        size: 20,
+                      border: const Color(0xFFE2E8F0),
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Icon(
+                            isArabic
+                                ? Icons.chevron_right_rounded
+                                : Icons.chevron_left_rounded,
+                            color: _ink,
+                            size: 22),
                       ),
+                    )
+                  else
+                    // Square version of the logo mark, rounded here like the other buttons.
+                    ClipRRect(
+                      borderRadius: _radius,
+                      child: Image.asset('lib/assets/spurgo_mark_tile.png',
+                          width: _h, height: _h, fit: BoxFit.cover),
                     ),
-                  ),
+                  const SizedBox(width: 7),
 
-                const SizedBox(width: 8),
-
-                // 2. Location Picker Pill (Expanded, 38px height, 6px rounded, White BG, Slate Border)
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  final locRepo = Get.isRegistered<LibyaLocationRepository>()
-                      ? Get.find<LibyaLocationRepository>()
-                      : Get.put(LibyaLocationRepository());
-                  final locationName = (user?.city != null && user!.city!.isNotEmpty)
-                      ? locRepo.getCityName(user.region, user.city)
-                      : _tr('default_location_name', 'Sabratha', 'صبراتة');
-
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => Get.toNamed(AppRoutes.editProfile),
-                      child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFFFF7A00)),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                locationName,
-                                style: GoogleFonts.cairo(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                  // 2. Call to action: customers request a part, suppliers answer customer demands
+                  Obx(() {
+                    final user = authController.currentUser.value;
+                    return Expanded(
+                      child: user?.role == 'supplier'
+                          ? _ctaButton(
+                              _tr('respond_demands_btn', 'Answer requests',
+                                  'الرد على الطلبات'),
+                              () {
+                                if (Get.isRegistered<DashboardController>()) {
+                                  Get.find<DashboardController>().changeIndex(1);
+                                  if (Navigator.canPop(context)) {
+                                    Get.until((route) => route.isFirst);
+                                  }
+                                } else {
+                                  Get.to(() =>
+                                      const SupplierRequestsSearchScreen());
+                                }
+                              },
+                              icon: Icons.send_rounded,
+                              iconSize: 16,
+                            )
+                          : _ctaButton(
+                              _tr('request_part_btn', 'Request a part',
+                                  'طلب قطعة غيار'),
+                              () => _go(AppRoutes.createRequestStep1),
                             ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF64748B)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                  const SizedBox(width: 7),
 
-                const SizedBox(width: 8),
+                  // 3. Plans
+                  _plansButton(),
+                  const SizedBox(width: 7),
 
-                // 3. Upgrade / Subscription Plans Button (38x38, 6px rounded, Warm Amber Gradient, Amber Border)
-                GestureDetector(
-                  onTap: () {
-                    if (Get.currentRoute != AppRoutes.choosePlan) {
-                      Get.toNamed(AppRoutes.choosePlan);
-                    }
-                  },
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.55), width: 1.2),
-                    ),
-                    child: const Icon(
-                      Icons.workspace_premium_rounded,
-                      color: Color(0xFFD97706),
-                      size: 20,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                // Marketplace Quick Access Button
-                GestureDetector(
-                  onTap: () {
-                    if (Get.currentRoute != AppRoutes.marketplace) {
-                      Get.toNamed(AppRoutes.marketplace);
-                    }
-                  },
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFF7A00).withOpacity(0.5), width: 1.2),
-                    ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      color: Color(0xFFFF7A00),
-                      size: 19,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                // 4. Notifications Button (38x38, 6px rounded, White BG, Slate Border)
-                GestureDetector(
-                  onTap: () {
-                    if (Get.currentRoute != AppRoutes.notifications) {
-                      Get.toNamed(AppRoutes.notifications);
-                    }
-                  },
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                    ),
+                  // 4. Notifications, with the unread count
+                  _square(
+                    onTap: () => _go(AppRoutes.notifications),
+                    color: const Color(0xFFEEF3FA),
+                    border: const Color(0xFFDCE5F2),
                     child: Stack(
+                      clipBehavior: Clip.none,
                       alignment: Alignment.center,
                       children: [
-                        const Icon(Icons.notifications_none_rounded, color: Color(0xFF0F172A), size: 19),
-                        Positioned(
-                          right: 7,
-                          top: 7,
-                          child: Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF7A00),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.2),
-                            ),
-                          ),
+                        const Icon(Icons.notifications_none_rounded,
+                            color: _ink, size: 22),
+                        PositionedDirectional(
+                          top: -9,
+                          end: -9,
+                          child: Obx(() {
+                            final n = notificationsController.unreadCount;
+                            if (n == 0) return const SizedBox.shrink();
+                            return Container(
+                              constraints: const BoxConstraints(minWidth: 18),
+                              height: 18,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444),
+                                borderRadius: BorderRadius.circular(9),
+                                border:
+                                    Border.all(color: Colors.white, width: 1.5),
+                              ),
+                              child: Text(
+                                n > 9 ? '9+' : '$n',
+                                style: GoogleFonts.cairo(
+                                    fontSize: 9.5,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white),
+                              ),
+                            );
+                          }),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 7),
+
+                  // 5. Profile
+                  Obx(() {
+                    final user = authController.currentUser.value;
+                    final avatarUrl = user?.avatar;
+                    return _square(
+                      onTap: () {
+                        if (user?.role == 'supplier') {
+                          _go(AppRoutes.editProfile);
+                        } else {
+                          _go(AppRoutes.profile);
+                        }
+                      },
+                      color: _orange,
+                      child: (avatarUrl ?? '').trim().isEmpty
+                          ? const Icon(Icons.person_rounded,
+                              color: Colors.white, size: 24)
+                          : ClipRRect(
+                              borderRadius: _radius,
+                              child: SafeNetworkAvatar(
+                                url: avatarUrl,
+                                radius: _h / 2,
+                                fallbackIcon: Icons.person_rounded,
+                                iconColor: Colors.white,
+                                iconSize: 24,
+                              ),
+                            ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _square(
+      {required VoidCallback onTap,
+      required Color color,
+      Color? border,
+      required Widget child}) {
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(
+        borderRadius: _radius,
+        side: border == null
+            ? BorderSide.none
+            : BorderSide(color: border, width: 1.2),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: RoundedRectangleBorder(borderRadius: _radius),
+        child: SizedBox(width: _h, height: _h, child: Center(child: child)),
+      ),
+    );
+  }
+
+  Widget _ctaButton(
+    String label,
+    VoidCallback onTap, {
+    IconData icon = Icons.add_rounded,
+    double iconSize = 20,
+  }) {
+    return SizedBox(
+      height: _h,
+      child: Material(
+        color: _orange,
+        borderRadius: _radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: _radius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: GoogleFonts.cairo(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(icon, color: Colors.white, size: iconSize),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _plansButton() {
+    return Material(
+      color: const Color(0xFFFFF7ED),
+      shape: RoundedRectangleBorder(
+        borderRadius: _radius,
+        side: const BorderSide(color: Color(0xFFFDE3C8), width: 1.2),
+      ),
+      child: InkWell(
+        onTap: () => _go(AppRoutes.choosePlan),
+        customBorder: RoundedRectangleBorder(borderRadius: _radius),
+        child: SizedBox(
+          height: _h,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _tr('packages_btn', 'Plans', 'الباقات'),
+                  style: GoogleFonts.cairo(
+                      fontSize: 12.5, fontWeight: FontWeight.w700, color: _ink),
                 ),
-
-                const SizedBox(width: 8),
-
-                // 5. User Profile Avatar (38x38, 6px rounded, Orange BG, White Icon)
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  final avatarUrl = user?.avatar;
-
-                  return GestureDetector(
-                    onTap: () {
-                      if (Get.currentRoute != AppRoutes.profile) {
-                        Get.toNamed(AppRoutes.profile);
-                      }
-                    },
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF7A00),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFFF7A00).withOpacity(0.35), width: 1.2),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: SafeNetworkAvatar(
-                          url: avatarUrl,
-                          radius: 19,
-                          fallbackIcon: Icons.person_rounded,
-                          iconColor: Colors.white,
-                          iconSize: 22,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+                Container(
+                    width: 1,
+                    height: 16,
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    color: const Color(0xFFFBD5AE)),
+                const Icon(Icons.layers_rounded, color: _orange, size: 18),
               ],
             ),
           ),

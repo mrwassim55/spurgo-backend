@@ -55,8 +55,9 @@ class PhoneValidator {
           return isAr ? 'يجب أن يتكون رقم الهاتف التونسي من 8 أرقام بالضبط.' : 'Tunisian phone number must be exactly 8 digits';
         }
         break;
-      case '+218': // Libya
-        if (cleaned.length != 9) {
+      case '+218': // Libya (people often type the local leading 0: 0912345678)
+        final local = cleaned.startsWith('0') ? cleaned.substring(1) : cleaned;
+        if (local.length != 9) {
           return isAr ? 'يجب أن يتكون رقم الهاتف الليبي من 9 أرقام بالضبط.' : 'Libyan phone number must be exactly 9 digits';
         }
         break;

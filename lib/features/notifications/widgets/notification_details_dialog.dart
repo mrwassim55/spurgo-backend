@@ -3,13 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import '../match_party.dart';
-import '../../auth/controllers/auth_controller.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../controllers/notifications_controller.dart';
 import '../models/notification_model.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../../core/services/libya_location_repository.dart';
 
 class NotificationDetailsDialog {
   static void show({
@@ -19,9 +17,7 @@ class NotificationDetailsDialog {
     final notificationsController = Get.isRegistered<NotificationsController>() ? Get.find<NotificationsController>() : Get.put(NotificationsController());
     final requestsController = Get.isRegistered<RequestsController>() ? Get.find<RequestsController>() : Get.put(RequestsController());
     final offersController = Get.isRegistered<OffersController>() ? Get.find<OffersController>() : Get.put(OffersController());
-    final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : Get.put(AuthController());
 
-    final isSupplier = authController.currentUser.value?.role == 'supplier';
     final isPending = notification.status == 'pending';
     final isAccepted = notification.status == 'accepted';
 

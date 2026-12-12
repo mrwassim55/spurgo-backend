@@ -43,6 +43,7 @@ import '../features/requests/screens/request_history_screen.dart';
 import '../features/notifications/screens/notifications_screen.dart';
 import '../features/profile/screens/terms_conditions_screen.dart';
 import '../features/profile/screens/privacy_policy_screen.dart';
+import '../features/profile/screens/support_screen.dart';
 import '../features/marketplace/screens/marketplace_screen.dart';
 import '../features/marketplace/screens/marketplace_item_details_screen.dart';
 import 'app_routes.dart';
@@ -224,6 +225,10 @@ class AppPages {
     GetPage(
       name: AppRoutes.privacy,
       page: () => const PrivacyPolicyScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.support,
+      page: () => const SupportScreen(),
     ),
     GetPage(
       name: AppRoutes.marketplace,

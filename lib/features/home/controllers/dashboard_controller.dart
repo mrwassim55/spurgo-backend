@@ -6,8 +6,6 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/screens/upload_supplier_documents_screen.dart';
-import '../../auth/screens/supplier_pending_approval_screen.dart';
 import '../../../core/services/in_app_popup_service.dart';
 
 class DashboardController extends GetxController {
@@ -26,20 +24,6 @@ class DashboardController extends GetxController {
     }
     // Trigger initial tab data load after current build frame!
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        final authController = Get.find<AuthController>();
-        final user = authController.currentUser.value;
-        if (user != null && user.role == 'supplier' && (!user.isApproved || user.verificationStatus != 'approved')) {
-          if (user.verificationDocuments.isEmpty) {
-            Get.offAll(() => const UploadSupplierDocumentsScreen());
-            return;
-          } else {
-            Get.offAll(() => const SupplierPendingApprovalScreen());
-            return;
-          }
-        }
-      } catch (_) {}
-
       _refreshCurrentTabData(_currentIndex.value);
       _checkAndShowWelcomePopup();
       if (Get.isRegistered<InAppPopupService>()) {
@@ -70,9 +54,7 @@ class DashboardController extends GetxController {
           : Get.put(RequestsController());
 
       if (isSupplier) {
-        if (index == 0) {
-          requestsCtrl.fetchAllRequests();
-        } else if (index == 1) {
+        if (index == 0 || index == 1) {
           requestsCtrl.fetchAllRequests();
           if (Get.isRegistered<OffersController>()) {
             Get.find<OffersController>().fetchMyOffers();
@@ -81,13 +63,13 @@ class DashboardController extends GetxController {
           }
         }
       } else {
+        // Customer tabs: 0 home · 1 market · 2 offers · 3 my requests
         if (index == 0) {
           requestsCtrl.fetchMyRequests();
-        } else if (index == 1) {
-          requestsCtrl.fetchMyRequests();
-        } else if (index == 2) {
+        } else if (index == 2 || index == 3) {
+          // Offers on my requests (also reloads the requests themselves)
           if (Get.isRegistered<OffersController>()) {
-            Get.find<OffersController>().fetchMyOffers();
+            Get.find<OffersController>().fetchOffersForCustomerRequests();
           } else {
             Get.put(OffersController());
           }

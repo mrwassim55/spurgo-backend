@@ -5,13 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 import '../../../routes/app_routes.dart';
+import 'support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
-import '../../../core/utils/app_storage.dart';
 import '../../../core/services/libya_location_repository.dart';
-import '../../../core/widgets/support_bottom_sheet.dart';
 
 import '../../../core/widgets/spurgo_top_bar.dart';
+import '../../home/screens/supplier_menu_screen.dart';
 
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
@@ -27,6 +27,12 @@ class ProfileScreen extends GetView<ProfileController> {
 
   @override
   Widget build(BuildContext context) {
+    final isSupplier = Get.isRegistered<AuthController>() &&
+        Get.find<AuthController>().currentUser.value?.role == 'supplier';
+    if (isSupplier) {
+      return SupplierMenuScreen(showBackButton: Navigator.canPop(context));
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: SpurgoTopBar(
@@ -84,14 +90,6 @@ class ProfileScreen extends GetView<ProfileController> {
                     iconBgColor: const Color(0xFFECFDF5),
                     onTap: () => Get.to(() => const PointsHistoryScreen()),
                   ),
-                  _buildSettingsTile(
-                    icon: Icons.language_rounded,
-                    title: _tr('language', 'Language', 'اللغة'),
-                    subtitle: Get.locale?.languageCode == 'ar' ? _tr('arabic', 'Arabic', 'العربية') : _tr('english_us', 'English (US)', 'English (US)'),
-                    iconColor: const Color(0xFF8B5CF6),
-                    iconBgColor: const Color(0xFFF3E8FF),
-                    onTap: () => _showLanguageDialog(context),
-                  ),
                 ]);
               }),
 
@@ -101,22 +99,22 @@ class ProfileScreen extends GetView<ProfileController> {
                 _buildSettingsTile(
                   icon: Icons.help_outline_rounded,
                   title: _tr('contact_support', 'Contact Support', 'التواصل مع الدعم'),
-                  iconColor: const Color(0xFF64748B),
-                  iconBgColor: const Color(0xFFF1F5F9),
-                  onTap: () => showSupportBottomSheet(context),
+                  iconColor: const Color(0xFF0F172A),
+                  iconBgColor: const Color(0xFF0F172A),
+                  onTap: () => Get.to(() => const SupportScreen()),
                 ),
                 _buildSettingsTile(
                   icon: Icons.description_outlined,
                   title: _tr('terms_conditions', 'Terms & Conditions', 'الشروط والأحكام'),
-                  iconColor: const Color(0xFF64748B),
-                  iconBgColor: const Color(0xFFF1F5F9),
+                  iconColor: const Color(0xFF334155),
+                  iconBgColor: const Color(0xFF334155),
                   onTap: () => Get.toNamed(AppRoutes.terms),
                 ),
                 _buildSettingsTile(
                   icon: Icons.security_rounded,
                   title: _tr('privacy_policy', 'Privacy Policy', 'سياسة الخصوصية'),
-                  iconColor: const Color(0xFF64748B),
-                  iconBgColor: const Color(0xFFF1F5F9),
+                  iconColor: const Color(0xFF475569),
+                  iconBgColor: const Color(0xFF475569),
                   onTap: () => Get.toNamed(AppRoutes.privacy),
                 ),
               ]),
@@ -170,7 +168,7 @@ class ProfileScreen extends GetView<ProfileController> {
             color: const Color(0xFF10B981),
             bgColor: const Color(0xFFECFDF5),
             title: _tr('support', 'Support', 'الدعم الفوري'),
-            onTap: () => showSupportBottomSheet(context),
+            onTap: () => Get.to(() => const SupportScreen()),
           ),
         ],
       ),
@@ -194,15 +192,15 @@ class ProfileScreen extends GetView<ProfileController> {
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: color.withOpacity(0.2)),
+                  color: color,
+                  borderRadius: BorderRadius.circular(5),
                 ),
-                child: Icon(icon, size: 16, color: color),
+                child: Icon(icon, size: 18, color: Colors.white),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 title,
                 style: GoogleFonts.cairo(
@@ -273,19 +271,20 @@ class ProfileScreen extends GetView<ProfileController> {
                             ),
                           ),
                         ),
-                        Positioned(
-                          bottom: 2,
-                          right: 2,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981), // GREEN VERIFIED BADGE
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
+                        if (role != 'supplier' || currentUser?.verificationStatus == 'approved')
+                          Positioned(
+                            bottom: 2,
+                            right: 2,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981), // GREEN VERIFIED BADGE
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 1.5),
+                              ),
+                              child: const Icon(Icons.verified_rounded, color: Colors.white, size: 14),
                             ),
-                            child: const Icon(Icons.verified_rounded, color: Colors.white, size: 14),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -328,6 +327,33 @@ class ProfileScreen extends GetView<ProfileController> {
                         ),
                       );
                     })(),
+                    if (role == 'supplier' && currentUser?.verificationStatus == 'approved') ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF2563EB)),
+                            const SizedBox(width: 5),
+                            Text(
+                              _tr('verified_supplier', 'Verified Supplier', 'مورد موثّق'),
+                              style: GoogleFonts.cairo(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF2563EB),
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (role == 'customer') ...[
                       const SizedBox(height: 12),
                       Container(
@@ -500,13 +526,13 @@ class ProfileScreen extends GetView<ProfileController> {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: iconBgColor,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: iconColor.withOpacity(0.15)),
+                  color: iconColor,
+                  borderRadius: BorderRadius.circular(5),
                 ),
-                child: Icon(icon, size: 17, color: iconColor),
+                child: Icon(icon, size: 18, color: Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -567,9 +593,8 @@ class ProfileScreen extends GetView<ProfileController> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: const Color(0xFFEF4444),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFEE2E2), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -590,19 +615,20 @@ class ProfileScreen extends GetView<ProfileController> {
             }
           },
           borderRadius: BorderRadius.circular(6),
+          splashColor: Colors.white.withOpacity(0.15),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 18),
+                const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
                 Text(
                   logoutLabel,
                   style: GoogleFonts.cairo(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFEF4444),
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -610,75 +636,6 @@ class ProfileScreen extends GetView<ProfileController> {
           ),
         ),
       ),
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _tr('select_language', 'Select Language', 'اختر اللغة'),
-                  style: GoogleFonts.cairo(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  title: Text(_tr('english_us', 'English (US)', 'English (US)'), style: GoogleFonts.cairo()),
-                  trailing: Get.locale?.languageCode == 'en'
-                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFFFF7A00))
-                      : null,
-                  onTap: () async {
-                    await AppStorage.setString('language_code', 'en');
-                    Get.updateLocale(const Locale('en'));
-                    Get.back();
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(_tr('arabic', 'Arabic', 'العربية'), style: GoogleFonts.cairo()),
-                  trailing: Get.locale?.languageCode == 'ar'
-                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFFFF7A00))
-                      : null,
-                  onTap: () async {
-                    await AppStorage.setString('language_code', 'ar');
-                    Get.updateLocale(const Locale('ar'));
-                    Get.back();
-                  },
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton(
-                    onPressed: () => Get.back(),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    child: Text(_tr('cancel', 'Cancel', 'إلغاء'), style: GoogleFonts.cairo(color: const Color(0xFF64748B))),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

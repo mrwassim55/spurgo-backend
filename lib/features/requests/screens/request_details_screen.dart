@@ -319,7 +319,7 @@ class RequestDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildStatusHeader(AccessoryRequest request) {
-    final shortId = request.id.length > 8 ? request.id.substring(0, 8).toUpperCase() : request.id.toUpperCase();
+    final shortId = request.ref;
     final isPending = request.status == 'pending';
     final statusColor = isPending ? const Color(0xFFFF7A00) : const Color(0xFF059669);
     final statusBgColor = isPending ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF5);

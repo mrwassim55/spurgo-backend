@@ -92,11 +92,12 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
     });
 
     final authApiService = Get.find<AuthApiService>();
+    final cleanedPhone = _phoneController.text.trim().replaceAll(RegExp(r'[\s\-]+'), '');
     final result = await authApiService.initiatePayment(
       planId: widget.planId,
       amountLYD: widget.amountLYD,
       points: widget.points,
-      phone: _phoneController.text.trim(),
+      phone: cleanedPhone,
       paymentMethod: _selectedMethod,
     );
 
@@ -231,16 +232,15 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
               Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF009E60).withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF009E60).withOpacity(0.24)),
+                      color: const Color(0xFF009E60),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Icon(
                       Icons.account_balance_wallet_rounded,
-                      color: Color(0xFF009E60),
+                      color: Colors.white,
                       size: 22,
                     ),
                   ),
@@ -369,10 +369,10 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
                         const SizedBox(height: 8),
                         _buildCredentialRow(
                           label: isArabic ? 'رقم الهاتف:' : 'Phone:',
-                          value: '091-1234567',
+                          value: '0911234567',
                           onTap: () {
-                            _phoneController.text = '091-1234567';
-                            _copyToClipboard('091-1234567', 'رقم الهاتف');
+                            _phoneController.text = '0911234567';
+                            _copyToClipboard('0911234567', 'رقم الهاتف');
                           },
                         ),
                         const SizedBox(height: 4),
@@ -394,40 +394,51 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
                 const SizedBox(height: 14),
               ],
 
-              if (_selectedMethod == 'edfaly') ...[
-                // Phone Input Field
-                Text(
-                  isArabic ? 'رقم هاتف المشترك (Edfaly Mobile):' : 'Edfaly Mobile Number:',
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF475569),
-                  ),
+              // Phone Input Field (required by T-Lync for all payment methods)
+              Text(
+                _selectedMethod == 'edfaly'
+                    ? (isArabic ? 'رقم هاتف المشترك (Edfaly Mobile):' : 'Edfaly Mobile Number:')
+                    : _selectedMethod == 'sadad'
+                        ? (isArabic ? 'رقم هاتف سداد (Sadad Mobile):' : 'Sadad Mobile Number:')
+                        : (isArabic ? 'رقم الهاتف للتأكيد:' : 'Phone Number:'),
+                style: GoogleFonts.cairo(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF475569),
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.bold),
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      border: InputBorder.none,
-                      hintText: '0912345678',
-                      hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 13),
-                      prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 18, color: Color(0xFF009E60)),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]'))],
+                  style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.bold),
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: InputBorder.none,
+                    hintText: '0912345678',
+                    hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 13),
+                    prefixIcon: Icon(
+                      Icons.phone_iphone_rounded,
+                      size: 18,
+                      color: _selectedMethod == 'edfaly'
+                          ? const Color(0xFF009E60)
+                          : _selectedMethod == 'sadad'
+                              ? const Color(0xFF0284C7)
+                              : const Color(0xFFFF7A00),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-              ],
+              ),
+              const SizedBox(height: 16),
 
               // Reference display if initiated
               if (_customRef != null) ...[
@@ -490,7 +501,11 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
                   child: ElevatedButton(
                     onPressed: _initiatePaymentSession,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _selectedMethod == 'edfaly' ? const Color(0xFF009E60) : const Color(0xFFFF7A00),
+                      backgroundColor: _selectedMethod == 'edfaly'
+                          ? const Color(0xFF009E60)
+                          : _selectedMethod == 'sadad'
+                              ? const Color(0xFF0284C7)
+                              : const Color(0xFFFF7A00),
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),

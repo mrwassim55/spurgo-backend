@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../notification_router.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../match_party.dart';
@@ -12,9 +13,7 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../requests/models/accessory_request_model.dart';
 import '../../offers/models/offer_model.dart';
-import '../../auth/controllers/auth_controller.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
-import '../../../core/services/fcm_service.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -25,6 +24,7 @@ class NotificationsScreen extends StatelessWidget {
 
     // Refresh notifications on screen load
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.markAllSeen();
       controller.fetchNotifications();
     });
 
@@ -65,67 +65,31 @@ class NotificationsScreen extends StatelessWidget {
                         fontSize: 19,
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            try {
-                              Get.find<FcmService>().showTestPopupNotification();
-                            } catch (_) {}
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.volume_up_rounded, color: Color(0xFF059669), size: 15),
-                                const SizedBox(width: 4),
-                                Text(
-                                  Get.locale?.languageCode == 'ar' ? 'صوت التنبيه' : 'Sound Test',
-                                  style: GoogleFonts.cairo(
-                                    color: const Color(0xFF059669),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                    GestureDetector(
+                      onTap: () => controller.fetchNotifications(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFFFEDD5)),
                         ),
-                        GestureDetector(
-                          onTap: () => controller.fetchNotifications(),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFFFEDD5)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.refresh_rounded, color: Color(0xFFFF7A00), size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              Get.locale?.languageCode == 'ar' ? 'تحديث' : 'Refresh',
+                              style: GoogleFonts.cairo(
+                                color: const Color(0xFFFF7A00),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.refresh_rounded, color: Color(0xFFFF7A00), size: 16),
-                                const SizedBox(width: 4),
-                                Text(
-                                  Get.locale?.languageCode == 'ar' ? 'تحديث' : 'Refresh',
-                                  style: GoogleFonts.cairo(
-                                    color: const Color(0xFFFF7A00),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -366,6 +330,10 @@ class NotificationsScreen extends StatelessWidget {
     NotificationsController controller,
     NotificationModel notif,
   ) {
+    if (notif.isSystem) {
+      return _buildSystemNotificationCard(context, notif);
+    }
+
     AccessoryRequest? request;
     if (notif.requestId != null && Get.isRegistered<RequestsController>()) {
       final reqsCtrl = Get.find<RequestsController>();
@@ -679,7 +647,182 @@ class NotificationsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildSystemNotificationCard(
+    BuildContext context,
+    NotificationModel notif,
+  ) {
+    final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
+    final formattedDate = DateFormat('yyyy/MM/dd • h:mm a').format(notif.createdAt);
+
+    // Title and body: from the server; older notices kept both in one "title: body" message.
+    String title = notif.title ?? (isAr ? 'إشعار سبورجو' : 'Spurgo Alert');
+    String body = (notif.message ?? '').trim();
+    if (notif.title == null) {
+      final raw = notif.displayMessage.trim();
+      body = raw;
+      final colonIdx = raw.indexOf(':');
+      if (colonIdx > 0 && colonIdx < raw.length - 1) {
+        title = raw.substring(0, colonIdx).trim();
+        body = raw.substring(colonIdx + 1).trim();
+      }
+    }
+
+    // Look and destination come from the notice type (older notices: guessed from their words).
+    final type = NotificationRouter.matchTypes.contains(notif.type) ? NotificationRouter.legacyType('$title $body') : notif.type;
+    final style = NotificationRouter.style(type);
+    final accent = style.color;
+    final badgeBg = HSLColor.fromColor(accent).withLightness(0.94).toColor();
+    final badgeBorder = accent.withOpacity(0.3);
+    final icon = style.icon;
+    final badgeText = style.badge;
+    final String? ctaLabel = style.cta;
+    final VoidCallback ctaAction = () => NotificationRouter.open(type, requestId: notif.requestId, offerId: notif.offerId);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(height: 3, width: double.infinity, color: accent),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 19),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                                color: const Color(0xFF0F172A),
+                                height: 1.25,
+                              ),
+                            ),
+                            Text(
+                              isAr ? 'إشعار من سبورجو' : 'Spurgo Notification',
+                              style: GoogleFonts.cairo(
+                                color: const Color(0xFF64748B),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: badgeBorder),
+                        ),
+                        child: Text(
+                          badgeText,
+                          style: GoogleFonts.cairo(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: accent,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 11),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Text(
+                      body,
+                      style: GoogleFonts.cairo(
+                        fontSize: 12.5,
+                        color: const Color(0xFF334155),
+                        height: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.access_time_rounded, size: 12, color: Color(0xFF94A3B8)),
+                      const SizedBox(width: 4),
+                      Text(
+                        formattedDate,
+                        style: GoogleFonts.cairo(
+                          color: const Color(0xFF94A3B8),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (ctaLabel != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: ElevatedButton.icon(
+                        onPressed: ctaAction,
+                        icon: Icon(icon, size: 15, color: Colors.white),
+                        label: Text(
+                          ctaLabel,
+                          style: GoogleFonts.cairo(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildUnlockedContactRow(IconData icon, String value, {VoidCallback? onOpen}) {
+    final isPhoneOrEmail = value.contains('@') || RegExp(r'^[+\d\s\-()]+$').hasMatch(value.trim());
     return Row(
       children: [
         InkWell(
@@ -706,12 +849,20 @@ class NotificationsScreen extends StatelessWidget {
         Expanded(
           child: GestureDetector(
             onTap: onOpen,
-            child: Text(
-              onOpen == null ? value : '$value  ·  ${'open_in_maps'.tr}',
-              style: GoogleFonts.cairo(
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-                color: onOpen == null ? const Color(0xFF0F172A) : const Color(0xFFEA580C),
+            child: Directionality(
+              textDirection: (onOpen == null && isPhoneOrEmail)
+                  ? TextDirection.ltr
+                  : Directionality.of(Get.context!),
+              child: Text(
+                onOpen == null ? value : '$value  ·  ${'open_in_maps'.tr}',
+                textAlign: (onOpen == null && isPhoneOrEmail)
+                    ? TextAlign.end
+                    : TextAlign.start,
+                style: GoogleFonts.cairo(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: onOpen == null ? const Color(0xFF0F172A) : const Color(0xFFEA580C),
+                ),
               ),
             ),
           ),

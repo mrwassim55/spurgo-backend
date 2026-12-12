@@ -1,5 +1,8 @@
 import '../../auth/models/user_model.dart';
 
+/// Request reference as shown everywhere — app screens, pushes, agent tools: SPG- + first 5 characters.
+String requestRef(String id) => 'SPG-${(id.length >= 5 ? id.substring(0, 5) : id).toUpperCase()}';
+
 class AccessoryRequest {
   final String id;
   final String? userId;
@@ -28,7 +31,7 @@ class AccessoryRequest {
   final String? targetStatus;
 
   /// Short reference shown to users (same as the server's requestRef).
-  String get ref => id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
+  String get ref => requestRef(id);
 
   AccessoryRequest({
     required this.id,

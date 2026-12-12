@@ -92,10 +92,11 @@ class MarketplaceItemModel {
   }
 
   String get primaryImage {
-    if (images.isNotEmpty && images[0].startsWith('http')) {
-      return images[0];
+    if (images.isNotEmpty) {
+      final first = images[0].trim();
+      if (first.isNotEmpty) return first;
     }
-    return 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80';
+    return '';
   }
 
   bool get hasDiscount => originalPrice != null && originalPrice! > price;
@@ -105,12 +106,23 @@ class MarketplaceItemModel {
     return (((originalPrice! - price) / originalPrice!) * 100).round();
   }
 
+  String displayCurrency(bool isArabic) {
+    final c = currency.trim().toUpperCase();
+    if (isArabic && (c.isEmpty || c == 'LYD' || c == 'د.ل')) {
+      return 'د.ل';
+    }
+    if (!isArabic && (c.isEmpty || c == 'د.ل' || c == 'LYD')) {
+      return 'LYD';
+    }
+    return currency;
+  }
+
   String conditionLabel(bool isArabic) {
     switch (condition.toLowerCase()) {
       case 'oem':
-        return isArabic ? 'أصلي وكالة (OEM)' : 'OEM Original';
+        return isArabic ? 'أصلي وكالة' : 'OEM Original';
       case 'new':
-        return isArabic ? 'جديد (New)' : 'Brand New';
+        return isArabic ? 'جديد' : 'Brand New';
       case 'used':
         return isArabic ? 'مستعمل ممتاز' : 'Used (Good)';
       case 'aftermarket':

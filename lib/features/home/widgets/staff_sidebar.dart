@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../controllers/staff_controller.dart';
-import '../../../routes/app_routes.dart';
 
 class StaffSidebar extends StatelessWidget {
   final StaffController controller;
+  final ValueChanged<int>? onSelectTab;
 
-  const StaffSidebar({super.key, required this.controller});
+  const StaffSidebar({
+    super.key,
+    required this.controller,
+    this.onSelectTab,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +28,14 @@ class StaffSidebar extends StatelessWidget {
       ),
       child: Drawer(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 16,
         child: Column(
           children: [
-            // Header
+            // Branded Spurgo Mandoub Header
             Container(
               width: double.infinity,
-              padding: EdgeInsets.fromLTRB(20, topPadding + 14, 20, 20),
+              padding: EdgeInsets.fromLTRB(20, topPadding + 16, 20, 20),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
@@ -41,20 +47,19 @@ class StaffSidebar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 46,
+                        height: 46,
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(6),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.12),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                              color: Colors.black.withOpacity(0.14),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
                         ),
@@ -72,24 +77,27 @@ class StaffSidebar extends StatelessWidget {
                               'Spurgo',
                               style: GoogleFonts.cairo(
                                 color: Colors.white,
-                                fontSize: 18,
+                                fontSize: 19,
                                 fontWeight: FontWeight.w900,
                                 height: 1.1,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.black.withOpacity(0.18),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'spurgo_staff_space'.tr,
+                                'spurgo_agent'.tr,
                                 style: GoogleFonts.cairo(
                                   color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -98,192 +106,142 @@ class StaffSidebar extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Obx(() => Text(
-                        controller.authController.currentUser.value?.email ?? 'staff@spurgo.com',
-                        style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.95),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                  const SizedBox(height: 16),
+                  Obx(() {
+                    final user = controller.authController.currentUser.value;
+                    final fullName = user?.fullName ?? '';
+                    final email = user?.email ?? 'staff@spurgo.com';
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (fullName.trim().isNotEmpty)
+                          Text(
+                            fullName,
+                            style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        Text(
+                          email,
+                          style: GoogleFonts.cairo(
+                            color: Colors.white.withOpacity(0.88),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )),
+                      ],
+                    );
+                  }),
                 ],
               ),
             ),
 
             const SizedBox(height: 12),
 
-            // Sidebar Items
+            // Navigation Items
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 children: [
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: const Color(0xFFFF7A00),
-                        width: 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF7A00).withOpacity(0.08),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: InkWell(
-                      onTap: () {
-                        Get.back();
-                      },
-                      borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF7A00).withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Icon(
-                                Icons.connect_without_contact_rounded,
-                                color: Color(0xFFFF7A00),
-                                size: 19,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'system_matches'.tr,
-                                style: GoogleFonts.cairo(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFF7A00),
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFF7A00),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  Obx(() => _SidebarTile(
+                        icon: Icons.inbox_rounded,
+                        label: 'agent_requests'.tr,
+                        badge: controller.requests.length,
+                        highlighted: true,
+                        onTap: () {
+                          Get.back();
+                          onSelectTab?.call(0);
+                        },
+                      )),
+                  Obx(() => _SidebarTile(
+                        icon: Icons.sync_alt_rounded,
+                        label: 'system_matches'.tr,
+                        badge: controller.matches.length,
+                        onTap: () {
+                          Get.back();
+                          onSelectTab?.call(1);
+                        },
+                      )),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(height: 1, color: Color(0xFFF1F5F9)),
                   ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: const Color(0xFFE2E8F0),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: InkWell(
-                      onTap: () {
-                        Get.back();
-                        Get.toNamed(AppRoutes.profile);
-                      },
-                      borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Icon(
-                                Icons.person_rounded,
-                                color: Color(0xFF475569),
-                                size: 19,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'profile'.tr,
-                                style: GoogleFonts.cairo(
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF0F172A),
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  _SidebarTile(
+                    icon: Icons.person_outline_rounded,
+                    label: 'profile'.tr,
+                    onTap: () {
+                      Get.back();
+                      onSelectTab?.call(2);
+                    },
                   ),
                 ],
               ),
             ),
 
-            // Logout Tile at the Bottom
+            // Logout Tile (matches ProfileScreen & CustomerMenuScreen)
             const Divider(height: 1, color: Color(0xFFE2E8F0)),
             Padding(
               padding: EdgeInsets.fromLTRB(14, 12, 14, 12 + bottomPadding),
-              child: InkWell(
-                onTap: () {
-                  Navigator.pop(context);
-                  controller.logout();
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1F2),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () async {
+                      final isAr =
+                          (Get.locale?.languageCode ?? 'ar').startsWith('ar');
+                      Navigator.pop(context);
+                      final confirm = await CustomConfirmDialog.show(
+                        title: 'sign_out'.tr,
+                        message: isAr
+                            ? 'هل أنت متأكد من رغبتك في تسجيل الخروج؟'
+                            : 'Are you sure you want to log out?',
+                        confirmText: 'sign_out'.tr,
+                        cancelText: 'cancel'.tr,
+                        icon: Icons.logout_rounded,
+                        iconColor: const Color(0xFFEF4444),
+                        iconBgColor: const Color(0xFFFEF2F2),
+                        confirmButtonColor: const Color(0xFFEF4444),
+                      );
+                      if (confirm == true) {
+                        controller.logout();
+                      }
+                    },
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFFECDD3), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withOpacity(0.06),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFE4E6),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Icon(
-                          Icons.logout_rounded,
-                          color: Color(0xFFE11D48),
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'sign_out'.tr,
-                          style: GoogleFonts.cairo(
-                            color: const Color(0xFFE11D48),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                    splashColor: Colors.white.withOpacity(0.15),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.logout_rounded,
+                            color: Colors.white,
+                            size: 18,
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'sign_out'.tr,
+                            style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -295,3 +253,90 @@ class StaffSidebar extends StatelessWidget {
   }
 }
 
+class _SidebarTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int badge;
+  final bool highlighted;
+  final VoidCallback onTap;
+
+  const _SidebarTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+    this.highlighted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const orange = Color(0xFFFF7A00);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: highlighted ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: highlighted ? const Color(0xFFFDBA74) : const Color(0xFFE2E8F0),
+          width: highlighted ? 1.3 : 1.2,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: highlighted
+                      ? orange.withOpacity(0.14)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Icon(
+                  icon,
+                  color: highlighted ? orange : const Color(0xFF475569),
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.cairo(
+                    fontWeight: highlighted ? FontWeight.w800 : FontWeight.w700,
+                    color: highlighted ? orange : const Color(0xFF0F172A),
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              if (badge > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: highlighted
+                        ? orange
+                        : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: GoogleFonts.cairo(
+                      color: highlighted ? Colors.white : const Color(0xFF334155),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

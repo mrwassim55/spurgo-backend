@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import '../controllers/offers_controller.dart';
 import '../controllers/create_offer_controller.dart';
 import '../models/offer_model.dart';
@@ -41,26 +42,8 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leadingWidth: 58,
-        leading: Padding(
-          padding: const EdgeInsets.only(right: 12, left: 12, top: 8, bottom: 8),
-          child: InkWell(
-            onTap: () => Get.back(),
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: const Icon(
-                Icons.arrow_back_rounded,
-                color: Color(0xFFFF7A00),
-                size: 20,
-              ),
-            ),
-          ),
-        ),
+        leadingWidth: 56,
+        leading: const SpurgoBackButton(),
         title: Text(
           _tr('my_store', 'My Store', 'متجري'),
           style: GoogleFonts.cairo(

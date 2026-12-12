@@ -13,6 +13,7 @@ import '../../../core/widgets/common_widgets.dart';
 
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 
 class ManageOffersScreen extends StatefulWidget {
   const ManageOffersScreen({super.key});
@@ -51,31 +52,8 @@ class _ManageOffersScreenState extends State<ManageOffersScreen> with SingleTick
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          leading: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: GestureDetector(
-              onTap: () => Get.back(),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFFFEDD5), width: 1),
-                ),
-                child: Center(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Icon(
-                      (Get.locale?.languageCode == 'en')
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
-                      color: const Color(0xFFFF7A00),
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          leadingWidth: 56,
+          leading: const SpurgoBackButton(),
           title: Text(
             'إدارة العروض',
             style: GoogleFonts.cairo(

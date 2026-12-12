@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:get/get.dart' hide Response;
+import 'package:get/get.dart' hide Response, FormData, MultipartFile;
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
 
@@ -15,6 +15,14 @@ class OfferApiService {
     } catch (e) {
       rethrow;
     }
+  }
+
+  /// Uploads a local photo; returns the stored URL (Cloudinary or the server's /uploads/…).
+  Future<String?> uploadPhoto(String filePath) async {
+    final form = FormData.fromMap({'file': await MultipartFile.fromFile(filePath, filename: filePath.split('/').last)});
+    final res = await _dio.post(ApiEndpoints.upload, data: form);
+    final url = res.data is Map ? res.data['url'] : null;
+    return url?.toString();
   }
 
   Future<Response> getMyOffers() async {

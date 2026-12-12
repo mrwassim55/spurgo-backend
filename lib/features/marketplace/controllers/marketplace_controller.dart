@@ -8,185 +8,123 @@ import '../services/marketplace_api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 
 class MarketplaceController extends GetxController {
-  final MarketplaceApiService _apiService = Get.isRegistered<MarketplaceApiService>()
-      ? Get.find<MarketplaceApiService>()
-      : Get.put(MarketplaceApiService());
+  final MarketplaceApiService _apiService =
+      Get.isRegistered<MarketplaceApiService>()
+          ? Get.find<MarketplaceApiService>()
+          : Get.put(MarketplaceApiService());
 
   final RxList<MarketplaceItemModel> items = <MarketplaceItemModel>[].obs;
-  final RxList<MarketplaceItemModel> featuredItems = <MarketplaceItemModel>[].obs;
+  final RxList<MarketplaceItemModel> featuredItems =
+      <MarketplaceItemModel>[].obs;
   final RxList<CategoryModel> categoryModels = <CategoryModel>[].obs;
   final RxList<String> categories = <String>['الكل'].obs;
   final RxList<String> makes = <String>['الكل'].obs;
+  final RxList<String> availableCities = <String>[].obs;
 
   final RxString selectedCategory = 'الكل'.obs;
   final RxString selectedMake = 'الكل'.obs;
   final RxString selectedCondition = 'all'.obs;
+  final RxString selectedSort = 'default'.obs; // default | price_asc | price_desc | discount | newest
+  final RxString selectedCity = 'الكل'.obs;
+  final RxBool discountOnly = false.obs;
+  final RxnDouble minPrice = RxnDouble();
+  final RxnDouble maxPrice = RxnDouble();
+
   final RxString searchQuery = ''.obs;
   final RxBool isGridView = true.obs;
 
-  final RxBool isLoading = false.obs;
+  final RxBool isLoading = true.obs;
+  final RxBool isRefreshing = false.obs;
   final RxBool isFeaturedLoading = false.obs;
   final RxBool isSubmittingInquiry = false.obs;
+  final RxBool hasError = false.obs;
+  final RxString errorMessage = ''.obs;
 
   final searchController = TextEditingController();
   Timer? _debounceTimer;
+  int _fetchSeq = 0;
+  bool _hasLoadedServerOnce = false;
 
   static const String defaultSupportPhone = '+218910000001';
 
-  // Fallback initial catalogue for guaranteed offline stability
-  static final List<MarketplaceItemModel> _localCatalog = [
-    MarketplaceItemModel(
-      id: 'sp-001',
-      titleAr: 'صدام أمامي أصلي - تويوتا هايلوكس',
-      titleEn: 'OEM Front Bumper - Toyota Hilux',
-      partNumber: '52119-0KA90',
-      make: 'تويوتا',
-      model: 'Hilux',
-      yearStart: 2016,
-      yearEnd: 2023,
-      category: 'قطع الهيكل',
-      condition: 'oem',
-      price: 350.0,
-      originalPrice: 420.0,
-      currency: 'د.ل',
-      stockQuantity: 4,
-      isAvailable: true,
-      isFeatured: true,
-      description: 'صدام أمامي أصلي وكالة فبريكة، غير مرشوش، جاهز للتركيب فوراً مع الضمان والمعاينة.',
-      images: [
-        'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=800&q=80',
-      ],
-      city: 'طرابلس',
-      contactPhone: '+218910000001',
-      contactWhatsapp: '+218910000001',
-    ),
-    MarketplaceItemModel(
-      id: 'sp-002',
-      titleAr: 'فحمات فرامل أمامية سيراميك - بي إم دبليو الفئة 5',
-      titleEn: 'Ceramic Front Brake Pads - BMW 5 Series',
-      partNumber: '34116850885',
-      make: 'BMW',
-      model: '5 Series',
-      yearStart: 2017,
-      yearEnd: 2022,
-      category: 'نظام المكابح',
-      condition: 'new',
-      price: 180.0,
-      originalPrice: 220.0,
-      currency: 'د.ل',
-      stockQuantity: 6,
-      isAvailable: true,
-      isFeatured: true,
-      description: 'طقم فحمات فرامل أمامية سيراميك ألماني عالية الأداء، لا تصدر صوتاً وتحافظ على أقراص الفرامل.',
-      images: [
-        'https://images.unsplash.com/photo-1600793575654-910699b5e4d4?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1555353540-64580b51c258?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80',
-      ],
-      city: 'بنغازي',
-      contactPhone: '+218910000001',
-      contactWhatsapp: '+218910000001',
-    ),
-    MarketplaceItemModel(
-      id: 'sp-003',
-      titleAr: 'مساعدين خلفي هيدروليك - مرسيدس E-Class',
-      titleEn: 'Rear Hydraulic Shock Absorbers - Mercedes E-Class',
-      partNumber: 'A2133200100',
-      make: 'مرسيدس',
-      model: 'E-Class (W213)',
-      yearStart: 2016,
-      yearEnd: 2021,
-      category: 'نظام التعليق',
-      condition: 'oem',
-      price: 520.0,
-      originalPrice: 600.0,
-      currency: 'د.ل',
-      stockQuantity: 2,
-      isAvailable: true,
-      isFeatured: true,
-      description: 'مساعد خلفي هيدروليك أصلي مرسيدس بحالة ممتازة فحص كامل مع ضمان التركيب والتجربة.',
-      images: [
-        'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80',
-      ],
-      city: 'طرابلس',
-      contactPhone: '+218910000001',
-      contactWhatsapp: '+218910000001',
-    ),
-    MarketplaceItemModel(
-      id: 'sp-004',
-      titleAr: 'دينامو شحن أصلي - هيونداي توسان / كيا سبورتاج',
-      titleEn: 'OEM Alternator - Hyundai Tucson / Kia Sportage',
-      partNumber: '37300-2E400',
-      make: 'هيونداي',
-      model: 'Tucson',
-      yearStart: 2016,
-      yearEnd: 2022,
-      category: 'الكهرباء والإنارة',
-      condition: 'new',
-      price: 290.0,
-      originalPrice: 340.0,
-      currency: 'د.ل',
-      stockQuantity: 3,
-      isAvailable: true,
-      isFeatured: false,
-      description: 'دينامو شحن أصلي جديد بالكرتونة لمحركات 2.0L و 2.4L كوري وكالة.',
-      images: [
-        'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
-      ],
-      city: 'مصراتة',
-      contactPhone: '+218910000001',
-      contactWhatsapp: '+218910000001',
-    ),
-    MarketplaceItemModel(
-      id: 'sp-005',
-      titleAr: 'فوانيس ليد أمامية أصلية - نيسان باترول Y62',
-      titleEn: 'LED Headlights Pair - Nissan Patrol Y62',
-      partNumber: '26010-1LB0A',
-      make: 'نيسان',
-      model: 'Patrol Y62',
-      yearStart: 2015,
-      yearEnd: 2021,
-      category: 'الكهرباء والإنارة',
-      condition: 'used',
-      price: 750.0,
-      originalPrice: 880.0,
-      currency: 'د.ل',
-      stockQuantity: 1,
-      isAvailable: true,
-      isFeatured: true,
-      description: 'زوج فوانيس ليد أمامي أصلي مستعمل بحالة الوكالة خالي من أي خدوش أو كسر مع العدسات والقواعد.',
-      images: [
-        'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80',
-      ],
-      city: 'طرابلس',
-      contactPhone: '+218910000001',
-      contactWhatsapp: '+218910000001',
-    ),
-  ];
+  int get activeFilterCount {
+    var count = 0;
+    if (selectedCondition.value != 'all') count++;
+    if (selectedMake.value != 'الكل') count++;
+    if (selectedSort.value != 'default') count++;
+    if (selectedCity.value != 'الكل') count++;
+    if (discountOnly.value) count++;
+    if (minPrice.value != null || maxPrice.value != null) count++;
+    return count;
+  }
+
+  bool get hasActiveFilters =>
+      selectedCategory.value != 'الكل' ||
+      searchQuery.value.trim().isNotEmpty ||
+      activeFilterCount > 0;
+
+  /// Items after applying instant client-side filters (city, discount, price range, sort)
+  List<MarketplaceItemModel> get visibleItems =>
+      filterClientSide(items.toList());
+
+  List<MarketplaceItemModel> filterClientSide(
+    List<MarketplaceItemModel> source, {
+    String? sortOverride,
+    String? cityOverride,
+    bool? discountOnlyOverride,
+    double? minPriceOverride,
+    double? maxPriceOverride,
+    bool useOverridePrices = false,
+  }) {
+    final city = cityOverride ?? selectedCity.value;
+    final discOnly = discountOnlyOverride ?? discountOnly.value;
+    final minP = useOverridePrices ? minPriceOverride : minPrice.value;
+    final maxP = useOverridePrices ? maxPriceOverride : maxPrice.value;
+    final sort = sortOverride ?? selectedSort.value;
+
+    final filtered = source.where((item) {
+      if (city != 'الكل' && city.isNotEmpty) {
+        if (item.city.trim().toLowerCase() != city.trim().toLowerCase()) {
+          return false;
+        }
+      }
+      if (discOnly && !item.hasDiscount) return false;
+      if (minP != null && item.price < minP) return false;
+      if (maxP != null && item.price > maxP) return false;
+      return true;
+    }).toList();
+
+    switch (sort) {
+      case 'price_asc':
+        filtered.sort((a, b) => a.price.compareTo(b.price));
+        break;
+      case 'price_desc':
+        filtered.sort((a, b) => b.price.compareTo(a.price));
+        break;
+      case 'discount':
+        filtered.sort((a, b) {
+          final cmp = b.discountPercentage.compareTo(a.discountPercentage);
+          return cmp != 0 ? cmp : a.price.compareTo(b.price);
+        });
+        break;
+      case 'newest':
+        filtered.sort((a, b) {
+          final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return bDate.compareTo(aDate);
+        });
+        break;
+      default:
+        break;
+    }
+
+    return filtered;
+  }
 
   @override
   void onInit() {
     super.onInit();
-    // Pre-populate with initial data for instant snappy display
-    _initLocalData();
     loadAll();
-  }
-
-  void _initLocalData() {
-    categories.assignAll(['الكل', 'قطع المحرك', 'قطع الهيكل', 'نظام المكابح', 'الكهرباء والإنارة', 'نظام التعليق']);
-    makes.assignAll(['الكل', 'تويوتا', 'BMW', 'مرسيدس', 'هيونداي', 'نيسان', 'كيا']);
-    _applyLocalFilters();
-    featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
   }
 
   @override
@@ -196,18 +134,37 @@ class MarketplaceController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadAll() async {
-    await Future.wait([
-      fetchFeatured(),
-      fetchCategories(),
-      fetchMakes(),
-      fetchItems(),
-    ]);
+  Future<void> loadAll({bool isManualRefresh = false}) async {
+    if (isManualRefresh) isRefreshing.value = true;
+    try {
+      await Future.wait([
+        fetchFeatured(),
+        fetchCategories(),
+        fetchMakes(),
+        fetchItems(),
+      ]);
+    } finally {
+      if (isManualRefresh) isRefreshing.value = false;
+    }
+  }
+
+  void _extractCitiesFrom(List<MarketplaceItemModel> list) {
+    final citySet = <String>{...availableCities};
+    for (final item in list) {
+      final c = item.city.trim();
+      if (c.isNotEmpty) citySet.add(c);
+    }
+    final sorted = citySet.toList()..sort();
+    availableCities.assignAll(sorted);
   }
 
   Future<void> fetchItems() async {
+    final int seq = ++_fetchSeq;
     try {
       isLoading.value = true;
+      hasError.value = false;
+      errorMessage.value = '';
+
       final response = await _apiService.getItems(
         search: searchQuery.value,
         make: selectedMake.value,
@@ -215,52 +172,52 @@ class MarketplaceController extends GetxController {
         condition: selectedCondition.value,
       );
 
+      // Discard stale out-of-order response
+      if (seq != _fetchSeq) return;
+
       if (response.statusCode == 200 && response.data != null) {
         final data = response.data;
         List<dynamic> rawList = [];
         if (data is Map && data['items'] is List) {
-          rawList = data['items'];
+          rawList = data['items'] as List<dynamic>;
         } else if (data is List) {
           rawList = data;
         }
-        if (rawList.isNotEmpty) {
-          items.assignAll(
-            rawList.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
-          );
-          return;
+
+        final parsed = <MarketplaceItemModel>[];
+        for (final entry in rawList) {
+          if (entry is Map) {
+            try {
+              parsed.add(
+                MarketplaceItemModel.fromJson(
+                  Map<String, dynamic>.from(entry),
+                ),
+              );
+            } catch (e) {
+              debugPrint('Skipping malformed marketplace item: $e');
+            }
+          }
         }
+
+        _hasLoadedServerOnce = true;
+        items.assignAll(parsed);
+        _extractCitiesFrom(parsed);
+      } else {
+        hasError.value = true;
+        errorMessage.value = 'تعذر تحميل القطع من الخادم';
       }
-      _applyLocalFilters();
     } catch (e) {
+      if (seq != _fetchSeq) return;
       debugPrint('Error fetching marketplace items: $e');
-      _applyLocalFilters();
+      hasError.value = true;
+      errorMessage.value = _hasLoadedServerOnce
+          ? 'تعذر تحديث القائمة، يرجى التحقق من الاتصال بالإنترنت'
+          : 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى';
     } finally {
-      isLoading.value = false;
+      if (seq == _fetchSeq) {
+        isLoading.value = false;
+      }
     }
-  }
-
-  void _applyLocalFilters() {
-    var filtered = _localCatalog.where((item) {
-      if (searchQuery.value.isNotEmpty) {
-        final q = searchQuery.value.toLowerCase().trim();
-        final matchTitle = item.titleAr.toLowerCase().contains(q) || (item.titleEn?.toLowerCase().contains(q) ?? false);
-        final matchMake = item.make.toLowerCase().contains(q);
-        final matchPart = item.partNumber?.toLowerCase().contains(q) ?? false;
-        if (!matchTitle && !matchMake && !matchPart) return false;
-      }
-      if (selectedMake.value != 'الكل' && selectedMake.value.isNotEmpty) {
-        if (!item.make.toLowerCase().contains(selectedMake.value.toLowerCase())) return false;
-      }
-      if (selectedCategory.value != 'الكل' && selectedCategory.value.isNotEmpty) {
-        if (item.category != selectedCategory.value) return false;
-      }
-      if (selectedCondition.value != 'all' && selectedCondition.value.isNotEmpty) {
-        if (item.condition.toLowerCase() != selectedCondition.value.toLowerCase()) return false;
-      }
-      return true;
-    }).toList();
-
-    items.assignAll(filtered);
   }
 
   Future<void> fetchFeatured() async {
@@ -269,17 +226,23 @@ class MarketplaceController extends GetxController {
       final response = await _apiService.getFeaturedItems();
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
-        if (list.isNotEmpty) {
-          featuredItems.assignAll(
-            list.map((j) => MarketplaceItemModel.fromJson(j as Map<String, dynamic>)).toList(),
-          );
-          return;
+        final parsed = <MarketplaceItemModel>[];
+        for (final entry in list) {
+          if (entry is Map) {
+            try {
+              parsed.add(
+                MarketplaceItemModel.fromJson(
+                  Map<String, dynamic>.from(entry),
+                ),
+              );
+            } catch (_) {}
+          }
         }
+        featuredItems.assignAll(parsed);
+        _extractCitiesFrom(parsed);
       }
-      featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
     } catch (e) {
       debugPrint('Error fetching featured items: $e');
-      featuredItems.assignAll(_localCatalog.where((i) => i.isFeatured).toList());
     } finally {
       isFeaturedLoading.value = false;
     }
@@ -297,20 +260,22 @@ class MarketplaceController extends GetxController {
             if (item is Map<String, dynamic>) {
               final cat = CategoryModel.fromJson(item);
               models.add(cat);
-              names.add(cat.nameAr);
+              if (cat.nameAr.trim().isNotEmpty) names.add(cat.nameAr.trim());
             } else if (item is Map) {
-              final cat = CategoryModel.fromJson(Map<String, dynamic>.from(item));
+              final cat =
+                  CategoryModel.fromJson(Map<String, dynamic>.from(item));
               models.add(cat);
-              names.add(cat.nameAr);
-            } else if (item is String && item.isNotEmpty) {
-              names.add(item);
+              if (cat.nameAr.trim().isNotEmpty) names.add(cat.nameAr.trim());
+            } else if (item is String && item.trim().isNotEmpty) {
+              names.add(item.trim());
             }
           }
           if (models.isNotEmpty) {
             categoryModels.assignAll(models);
           }
           if (names.isNotEmpty) {
-            categories.assignAll(['الكل', ...names]);
+            final deduped = <String>{...names}.toList();
+            categories.assignAll(['الكل', ...deduped]);
           }
         }
       }
@@ -324,7 +289,11 @@ class MarketplaceController extends GetxController {
       final response = await _apiService.getMakes();
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> list = response.data is List ? response.data : [];
-        final parsed = list.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+        final parsed = list
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty && e != 'الكل')
+            .toSet()
+            .toList();
         if (parsed.isNotEmpty) {
           makes.assignAll(['الكل', ...parsed]);
         }
@@ -337,27 +306,74 @@ class MarketplaceController extends GetxController {
   void onSearchChanged(String query) {
     searchQuery.value = query;
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
       fetchItems();
     });
   }
 
   void selectCategory(String cat) {
     if (selectedCategory.value == cat) return;
+    _debounceTimer?.cancel();
     selectedCategory.value = cat;
     fetchItems();
   }
 
   void selectMake(String make) {
     if (selectedMake.value == make) return;
+    _debounceTimer?.cancel();
     selectedMake.value = make;
     fetchItems();
   }
 
   void selectCondition(String cond) {
     if (selectedCondition.value == cond) return;
+    _debounceTimer?.cancel();
     selectedCondition.value = cond;
     fetchItems();
+  }
+
+  void selectSort(String sort) {
+    selectedSort.value = sort;
+  }
+
+  void selectCity(String city) {
+    selectedCity.value = city;
+  }
+
+  void toggleDiscountOnly() {
+    discountOnly.value = !discountOnly.value;
+  }
+
+  void clearPriceRange() {
+    minPrice.value = null;
+    maxPrice.value = null;
+  }
+
+  /// Apply all advanced filter sheet choices in a single batch (at most 1 API call)
+  void applyFilters({
+    required String sort,
+    required String condition,
+    required String make,
+    required String city,
+    required bool onlyDiscounted,
+    double? min,
+    double? max,
+  }) {
+    final bool needsRefetch =
+        selectedCondition.value != condition || selectedMake.value != make;
+
+    selectedSort.value = sort;
+    selectedCondition.value = condition;
+    selectedMake.value = make;
+    selectedCity.value = city;
+    discountOnly.value = onlyDiscounted;
+    minPrice.value = min;
+    maxPrice.value = max;
+
+    if (needsRefetch) {
+      _debounceTimer?.cancel();
+      fetchItems();
+    }
   }
 
   void toggleView() {
@@ -365,41 +381,62 @@ class MarketplaceController extends GetxController {
   }
 
   void clearFilters() {
+    _debounceTimer?.cancel();
+    final bool needsRefetch = searchQuery.value.isNotEmpty ||
+        selectedCategory.value != 'الكل' ||
+        selectedMake.value != 'الكل' ||
+        selectedCondition.value != 'all';
+
     searchController.clear();
     searchQuery.value = '';
     selectedCategory.value = 'الكل';
     selectedMake.value = 'الكل';
     selectedCondition.value = 'all';
-    fetchItems();
+    selectedSort.value = 'default';
+    selectedCity.value = 'الكل';
+    discountOnly.value = false;
+    minPrice.value = null;
+    maxPrice.value = null;
+
+    if (needsRefetch || items.isEmpty) {
+      fetchItems();
+    }
   }
 
   /// Launch WhatsApp with pre-filled message requesting to buy the item
   Future<void> openWhatsApp(MarketplaceItemModel item) async {
-    String phone = item.contactWhatsapp ?? item.contactPhone ?? defaultSupportPhone;
+    String phone =
+        item.contactWhatsapp ?? item.contactPhone ?? defaultSupportPhone;
     phone = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (!phone.startsWith('218') && phone.length == 9) {
       phone = '218$phone';
     }
 
-    final String title = item.titleAr.isNotEmpty ? item.titleAr : (item.titleEn ?? 'قطعة غيار');
-    final String partInfo = item.partNumber != null && item.partNumber!.isNotEmpty
-        ? ' (رقم القطعة: ${item.partNumber})'
-        : '';
+    final String title =
+        item.titleAr.isNotEmpty ? item.titleAr : (item.titleEn ?? 'قطعة غيار');
+    final String partInfo =
+        item.partNumber != null && item.partNumber!.isNotEmpty
+            ? ' (رقم القطعة: ${item.partNumber})'
+            : '';
     final String carInfo = item.compatibilityText(true);
+    final String shortId =
+        item.id.length > 8 ? item.id.substring(0, 8) : item.id;
 
     final String message =
         'السلام عليكم سبورجو، أود الاستفسار وشراء هذه القطعة المعروضة في سوق سبورجو:\n\n'
         '• القطعة: $title$partInfo\n'
         '• المركبة المتوافقة: $carInfo\n'
         '• الحالة: ${item.conditionLabel(true)}\n'
-        '• السعر: ${item.price.toStringAsFixed(0)} ${item.currency}\n'
+        '• السعر: ${item.price.toStringAsFixed(0)} ${item.displayCurrency(true)}\n'
         '• المدينة: ${item.city}\n'
-        '• رقم المعرف: #${item.id.substring(0, item.id.length > 8 ? 8 : item.id.length)}\n\n'
+        '• رقم المعرف: #$shortId\n\n'
         'هل القطعة متوفرة حالياً للتسليم أو الشحن؟';
 
-    final Uri url = Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(message)}');
+    final Uri url =
+        Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(message)}');
     try {
-      final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+      final launched =
+          await launchUrl(url, mode: LaunchMode.externalApplication);
       if (!launched) {
         await launchUrl(url, mode: LaunchMode.platformDefault);
       }
@@ -417,7 +454,8 @@ class MarketplaceController extends GetxController {
 
   /// Direct call to piece supplier / Spurgo desk
   Future<void> callPhone(MarketplaceItemModel item) async {
-    final String phone = item.contactPhone ?? item.contactWhatsapp ?? defaultSupportPhone;
+    final String phone =
+        item.contactPhone ?? item.contactWhatsapp ?? defaultSupportPhone;
     final Uri url = Uri.parse('tel:$phone');
     try {
       if (await canLaunchUrl(url)) {

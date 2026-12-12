@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_offer_controller.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../../core/models/libya_location_model.dart';
 import '../../../../core/widgets/libya_location_picker.dart';
@@ -74,32 +75,12 @@ class CreateOfferStep3Screen extends GetView<CreateOfferController> {
   }
 
   PreferredSizeWidget _buildAppBar() {
-    final isRtl = Get.locale?.languageCode == 'ar';
-
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leadingWidth: 58,
-      leading: Padding(
-        padding: const EdgeInsets.only(right: 12, left: 12, top: 8, bottom: 8),
-        child: InkWell(
-          onTap: () => Get.back(),
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: const Color(0xFFFFEDD5)),
-            ),
-            child: Icon(
-              isRtl ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-              color: const Color(0xFFFF7A00),
-              size: 18,
-            ),
-          ),
-        ),
-      ),
+      leadingWidth: 56,
+      leading: const SpurgoBackButton(),
       title: Text(
         'part_location_title'.tr,
         style: GoogleFonts.cairo(color: const Color(0xFFFF7A00), fontWeight: FontWeight.w900, fontSize: 18),

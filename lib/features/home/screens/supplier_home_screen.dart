@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../auth/controllers/auth_controller.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../requests/screens/supplier_requests_search_screen.dart';
 import '../../../routes/app_routes.dart';
@@ -11,21 +10,59 @@ import '../../requests/models/accessory_request_model.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
+import '../../../core/widgets/promo_banner.dart';
+import '../../../core/services/libya_location_repository.dart';
+import '../../auth/controllers/auth_controller.dart';
+import 'supplier_workspace_setup_screen.dart';
 
 class SupplierHomeScreen extends StatelessWidget {
   const SupplierHomeScreen({super.key});
 
+  static const _orange = Color(0xFFFF7A00);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _line = Color(0xFFE2E8F0);
+  static const _blue = Color(0xFF2563EB);
+  static const _purple = Color(0xFF7C3AED);
+  static const _green = Color(0xFF16A34A);
+
+  static String senderRoleLabel(String? role) {
+    if (role == 'supplier') return 'certified_supplier'.tr;
+    return 'customer_role'.tr;
+  }
+
+  bool get _isArabic => (Get.locale?.languageCode ?? 'ar').startsWith('ar');
+
+  // Forward chevron: points left in Arabic RTL, right in English LTR.
+  Widget _chevron({double size = 15, Color color = _muted}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Icon(
+          _isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          size: size,
+          color: color,
+        ),
+      );
+
+  String _formatRelativeTime(DateTime createdAt) {
+    final diff = DateTime.now().difference(createdAt);
+    if (diff.inMinutes < 1) return _isArabic ? 'الآن' : 'Just now';
+    if (diff.inMinutes < 60) {
+      return _isArabic ? 'منذ ${diff.inMinutes} د' : '${diff.inMinutes}m ago';
+    }
+    if (diff.inHours < 24) {
+      return _isArabic ? 'منذ ${diff.inHours} س' : '${diff.inHours}h ago';
+    }
+    return _isArabic ? 'منذ ${diff.inDays} ي' : '${diff.inDays}d ago';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final authController = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : Get.put(AuthController());
-    final requestsController = Get.isRegistered<RequestsController>() ? Get.find<RequestsController>() : Get.put(RequestsController());
-    final offersController = Get.isRegistered<OffersController>() ? Get.find<OffersController>() : Get.put(OffersController());
-
-    // Fetch latest requests and offers on load
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      requestsController.fetchAllRequests();
-      offersController.fetchMyOffers();
-    });
+    final requestsController = Get.isRegistered<RequestsController>()
+        ? Get.find<RequestsController>()
+        : Get.put(RequestsController());
+    final offersController = Get.isRegistered<OffersController>()
+        ? Get.find<OffersController>()
+        : Get.put(OffersController());
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -35,572 +72,429 @@ class SupplierHomeScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
-        appBar: _buildAppBar(context),
+        appBar: const SpurgoTopBar(
+          backgroundColor: Colors.white,
+          showBottomBorder: true,
+        ),
         body: SafeArea(
-          child: RefreshIndicator(
-            onRefresh: () async {
-              await requestsController.fetchAllRequests();
-              await offersController.fetchMyOffers();
-            },
-          color: const Color(0xFFFF7A00),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 12),
-                
-                // Hero Supplier Welcome Banner
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  final name = user?.fullName ?? 'Gearhead Pro';
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF8FAFC), Color(0xFFFFFFFF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF0F172A).withOpacity(0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFECFDF5),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFA7F3D0)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.verified_rounded, size: 12, color: Color(0xFF059669)),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          user?.companyName ?? (senderRoleLabel(user?.role)),
-                                          style: GoogleFonts.cairo(
-                                            color: const Color(0xFF059669),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF0FDF4),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFBBF7D0)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 5,
-                                          height: 5,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF16A34A),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'متصل الان',
-                                          style: GoogleFonts.cairo(
-                                            color: const Color(0xFF16A34A),
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${'hello'.tr}$name',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                              ),
-                              Text(
-                                'welcome_back_comma'.tr,
-                                style: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFBFDBFE), width: 1.2),
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.storefront_rounded, color: Color(0xFF2563EB), size: 28),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-
-                const SizedBox(height: 14),
-                // Categories Horizontal Chips
-                _buildCategoryChips(),
-
-                const SizedBox(height: 16),
-                // Analytics Section
-                Obx(() {
-                  final totalAvailableRequests = requestsController.totalAvailableCount;
-                  final todaysRequestsCount = requestsController.todaysRequestsCount;
-                  final activeOffersCount = offersController.activeOffersCount;
-                  final completedCount = offersController.completedOffersCount;
-
-                  return Column(
-                    children: [
-                      _buildLargeStatsCard(totalAvailableRequests, todaysRequestsCount),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _buildSmallStatsCard(
-                            title: 'active_offers'.tr,
-                            value: '$activeOffersCount',
-                            icon: Icons.local_offer_outlined,
-                            iconColor: const Color(0xFF7C3AED),
-                            iconBg: const Color(0xFFF5F3FF),
-                            hasProgress: true,
-                            onTap: () {
-                              if (Get.isRegistered<DashboardController>()) {
-                                Get.find<DashboardController>().changeIndex(2); // Track screen
-                              }
-                            },
-                          ),
-                          const SizedBox(width: 12),
-                          _buildSmallStatsCard(
-                            title: 'completed'.tr,
-                            value: '$completedCount',
-                            icon: Icons.check_circle_outline_rounded,
-                            iconColor: const Color(0xFF16A34A),
-                            iconBg: const Color(0xFFF0FDF4),
-                            subtext: 'this_month'.tr,
-                            subtextColor: const Color(0xFF16A34A),
-                            onTap: () {
-                              Get.toNamed(AppRoutes.manageOffers); // History of offers
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                }),
-
-                const SizedBox(height: 20),
-                _buildNewRequestsSection(requestsController),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-  static String senderRoleLabel(String? role) {
-    if (role == 'supplier') return 'certified_supplier'.tr;
-    return 'customer_role'.tr;
-  }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return const SpurgoTopBar(
-      backgroundColor: Colors.white,
-      showBottomBorder: true,
-    );
-  }
-
-  Widget _buildCategoryChips() {
-    final categories = [
-      {
-        'key': 'category_suspension',
-        'icon': Icons.swap_vert_rounded,
-        'color': const Color(0xFF0284C7),
-        'bg': const Color(0xFFF0F9FF),
-      },
-      {
-        'key': 'category_brake_systems',
-        'icon': Icons.disc_full_rounded,
-        'color': const Color(0xFFEF4444),
-        'bg': const Color(0xFFFEF2F2),
-      },
-      {
-        'key': 'category_engine_parts',
-        'icon': Icons.settings_input_component_rounded,
-        'color': const Color(0xFFFF7A00),
-        'bg': const Color(0xFFFFF7ED),
-      },
-      {
-        'key': 'category_transmission',
-        'icon': Icons.tune_rounded,
-        'color': const Color(0xFF8B5CF6),
-        'bg': const Color(0xFFF5F3FF),
-      },
-    ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: categories.map((cat) {
-          final keyStr = cat['key'] as String;
-          final iconData = cat['icon'] as IconData;
-          final color = cat['color'] as Color;
-          final bg = cat['bg'] as Color;
-
-          return GestureDetector(
-            onTap: () {
-              Get.to(
-                () => const SupplierRequestsSearchScreen(),
-                arguments: {'initialQuery': keyStr.tr},
-              );
-            },
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.015),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Icon(iconData, size: 14, color: color),
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    keyStr.tr,
-                    style: GoogleFonts.cairo(
-                      color: const Color(0xFF334155),
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildLargeStatsCard(int count, int todaysCount) {
-    return GestureDetector(
-      onTap: () {
-        if (Get.isRegistered<DashboardController>()) {
-          Get.find<DashboardController>().changeIndex(1); // Navigates to Demands screen
-        }
-      },
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFF8FAFC), Color(0xFFFFFFFF)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withOpacity(0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(3.2),
-          child: Column(
-            children: [
-              // Top Accent Border Bar
-              Container(
-                height: 3,
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF2563EB),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(3.2)),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await Future.wait([
+                  requestsController.fetchAllRequests(),
+                  offersController.fetchMyOffers(),
+                ]);
+              },
+              color: _orange,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // 1. Supplier Dark Promo Banner
+                    PromoBanner(
+                      assetPath: PromoBanner.supplierAsset,
+                      onTap: () {
+                        if (Get.isRegistered<DashboardController>()) {
+                          Get.find<DashboardController>().changeIndex(1);
+                        } else {
+                          Get.toNamed(AppRoutes.myStore);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
+
+                    // 1b. Connected Workshop / Scrapyard setup prompt (shown if incomplete)
+                    Obx(() {
+                      final user = Get.isRegistered<AuthController>()
+                          ? Get.find<AuthController>().currentUser.value
+                          : null;
+                      final sType = user?.supplierType ?? 'shop';
+                      if (sType != 'workshop' && sType != 'scrapyard') {
+                        return const SizedBox.shrink();
+                      }
+                      final isWorkshop = sType == 'workshop';
+                      final needsSetup = isWorkshop
+                          ? (user?.latitude == null)
+                          : (user?.latitude == null || (user?.scrapyardCarImages.isEmpty ?? true));
+                      if (!needsSetup) return const SizedBox.shrink();
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Material(
+                          color: const Color(0xFFFFF7ED),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: const BorderSide(color: Color(0xFFFED7AA), width: 1.2),
+                          ),
+                          child: InkWell(
+                            onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: _orange,
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Icon(
+                                      isWorkshop
+                                          ? Icons.location_on_rounded
+                                          : Icons.camera_alt_rounded,
+                                      color: Colors.white,
+                                      size: 19,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isWorkshop
+                                              ? (_isArabic
+                                                  ? 'أكمل موقع الورشة على الخريطة'
+                                                  : 'Pin your workshop on the map')
+                                              : (_isArabic
+                                                  ? 'أضف موقع الرابش وارفع صور السيارات'
+                                                  : 'Add scrapyard location & car photos'),
+                                          style: GoogleFonts.cairo(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: _ink,
+                                          ),
+                                        ),
+                                        Text(
+                                          isWorkshop
+                                              ? (_isArabic
+                                                  ? 'ليظهر موقعك وتخصصك للسائقين'
+                                                  : 'Help drivers find your workshop')
+                                              : (_isArabic
+                                                  ? 'اعرض السيارات المتوفرة للتشليح الآن'
+                                                  : 'Showcase available salvage cars'),
+                                          style: GoogleFonts.cairo(
+                                            fontSize: 11,
+                                            color: _muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  _chevron(size: 18, color: _orange),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+
+                    // 2. Symmetrical KPI Overview
+                    Obx(() {
+                      final totalAvailable = requestsController.totalAvailableCount;
+                      final todaysRequests = requestsController.todaysRequestsCount;
+                      final activeOffers = offersController.activeOffersCount;
+                      final completedThisMonth = offersController.completedThisMonthCount;
+
+                      return Column(
+                        children: [
+                          _buildTodayRequestsCard(
+                            totalAvailable,
+                            todaysCount: todaysRequests,
+                          ),
+                          const SizedBox(height: 10),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _buildKpiTile(
+                                    title: 'active_offers'.tr,
+                                    value: '$activeOffers',
+                                    caption: _isArabic ? 'قيد المتابعة' : 'In progress',
+                                    icon: Icons.local_offer_outlined,
+                                    color: _purple,
+                                    onTap: () {
+                                      if (Get.isRegistered<DashboardController>()) {
+                                        Get.find<DashboardController>().changeIndex(2);
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _buildKpiTile(
+                                    title: 'completed'.tr,
+                                    value: '$completedThisMonth',
+                                    caption: 'this_month'.tr,
+                                    icon: Icons.check_circle_outline_rounded,
+                                    color: _green,
+                                    onTap: () => Get.toNamed(AppRoutes.manageOffers),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+
+                    const SizedBox(height: 18),
+
+                    // 3. New Customer Requests Feed
+                    _buildNewRequestsSection(requestsController),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTodayRequestsCard(int count, {required int todaysCount}) {
+    final subtitle = count > 0
+        ? (_isArabic ? 'طلبات جاهزة لتقديم عروضك الآن' : 'Requests ready for your offer')
+        : (_isArabic ? 'لا توجد طلبات جديدة حالياً' : 'No new requests right now');
+
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: _line, width: 1.2),
+      ),
+      child: InkWell(
+        onTap: () {
+          if (Get.isRegistered<DashboardController>()) {
+            Get.find<DashboardController>().changeIndex(1);
+          }
+        },
+        splashColor: _blue.withOpacity(0.08),
+        highlightColor: _blue.withOpacity(0.04),
+        child: Stack(
+          children: [
+            const PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: 0,
+              child: SizedBox(
+                height: 3,
+                child: ColoredBox(color: _blue),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 15, 14, 13),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: _blue,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Icon(Icons.inventory_2_rounded, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFBFDBFE)),
-                              ),
-                              child: const Icon(Icons.inventory_2_rounded, color: Color(0xFF2563EB), size: 16),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'todays_requests'.tr,
-                              style: GoogleFonts.cairo(
-                                color: const Color(0xFF0F172A),
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (count > 0) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0FDF4),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                            Flexible(
+                              child: Text(
+                                _isArabic ? 'الطلبات المتاحة' : 'Available Requests',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  color: _ink,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.25,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF16A34A),
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '+$count طلب',
-                                      style: GoogleFonts.cairo(
-                                        color: const Color(0xFF16A34A),
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
+                              ),
+                            ),
+                            if (todaysCount > 0) ...[
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: _green,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  _isArabic ? '+$todaysCount اليوم' : '+$todaysCount today',
+                                  style: GoogleFonts.cairo(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.25,
+                                  ),
                                 ),
                               ),
                             ],
                           ],
                         ),
-                        // Left Action Chevron
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            color: _muted,
+                            fontSize: 11,
+                            height: 1.3,
                           ),
-                          child: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF64748B), size: 12),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        color: const Color(0xFF1E3A8A),
-                        fontFamily: GoogleFonts.cairo().fontFamily,
-                        fontFamilyFallback: const ['Roboto', 'Arial', 'sans-serif'],
-                      ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '$count',
+                    style: GoogleFonts.cairo(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF1E3A8A),
+                      height: 1.1,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _line),
+                    ),
+                    child: _chevron(size: 14),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildSmallStatsCard({
+  Widget _buildKpiTile({
     required String title,
     required String value,
+    required String caption,
     required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    bool hasProgress = false,
-    String? subtext,
-    Color? subtextColor,
-    VoidCallback? onTap,
+    required Color color,
+    required VoidCallback onTap,
   }) {
-    final bgGradient = LinearGradient(
-      colors: [iconBg.withOpacity(0.45), const Color(0xFFFFFFFF)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-
-    final borderColor = iconColor.withOpacity(0.2);
-
-    return Expanded(
-      child: GestureDetector(
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: _line, width: 1.2),
+      ),
+      child: InkWell(
         onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: bgGradient,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: borderColor, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: iconColor.withOpacity(0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(3.2),
-            child: Column(
-              children: [
-                // Top Accent Border Bar
-                Container(
-                  height: 3,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: iconColor,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(3.2)),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        splashColor: color.withOpacity(0.08),
+        highlightColor: color.withOpacity(0.04),
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: 0,
+              child: Container(height: 3, color: color),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 13, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: iconBg,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: iconColor.withOpacity(0.2), width: 1),
-                            ),
-                            child: Icon(icon, size: 16, color: iconColor),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: iconBg,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: iconColor.withOpacity(0.25), width: 1),
-                            ),
-                            child: Icon(Icons.arrow_forward_ios_rounded, color: iconColor, size: 11),
-                          ),
-                        ],
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Icon(icon, size: 18, color: Colors.white),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        title,
-                        style: GoogleFonts.cairo(
-                          color: const Color(0xFF334155),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                      const Spacer(),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _line),
                         ),
-                        overflow: TextOverflow.ellipsis,
+                        child: _chevron(size: 14),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        value,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          color: iconColor,
-                          fontFamily: GoogleFonts.cairo().fontFamily,
-                          fontFamilyFallback: const ['Roboto', 'Arial', 'sans-serif'],
-                        ),
-                      ),
-                      if (hasProgress) ...[
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: 0.7,
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            valueColor: AlwaysStoppedAnimation<Color>(iconColor),
-                            minHeight: 5,
-                          ),
-                        ),
-                      ],
-                      if (subtext != null) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0FDF4),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFBBF7D0)),
-                          ),
-                          child: Text(
-                            subtext,
-                            style: GoogleFonts.cairo(
-                              color: subtextColor ?? const Color(0xFF16A34A),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        value,
+                        style: GoogleFonts.cairo(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: color,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            color: _muted,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      color: _ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -608,20 +502,17 @@ class SupplierHomeScreen extends StatelessWidget {
 
   Widget _buildNewRequestsSection(RequestsController requestsController) {
     return Obx(() {
-      if (requestsController.isLoading.value) {
+      if (requestsController.isLoading.value &&
+          requestsController.availableRequests.isEmpty) {
         return const Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: CircularProgressIndicator(color: Color(0xFFFF7A00)),
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: CircularProgressIndicator(color: _orange),
           ),
         );
       }
 
       final requests = requestsController.availableRequests;
-      if (requests.isEmpty) {
-        return const SizedBox.shrink();
-      }
-
       final displayRequests = requests.take(4).toList();
 
       return Column(
@@ -630,10 +521,10 @@ class SupplierHomeScreen extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 4,
-                height: 18,
+                width: 3.5,
+                height: 16,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB),
+                  color: _orange,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -641,230 +532,479 @@ class SupplierHomeScreen extends StatelessWidget {
               Text(
                 'new_requests'.tr,
                 style: GoogleFonts.cairo(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: _ink,
                 ),
               ),
-              const Spacer(),
-              GestureDetector(
-                onTap: () => Get.to(() => const SupplierRequestsSearchScreen()),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              if (requests.isNotEmpty) ...[
+                const SizedBox(width: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: const Color(0xFFFFF7ED),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: const Color(0xFFFED7AA)),
                   ),
+                  child: Text(
+                    '${requests.length}',
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: _orange,
+                      height: 1.25,
+                    ),
+                  ),
+                ),
+              ],
+              const Spacer(),
+              InkWell(
+                onTap: () => Get.to(() => const SupplierRequestsSearchScreen()),
+                borderRadius: BorderRadius.circular(4),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'see_all'.tr,
                         style: GoogleFonts.cairo(
-                          fontSize: 11,
-                          color: const Color(0xFF475569),
-                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: _muted,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 9, color: Color(0xFF64748B)),
+                      const SizedBox(width: 2),
+                      _chevron(size: 16, color: _muted),
                     ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: displayRequests.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final request = displayRequests[index];
-              return _buildRequestCard(request);
-            },
-          ),
+          const SizedBox(height: 10),
+          if (displayRequests.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _line, width: 1.2),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _line),
+                    ),
+                    child: const Icon(
+                      Icons.inbox_outlined,
+                      size: 22,
+                      color: Color(0xFF94A3B8),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _isArabic ? 'لا توجد طلبات جديدة حالياً' : 'No new requests right now',
+                    style: GoogleFonts.cairo(
+                      color: _ink,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    _isArabic
+                        ? 'اسحب للأسفل للتحديث فور وصول طلبات جديدة من العملاء.'
+                        : 'Pull down to refresh when new customer requests arrive.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      color: _muted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: displayRequests.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => _buildRequestCard(displayRequests[index]),
+            ),
         ],
       );
     });
   }
 
+  String _resolveCityName(AccessoryRequest request) {
+    final raw = request.city.trim();
+    if (raw.isEmpty) return '';
+    if (Get.isRegistered<LibyaLocationRepository>()) {
+      final resolved = Get.find<LibyaLocationRepository>()
+          .getCityName(request.region, request.city)
+          .trim();
+      if (resolved.isNotEmpty) return resolved;
+    }
+    return raw;
+  }
+
+  IconData _categoryIcon(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('transmission')) return Icons.settings_rounded;
+    if (c.contains('engine')) return Icons.build_rounded;
+    if (c.contains('electrical') || c.contains('lighting')) {
+      return Icons.bolt_rounded;
+    }
+    if (c.contains('brake') || c.contains('tire') || c.contains('wheel')) {
+      return Icons.tire_repair_rounded;
+    }
+    if (c.contains('body') || c.contains('suspension')) {
+      return Icons.directions_car_filled_rounded;
+    }
+    return Icons.category_rounded;
+  }
+
+  Color _categoryColor(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('transmission')) return const Color(0xFF7C3AED);
+    if (c.contains('engine')) return const Color(0xFFEA580C);
+    if (c.contains('electrical') || c.contains('lighting')) {
+      return const Color(0xFFD97706);
+    }
+    if (c.contains('brake')) return const Color(0xFFDC2626);
+    if (c.contains('body') || c.contains('suspension')) {
+      return const Color(0xFF0284C7);
+    }
+    return const Color(0xFF2563EB);
+  }
+
   Widget _buildRequestCard(AccessoryRequest request) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+    final vehicle = [
+      request.vehicleBrand.trim(),
+      request.vehicleModel.trim(),
+      request.vehicleYear.trim(),
+    ].where((s) => s.isNotEmpty).join(' ');
+    final engine = request.vehicleEngine.trim();
+    final categoryLabel = request.category.tr;
+    final headline = vehicle.isNotEmpty ? vehicle : categoryLabel;
+    final description = request.description.trim();
+    final city = _resolveCityName(request);
+    final timeStr = _formatRelativeTime(request.createdAt);
+    final hasPhoto = (request.imageUrl ?? '').trim().isNotEmpty;
+    final hasOffered =
+        request.targetStatus != null && request.targetStatus != 'pending';
+    final urgent = _isUrgent(request);
+    final catColor = _categoryColor(request.category);
+
+    final metaParts = <String>[
+      if (engine.isNotEmpty) engine,
+      timeStr,
+    ];
+
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(
+          color: hasOffered ? const Color(0xFFBBF7D0) : _line,
+          width: 1.2,
+        ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3.2),
+      child: InkWell(
+        onTap: () => Get.toNamed(AppRoutes.requestDetails, arguments: request),
+        splashColor: _orange.withOpacity(0.06),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Accent Border Bar
-            Container(
-              height: 3,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Color(0xFF3B82F6),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(3.2)),
-              ),
-            ),
+            // Main Card Body
             Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Image Thumbnail Container
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: SafeNetworkImage(
-                            url: request.imageUrl,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            borderRadius: BorderRadius.circular(4),
-                            fallbackIcon: Icons.build_circle_rounded,
-                            iconColor: const Color(0xFF3B82F6),
-                          ),
+                  // Photo thumbnail OR intentional solid 4px category icon box
+                  if (hasPhoto)
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: _line, width: 1),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: SafeNetworkImage(
+                          url: request.imageUrl,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                          borderRadius: BorderRadius.circular(5),
+                          fallbackIcon: _categoryIcon(request.category),
+                          iconColor: catColor,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // Details Column
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    )
+                  else
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: catColor,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Icon(
+                        _categoryIcon(request.category),
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  const SizedBox(width: 11),
+
+                  // Clean Typography Hierarchy: Car → Meta → Part Description
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
+                            Expanded(
+                              child: Text(
+                                headline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _ink,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (urgent && !hasOffered)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDC2626),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  _isArabic ? 'عاجل' : 'Urgent',
+                                  style: GoogleFonts.cairo(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: catColor,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  categoryLabel,
+                                  style: GoogleFonts.cairo(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        // Single clean inline meta row: City · Engine · Relative time
+                        Row(
+                          children: [
+                            if (city.isNotEmpty) ...[
+                              const Icon(
+                                Icons.location_on_rounded,
+                                size: 12.5,
+                                color: _orange,
+                              ),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  city,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.cairo(
+                                    color: const Color(0xFF475569),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                              if (metaParts.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5),
                                   child: Text(
-                                    request.category.tr,
+                                    '·',
                                     style: GoogleFonts.cairo(
-                                      fontSize: 15,
+                                      color: const Color(0xFFCBD5E1),
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w900,
-                                      color: const Color(0xFF0F172A),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                _buildUrgencyBadge(request),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    '${request.vehicleBrand} ${request.vehicleModel} ${request.vehicleYear}',
-                                    style: GoogleFonts.cairo(
-                                      color: const Color(0xFF475569),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                      height: 1,
                                     ),
                                   ),
                                 ),
-                                if (request.description.isNotEmpty) ...[
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '• ${request.description}',
-                                      style: GoogleFonts.cairo(
-                                        color: const Color(0xFF64748B),
-                                        fontSize: 11.5,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                const Icon(Icons.person_outline_rounded, size: 13, color: Color(0xFF94A3B8)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${'requested_by'.tr}: ',
-                                  style: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 11),
+                            ],
+                            Flexible(
+                              flex: 2,
+                              child: Text(
+                                metaParts.join('  ·  '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  color: const Color(0xFF94A3B8),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    request.user?.fullName ?? 'Customer',
-                                    style: GoogleFonts.cairo(
-                                      color: const Color(0xFF334155),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 40,
-                    child: ElevatedButton(
-                      onPressed: () => Get.toNamed(AppRoutes.requestDetails, arguments: request),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7A00),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.send_rounded, size: 14),
-                          const SizedBox(width: 6),
+                        if (description.isNotEmpty) ...[
+                          const SizedBox(height: 5),
                           Text(
-                            'view_respond'.tr,
+                            description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF334155),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.35,
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
+                ],
+              ),
+            ),
+
+            // Grounded Footer Strip (Single Clear State + Direct Action)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: hasOffered
+                    ? const Color(0xFFF0FDF4)
+                    : const Color(0xFFF8FAFC),
+                border: Border(
+                  top: BorderSide(
+                    color: hasOffered
+                        ? const Color(0xFFDCFCE7)
+                        : const Color(0xFFF1F5F9),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  if (hasOffered) ...[
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: _green,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'target_status_offered'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF15803D),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _isArabic ? 'التفاصيل' : 'Details',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: _muted,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        _chevron(size: 15, color: _muted),
+                      ],
+                    ),
+                  ] else ...[
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Text(
+                            _isArabic ? 'عرض التفاصيل' : 'View details',
+                            style: GoogleFonts.cairo(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: _muted,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          _chevron(size: 15, color: _muted),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      height: 34,
+                      child: ElevatedButton.icon(
+                        onPressed: () => Get.toNamed(
+                          AppRoutes.createOfferStep4,
+                          arguments: {
+                            'requestId': request.id,
+                            'request': request,
+                          },
+                        ),
+                        icon: const Icon(Icons.send_rounded, size: 13),
+                        label: Text(
+                          'send_offer'.tr,
+                          style: GoogleFonts.cairo(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _orange,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -874,37 +1014,14 @@ class SupplierHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildUrgencyBadge(AccessoryRequest request) {
-    final urgent = _isUrgent(request);
-    final label = urgent ? 'URGENT' : 'STANDARD';
-    final textColor = urgent ? const Color(0xFFDC2626) : const Color(0xFF0284C7);
-    final bgColor = urgent ? const Color(0xFFFEF2F2) : const Color(0xFFF0F9FF);
-    final borderColor = urgent ? const Color(0xFFFECACA) : const Color(0xFFBAE6FD);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: borderColor, width: 1),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.cairo(
-          color: textColor,
-          fontSize: 9.5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
   bool _isUrgent(AccessoryRequest request) {
     final desc = request.description.toLowerCase();
-    if (desc.contains('urgent') || desc.contains('asap') || desc.contains('emergency') || desc.contains('fast') || desc.contains('broken')) {
-      return true;
-    }
-    return request.id.hashCode % 3 == 0;
+    return desc.contains('urgent') ||
+        desc.contains('asap') ||
+        desc.contains('emergency') ||
+        desc.contains('fast') ||
+        desc.contains('broken') ||
+        desc.contains('عاجل') ||
+        desc.contains('مستعجل');
   }
 }

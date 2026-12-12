@@ -118,6 +118,11 @@ class SafeNetworkAvatar extends StatelessWidget {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
       return trimmed;
     }
+    // A photo just picked on the phone is an absolute file path (iOS: /Users/… or /private/var/…,
+    // Android: /data/…). Only treat a leading '/' as a server path when no such file exists.
+    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && File(trimmed).existsSync()) {
+      return 'file://$trimmed';
+    }
     if (trimmed.startsWith('/uploads/') || (trimmed.startsWith('/') && !trimmed.startsWith('/data/'))) {
       try {
         final base = AppConfig.apiBaseUrl;
@@ -228,6 +233,11 @@ class SafeNetworkImage extends StatelessWidget {
     final trimmed = url!.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
       return trimmed;
+    }
+    // A photo just picked on the phone is an absolute file path (iOS: /Users/… or /private/var/…,
+    // Android: /data/…). Only treat a leading '/' as a server path when no such file exists.
+    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && File(trimmed).existsSync()) {
+      return 'file://$trimmed';
     }
     if (trimmed.startsWith('/uploads/') || (trimmed.startsWith('/') && !trimmed.startsWith('/data/'))) {
       try {

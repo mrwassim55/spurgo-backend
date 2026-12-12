@@ -6,6 +6,8 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/app_storage.dart';
 
 class NotificationsController extends GetxController {
   final NotificationApiService _apiService = Get.put(NotificationApiService());
@@ -18,30 +20,59 @@ class NotificationsController extends GetxController {
 
   final RxString selectedFilter = 'all'.obs;
 
+  bool _isTwoPartyMatch(NotificationModel n) => n.sender.id != n.receiver.id;
+
   List<NotificationModel> get filteredNotifications {
     final filter = selectedFilter.value;
     if (filter == 'pending') {
-      return notifications.where((n) => n.status.toLowerCase() == 'pending').toList();
+      return notifications
+          .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'pending')
+          .toList();
     } else if (filter == 'accepted') {
-      return notifications.where((n) => n.status.toLowerCase() == 'accepted').toList();
+      return notifications
+          .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'accepted')
+          .toList();
     } else if (filter == 'declined') {
-      return notifications.where((n) => n.status.toLowerCase() == 'declined').toList();
+      return notifications
+          .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'declined')
+          .toList();
     }
     return notifications;
   }
 
   int get countAll => notifications.length;
-  int get countPending => notifications.where((n) => n.status.toLowerCase() == 'pending').length;
-  int get countAccepted => notifications.where((n) => n.status.toLowerCase() == 'accepted').length;
-  int get countDeclined => notifications.where((n) => n.status.toLowerCase() == 'declined').length;
+  int get countPending => notifications
+      .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'pending')
+      .length;
+  int get countAccepted => notifications
+      .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'accepted')
+      .length;
+  int get countDeclined => notifications
+      .where((n) => _isTwoPartyMatch(n) && n.status.toLowerCase() == 'declined')
+      .length;
 
   void setFilter(String filter) {
     selectedFilter.value = filter;
   }
 
+  // ponytail: "unread" = newer than the last visit to the notifications screen, kept on the device.
+  // Move to a server-side isRead flag if the badge must sync across devices.
+  final seenAt = Rxn<DateTime>();
+  int get unreadCount => notifications.where((n) => seenAt.value == null || n.createdAt.isAfter(seenAt.value!)).length;
+
+  void markAllSeen() {
+    seenAt.value = DateTime.now();
+    AppStorage.setString('notifications_seen_at', seenAt.value!.toIso8601String());
+  }
+
   @override
   void onInit() {
     super.onInit();
+    AppStorage.getString('notifications_seen_at').then((v) => seenAt.value ??= v == null ? null : DateTime.tryParse(v));
+    // The top bar creates this controller before sign-in; reload once a user is known (and clear on logout).
+    if (Get.isRegistered<AuthController>()) {
+      ever(Get.find<AuthController>().currentUser, (user) => user == null ? notifications.clear() : fetchNotifications());
+    }
     fetchNotifications();
     fetchMyMatches();
   }
@@ -129,16 +160,22 @@ class NotificationsController extends GetxController {
       if (Get.isDialogOpen ?? false) Get.back();
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        Get.snackbar(
-          'match_request_sent_title'.tr,
-          'match_request_sent_desc'.tr,
-          backgroundColor: const Color(0xFFFF7A00),
-          colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
-          margin: const EdgeInsets.all(16),
-          borderRadius: 16,
-          icon: const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 28),
+        AppSnackbar.show(
+          title: 'match_request_sent_title'.tr,
+          message: 'match_request_sent_desc'.tr,
+          icon: Icons.check_rounded,
+          accentColor: const Color(0xFFFF7A00),
+          duration: const Duration(seconds: 3),
         );
+        // Sync local state immediately so offer cards reflect the pending request right away
+        fetchMyMatches();
+        fetchNotifications();
+        if (Get.isRegistered<OffersController>()) {
+          Get.find<OffersController>().fetchOffersForCustomerRequests();
+        }
+        if (Get.isRegistered<RequestsController>()) {
+          Get.find<RequestsController>().fetchMyRequests();
+        }
         isActionLoading.value = false;
         return true;
       }
@@ -147,14 +184,9 @@ class NotificationsController extends GetxController {
     } catch (e) {
       if (Get.isDialogOpen ?? false) Get.back();
       isActionLoading.value = false;
-      Get.snackbar(
-        'match_request_failed_title'.tr,
+      AppSnackbar.error(
         'match_request_failed_desc'.trParams({'error': e.toString()}),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 16,
+        title: 'match_request_failed_title'.tr,
       );
       return false;
     }
@@ -175,15 +207,11 @@ class NotificationsController extends GetxController {
       isActionLoading.value = false;
 
       if (response.statusCode == 200) {
-        Get.snackbar(
-          'match_accepted_title'.tr,
-          'match_accepted_desc'.tr,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
-          margin: const EdgeInsets.all(16),
-          borderRadius: 16,
-          icon: const Icon(Icons.handshake_rounded, color: Colors.white, size: 28),
+        AppSnackbar.show(
+          title: 'match_accepted_title'.tr,
+          message: 'match_accepted_desc'.tr,
+          icon: Icons.handshake_rounded,
+          accentColor: const Color(0xFF10B981),
         );
 
         // Re-fetch everything to ensure complete synchronization across active, pending, history, track
@@ -201,11 +229,9 @@ class NotificationsController extends GetxController {
     } catch (e) {
       if (Get.isDialogOpen ?? false) Get.back();
       isActionLoading.value = false;
-      Get.snackbar(
-        'failed_to_accept_title'.tr,
+      AppSnackbar.error(
         'error_occurred'.trParams({'error': e.toString()}),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        title: 'failed_to_accept_title'.tr,
       );
     }
   }
@@ -225,11 +251,11 @@ class NotificationsController extends GetxController {
       isActionLoading.value = false;
 
       if (response.statusCode == 200) {
-        Get.snackbar(
-          'match_declined_title'.tr,
-          'match_declined_desc'.tr,
-          backgroundColor: Colors.grey.shade800,
-          colorText: Colors.white,
+        AppSnackbar.show(
+          title: 'match_declined_title'.tr,
+          message: 'match_declined_desc'.tr,
+          icon: Icons.info_outline_rounded,
+          accentColor: const Color(0xFF64748B),
         );
         fetchNotifications();
         fetchMyMatches();
@@ -237,11 +263,9 @@ class NotificationsController extends GetxController {
     } catch (e) {
       if (Get.isDialogOpen ?? false) Get.back();
       isActionLoading.value = false;
-      Get.snackbar(
-        'failed_to_decline_title'.tr,
+      AppSnackbar.error(
         'error_occurred'.trParams({'error': e.toString()}),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        title: 'failed_to_decline_title'.tr,
       );
     }
   }

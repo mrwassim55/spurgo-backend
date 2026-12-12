@@ -5,18 +5,30 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../controllers/home_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../auth/models/user_model.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../requests/models/accessory_request_model.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../offers/models/offer_model.dart';
-import '../../offers/screens/customer_offers_search_screen.dart';
+import '../../points/screens/points_history_screen.dart';
 import '../../../routes/app_routes.dart';
+import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../offers/screens/recommended_offers_screen.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
+import '../../../core/widgets/promo_banner.dart';
+
+// Customer home, laid out per the client's UX doc ("الشاشة الأولى: الرئيسية"):
+// top bar → promo banner → 4 service tiles → trial/plan banner → active request → recent requests.
+enum PlanBanner { none, trial, upgrade, choosePlan }
 
 class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
+
+  static const _orange = Color(0xFFFF7A00);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _line = Color(0xFFE2E8F0);
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
     try {
@@ -26,6 +38,19 @@ class HomeScreen extends GetView<HomeController> {
     final lang = Get.locale?.languageCode ?? 'ar';
     return lang.startsWith('ar') ? fallbackAr : fallbackEn;
   }
+
+  bool get _isArabic => (Get.locale?.languageCode ?? 'ar').startsWith('ar');
+
+  // "Forward" chevron: points left in Arabic, right in English.
+  Widget _chevron({double size = 16, Color color = _muted}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Icon(
+            _isArabic
+                ? Icons.chevron_left_rounded
+                : Icons.chevron_right_rounded,
+            size: size,
+            color: color),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -43,148 +68,56 @@ class HomeScreen extends GetView<HomeController> {
       backgroundColor: const Color(0xFFF8FAFC),
       body: RefreshIndicator(
         onRefresh: () async {
-          await requestsController.fetchMyRequests();
-          await offersController.fetchOffersForCustomerRequests();
+          await Future.wait([
+            requestsController.fetchMyRequests(),
+            offersController.fetchOffersForCustomerRequests(),
+            Get.find<AuthController>().refreshProfile(),
+            controller.loadSearchPrices(),
+          ]);
         },
-        color: const Color(0xFFFF7A00),
+        color: _orange,
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics()),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Header (Location, Notifications, Profile Avatar)
-                _buildHeader(context),
-                const SizedBox(height: 16),
-
-                // 2. Search Bar
-                _buildSearchBar(),
+                // 1. Top bar: request a part · plans · notifications · profile
+                const SpurgoTopBar(padding: EdgeInsets.zero),
                 const SizedBox(height: 12),
 
-                // Free trial status (client doc §1)
-                _buildTrialBanner(),
+                // 2. Reserved promo banner
+                const PromoBanner(),
+                const SizedBox(height: 12),
 
-                // Upgrade / Plans Promo Banner
-                _buildUpgradeBanner(),
-                const SizedBox(height: 14),
+                // 3. Service tiles
+                _buildServiceTiles(context),
+                const SizedBox(height: 12),
 
-                // 3. Quick Category Shortcuts Bar (4 Columns)
-                _buildQuickCategoriesBar(),
-                const SizedBox(height: 14),
+                // 4. Trial / upgrade / choose-plan banner (single non-repeating banner)
+                _buildPlanBanner(),
 
-                // Spurgo Marketplace Spotlight Banner
-                _buildMarketplaceBanner(),
-                const SizedBox(height: 18),
-
-                // 4. Active Request / Hero Empty State
+                // 5. Active request
                 Obx(() {
                   if (requestsController.myRequests.isEmpty) {
                     return _buildEmptyState(dashboardController);
                   }
-                  final activeRequest = requestsController.myRequests.firstWhereOrNull(
-                    (r) => r.status.toLowerCase() != 'completed'
-                  ) ?? requestsController.myRequests.first;
+                  final activeRequest =
+                      requestsController.myRequests.firstWhereOrNull(
+                            (r) => r.status.toLowerCase() != 'completed',
+                          ) ??
+                          requestsController.myRequests.first;
                   return _buildActiveRequestCard(activeRequest);
                 }),
-
-                const SizedBox(height: 22),
-
-                // 5. Recent Requests Section Header
-                _buildSectionHeader(
-                  _tr('my_recent_requests', 'My Recent Requests', 'طلباتي الأخيرة'),
-                  onSeeAll: () => Get.toNamed(AppRoutes.requestHistory),
-                ),
                 const SizedBox(height: 12),
 
-                // Recent Requests List
-                Obx(() {
-                  if (requestsController.isLoading.value || offersController.isLoading.value) {
-                    return const LoadingWidget();
-                  }
-
-                  if (requestsController.recentRequests.isEmpty) {
-                    return Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFF1F5F9),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.history_toggle_off_rounded, size: 28, color: Color(0xFF94A3B8)),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _tr('no_requests_found', 'No requests found', 'لم يتم العثور على طلبات'),
-                            style: GoogleFonts.cairo(
-                              color: const Color(0xFF64748B),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: requestsController.recentRequests.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final request = requestsController.recentRequests[index];
-                      return _buildRecentRequestItem(request);
-                    },
-                  );
-                }),
-
-                const SizedBox(height: 18),
-
-                // 6. Pro-Tip Banner Card
-                _buildProTipBannerCard(),
-
-                const SizedBox(height: 24),
-
-                // Branding Footer
-                Center(
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.directions_car_filled_rounded,
-                          size: 22,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Spurgo Elite v1.0',
-                        style: GoogleFonts.cairo(
-                          color: const Color(0xFF94A3B8),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                // 6. Recent requests (unified card shell matching Plans & Active Request)
+                _buildRecentRequestsSection(
+                  requestsController,
+                  offersController,
                 ),
-                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -193,95 +126,557 @@ class HomeScreen extends GetView<HomeController> {
     );
   }
 
-  Widget _buildQuickCategoriesBar() {
-    return Row(
+  Widget _buildServiceTiles(BuildContext context) {
+    const blue = Color(0xFF2563EB);
+    const gold = Color(0xFFD97706);
+    const green = Color(0xFF10B981);
+    final history = _serviceTile(
+      icon: Icons.history_rounded,
+      color: blue,
+      title: _tr('tile_history', 'Request history', 'سجل الطلبات'),
+      subtitle: _tr('tile_history_desc',
+          'Follow your requests and their status', 'متابعة الطلبات وحالتها'),
+      onTap: () => Get.toNamed(AppRoutes.requestHistory),
+    );
+    final wallet = _serviceTile(
+      icon: Icons.account_balance_wallet_outlined,
+      color: gold,
+      title: _tr('tile_wallet', 'Wallet & points', 'المحفظة والنقاط'),
+      subtitle: _tr('tile_wallet_desc', 'Points balance and plans',
+          'رصيد النقاط والباقات'),
+      onTap: () => Get.to(() => const PointsHistoryScreen()),
+    );
+    final notifications = _serviceTile(
+      icon: Icons.notifications_active_outlined,
+      color: _orange,
+      title: _tr('tile_notifications', 'Notifications', 'الإشعارات'),
+      subtitle: _tr('tile_notifications_desc', 'Alerts and important updates',
+          'تنبيهات وتحديثات هامة'),
+      onTap: () => Get.toNamed(AppRoutes.notifications),
+    );
+    final support = _serviceTile(
+      icon: Icons.headset_mic_outlined,
+      color: green,
+      title: _tr('tile_support', 'Help & support', 'الدعم والمساعدة'),
+      subtitle: _tr('tile_support_desc', 'Help center and FAQs',
+          'مركز المساعدة والأسئلة'),
+      onTap: () => Get.to(() => const SupportScreen()),
+    );
+    // Equal heights per row, and large accessibility fonts can't push a tile out of shape.
+    Widget row(Widget a, Widget b) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: 10),
+              Expanded(child: b)
+            ],
+          ),
+        );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Column(
+        children: [
+          row(history, wallet),
+          const SizedBox(height: 10),
+          row(notifications, support)
+        ],
+      ),
+    );
+  }
+
+  Widget _serviceTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    // The shape paints its border on top of the content, so the accent stripe stays inside the
+    // rounded corners instead of covering them.
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: _line, width: 1.2),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        splashColor: color.withOpacity(0.08),
+        highlightColor: color.withOpacity(0.04),
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: 0,
+              child: Container(height: 3, color: color),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 13, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 20),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _line),
+                        ),
+                        child: _chevron(size: 14),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                            height: 1.3),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                            fontSize: 10.5, color: _muted, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // During the trial: its status. After it expires: "trial ended → upgrade" ONLY for the first
+  // 3 days (if the customer never paid); after those 3 days (or once paid searches ran out),
+  // show "choose the right plan". Nothing while unused paid searches remain.
+  static PlanBanner planBannerFor(UserModel? user, {DateTime? now}) {
+    if (user == null || user.role != 'customer') return PlanBanner.none;
+    final current = now ?? DateTime.now();
+    if (user.trialEndsAt != null && !current.isAfter(user.trialEndsAt!)) {
+      return PlanBanner.trial;
+    }
+    if (user.searchCredits > 0) return PlanBanner.none;
+    if (user.paidSearches > 0) return PlanBanner.choosePlan;
+    if (user.trialEndsAt != null &&
+        current.difference(user.trialEndsAt!) <= const Duration(days: 3)) {
+      return PlanBanner.upgrade;
+    }
+    return PlanBanner.choosePlan;
+  }
+
+  Widget _buildPlanBanner() {
+    return Obx(() {
+      final user = Get.find<AuthController>().currentUser.value;
+      final banner = planBannerFor(user);
+      if (banner == PlanBanner.none) {
+        return const SizedBox.shrink();
+      }
+      if (banner == PlanBanner.trial) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _buildTrialStatus(user!),
+        );
+      }
+      if (banner == PlanBanner.choosePlan) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _buildChoosePlanBanner(),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            gradient:
+                const LinearGradient(colors: [Color(0xFFFF8A1F), _orange]),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: _trialOverContent(),
+        ),
+      );
+    });
+  }
+
+  Widget _buildChoosePlanBanner() {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.08,
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: _line, width: 1.2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(height: 3, color: _orange),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+              child: _choosePlanContent(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _trialOverContent() {
+    return InkWell(
+      onTap: () => Get.toNamed(AppRoutes.choosePlan),
+      child: Row(
+        children: [
+          const Icon(Icons.schedule_rounded, color: Colors.white, size: 26),
+          Container(
+              width: 1,
+              height: 26,
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              color: Colors.white54),
+          Expanded(
+            child: Text(
+              _tr('free_trial_over', 'Free trial has ended',
+                  'انتهت الفترة المجانية'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cairo(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(6)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.workspace_premium_rounded,
+                    color: _orange, size: 16),
+                const SizedBox(width: 4),
+                Text(
+                  _tr('upgrade_account', 'Upgrade account', 'ترقية الحساب'),
+                  style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _orange),
+                ),
+                _chevron(size: 14, color: _orange),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _choosePlanContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: _buildCategoryChip(
-            icon: Icons.settings_input_component_rounded,
-            color: const Color(0xFFFF7A00),
-            bgColor: const Color(0xFFFFF7ED),
-            label: _tr('engine_parts', 'Engine', 'قطع المحرك'),
-            onTap: () => Get.to(() => const CustomerOffersSearchScreen()),
+        // Clean Section Header Row (consistent with Home Screen cards)
+        InkWell(
+          onTap: () => Get.toNamed(AppRoutes.choosePlan),
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: _orange,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  padding: const EdgeInsets.all(5),
+                  child: const CustomPaint(
+                    painter: _CrownLayersPainter(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _tr('choose_right_plan', 'Choose the right plan',
+                        'اختر الباقة المناسبة'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      color: _ink,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: const Color(0xFFFFEDD5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _isArabic ? 'عرض الكل' : 'View all',
+                        style: GoogleFonts.cairo(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: _orange,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      _chevron(size: 14, color: _orange),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildCategoryChip(
-            icon: Icons.disc_full_rounded,
-            color: const Color(0xFFEF4444),
-            bgColor: const Color(0xFFFEF2F2),
-            label: _tr('brake_parts', 'Brakes', 'المكابح'),
-            onTap: () => Get.to(() => const CustomerOffersSearchScreen()),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildCategoryChip(
-            icon: Icons.car_repair_rounded,
-            color: const Color(0xFF3B82F6),
-            bgColor: const Color(0xFFEFF6FF),
-            label: _tr('body_parts', 'Body', 'الهيكل'),
-            onTap: () => Get.to(() => const CustomerOffersSearchScreen()),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildCategoryChip(
-            icon: Icons.electrical_services_rounded,
-            color: const Color(0xFF8B5CF6),
-            bgColor: const Color(0xFFF3E8FF),
-            label: _tr('electrical_parts', 'Electrical', 'الكهرباء'),
-            onTap: () => Get.to(() => const CustomerOffersSearchScreen()),
+
+        // Two Symmetrical Equal-Height Plan Cards (zero dead whitespace)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _planChip(
+                  planId: 'search_normal',
+                  icon: Icons.search_rounded,
+                  label: _tr('search_normal_short', 'Normal search', 'بحث عادي'),
+                  subtitle: _isArabic ? 'بحث مباشر للمتاجر' : 'Direct store search',
+                  accent: _orange,
+                  surface: const Color(0xFFFFFAF5),
+                  borderColor: const Color(0xFFFED7AA),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _planChip(
+                  planId: 'search_smart',
+                  icon: Icons.auto_fix_high_rounded,
+                  label: _tr('search_smart_short', 'Smart search', 'بحث ذكي'),
+                  subtitle: _isArabic ? 'أولوية ومطابقة أسرع' : 'Priority smart match',
+                  accent: const Color(0xFF2563EB),
+                  surface: const Color(0xFFF5F9FF),
+                  borderColor: const Color(0xFFBFDBFE),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildCategoryChip({
+  Widget _planChip({
+    required String planId,
     required IconData icon,
-    required Color color,
-    required Color bgColor,
     required String label,
-    required VoidCallback onTap,
+    required String subtitle,
+    required Color accent,
+    required Color surface,
+    required Color borderColor,
   }) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      color: surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(5),
+        side: BorderSide(color: borderColor, width: 1),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        splashColor: color.withOpacity(0.1),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-          ),
-          child: Column(
+        onTap: () =>
+            Get.toNamed(AppRoutes.choosePlan, arguments: {'planId': planId}),
+        borderRadius: BorderRadius.circular(5),
+        splashColor: accent.withOpacity(0.1),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(5),
+              // Start Side: Solid colored icon + Plan title & subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: accent,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 16),
+                    ),
+                    const SizedBox(height: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                            color: _ink,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w600,
+                            color: _muted,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                child: Icon(icon, size: 16, color: color),
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: GoogleFonts.cairo(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              const SizedBox(width: 8),
+
+              // End Side: Full-Height Sleek Black Price Card (Big White Number + Warm Orange Currency)
+              Obx(() {
+                final price = controller.searchPrices[planId];
+                final currency = _tr('lyd_short', 'LYD', 'د.ل');
+                final amount = price == null
+                    ? '…'
+                    : '${price % 1 == 0 ? price.toInt() : price}';
+                return Container(
+                  width: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          amount,
+                          style: GoogleFonts.cairo(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            height: 1.05,
+                          ),
+                        ),
+                      ),
+                      if (price != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          currency,
+                          maxLines: 1,
+                          style: GoogleFonts.cairo(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: _orange,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  // Trial still running: active until HH:MM, or waiting for shop hours.
+  Widget _buildTrialStatus(UserModel user) {
+    final String text;
+    final Color color;
+    if (user.trialActiveNow) {
+      text = 'trial_active_until'
+          .trParams({'time': DateFormat('hh:mm a').format(user.trialEndsAt!)});
+      color = const Color(0xFF059669);
+    } else {
+      text = 'trial_waiting_hours'.trParams(
+          {'open': '${user.shopOpenHour}', 'close': '${user.shopCloseHour}'});
+      color = const Color(0xFFD97706);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.card_giftcard_rounded, color: color, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(text,
+                    style: GoogleFonts.cairo(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5))),
+          ],
         ),
       ),
     );
@@ -323,18 +718,29 @@ class HomeScreen extends GetView<HomeController> {
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0xFFDBEAFE)),
                     ),
-                    child: const Icon(Icons.build_circle_rounded, size: 36, color: Color(0xFF2563EB)),
+                    child: const Icon(Icons.build_circle_rounded,
+                        size: 36, color: Color(0xFF2563EB)),
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    _tr('no_active_requests_header', 'No Active Requests', 'لا توجد طلبات نشطة'),
-                    style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+                    _tr('no_active_requests_header', 'No Active Requests',
+                        'لا توجد طلبات نشطة'),
+                    style: GoogleFonts.cairo(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF0F172A)),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _tr('need_spare_part_desc', 'Need a spare part? Start a request and get offers from local suppliers.', 'هل تحتاج إلى قطعة غيار؟ ابدأ طلباً واحصل على عروض من الموردين المحليين.'),
+                    _tr(
+                        'need_spare_part_desc',
+                        'Need a spare part? Start a request and get offers from local suppliers.',
+                        'هل تحتاج إلى قطعة غيار؟ ابدأ طلباً واحصل على عروض من الموردين المحليين.'),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 12.5, height: 1.4),
+                    style: GoogleFonts.cairo(
+                        color: const Color(0xFF64748B),
+                        fontSize: 12.5,
+                        height: 1.4),
                   ),
                   const SizedBox(height: 18),
                   Builder(builder: (context) {
@@ -342,16 +748,22 @@ class HomeScreen extends GetView<HomeController> {
                       height: 42,
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: () => Get.toNamed(AppRoutes.createRequestStep1),
-                        icon: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                        onPressed: () =>
+                            Get.toNamed(AppRoutes.createRequestStep1),
+                        icon: const Icon(Icons.add_rounded,
+                            size: 16, color: Colors.white),
                         label: Text(
                           _tr('start_request', 'Start Request', 'ابدأ الطلب'),
-                          style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                          style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF7A00),
                           elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6)),
                         ),
                       ),
                     );
@@ -365,410 +777,244 @@ class HomeScreen extends GetView<HomeController> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return const SpurgoTopBar(
-      padding: EdgeInsets.zero,
-    );
-  }
-
-  // Active (shop hours) / waiting for shop hours / ended → points to the paid searches.
-  Widget _buildTrialBanner() {
-    return Obx(() {
-      final user = Get.find<AuthController>().currentUser.value;
-      if (user == null || user.role != 'customer' || user.trialEndsAt == null) return const SizedBox.shrink();
-      final ended = user.trialExpired;
-      final String text;
-      final Color color;
-      if (ended) {
-        text = 'trial_ended'.tr;
-        color = const Color(0xFF64748B);
-      } else if (user.trialActiveNow) {
-        text = 'trial_active_until'.trParams({'time': DateFormat('hh:mm a').format(user.trialEndsAt!)});
-        color = const Color(0xFF059669);
-      } else {
-        text = 'trial_waiting_hours'.trParams({'open': '${user.shopOpenHour}', 'close': '${user.shopCloseHour}'});
-        color = const Color(0xFFD97706);
-      }
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: InkWell(
-          onTap: ended ? () => Get.toNamed(AppRoutes.choosePlan) : null,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: color.withOpacity(0.3)),
-            ),
-            child: Row(
-              children: [
-                Icon(ended ? Icons.timer_off_outlined : Icons.card_giftcard_rounded, color: color, size: 20),
-                const SizedBox(width: 10),
-                Expanded(child: Text(text, style: GoogleFonts.cairo(color: color, fontWeight: FontWeight.bold, fontSize: 12.5))),
-                if (ended) Icon(Icons.chevron_right_rounded, color: color),
-              ],
-            ),
-          ),
-        ),
-      );
-    });
-  }
-
-  Widget _buildUpgradeBanner() {
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.choosePlan),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFAF5FF), Color(0xFFEFF6FF)],
-            begin: Alignment.centerRight,
-            end: Alignment.centerLeft,
-          ),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFDDD6FE), width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Icon(
-                Icons.workspace_premium_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _tr('upgrade_plans_title', 'Upgrade & Get More Points', 'ترقية الحساب وباقات النقاط'),
-                    style: GoogleFonts.cairo(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    _tr('upgrade_plans_subtitle', 'View all subscription plans and pricing', 'تصفح خطط الاشتراك والأسعار المتاحة'),
-                    style: GoogleFonts.cairo(
-                      fontSize: 10.5,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                _tr('upgrade_btn_label', 'Upgrade', 'ترقية'),
-                style: GoogleFonts.cairo(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMarketplaceBanner() {
-    final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: const Color(0xFF334155), width: 1.2),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => Get.toNamed(AppRoutes.marketplace),
-            borderRadius: BorderRadius.circular(4),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
-                      ),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              isArabic ? 'سوق سبورجو للقطع' : 'Spurgo Marketplace',
-                              style: GoogleFonts.cairo(
-                                color: Colors.white,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDC2626),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                isArabic ? 'جديد' : 'NEW',
-                                style: GoogleFonts.cairo(
-                                  color: Colors.white,
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isArabic
-                              ? 'قطع غيار متوفرة بالمخزن وجاهزة للبيع والتسليم فوراً'
-                              : 'In-stock spare parts ready for immediate delivery',
-                          style: GoogleFonts.cairo(
-                            color: const Color(0xFF94A3B8),
-                            fontSize: 10.5,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF7A00),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isArabic ? 'تصفح' : 'Browse',
-                          style: GoogleFonts.cairo(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 10),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return GestureDetector(
-      onTap: () => Get.to(() => const CustomerOffersSearchScreen()),
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search_rounded, color: Color(0xFF3B82F6), size: 19),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                _tr('search_spare_parts_placeholder', 'Search spare parts or services...', 'البحث عن قطع غيار أو خدمات...'),
-                style: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12.5),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildActiveRequestCard(AccessoryRequest request) {
     final offersController = Get.find<OffersController>();
-    final requestOffers = offersController.customerOffers
+    final requestOffers = offersController.offersOnMyRequests
         .where((o) => o.requestId == request.id)
         .toList();
     final offersCount = requestOffers.length;
+    final hasOffers = offersCount > 0;
 
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.requestDetails, arguments: request),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 3.5,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _tr('active_request', 'Active Request', 'طلب نشط'),
-                          style: GoogleFonts.cairo(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
-                          ),
-                        ),
-                        _buildStatusBadge(request.status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${request.vehicleBrand} ${request.vehicleModel} ${_tr(request.category, request.category, request.category)}',
-                      style: GoogleFonts.cairo(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF334155),
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: () {
-                        if (offersCount > 0) {
-                          Get.to(() => RecommendedOffersScreen(requestId: request.id));
-                        } else {
-                          Get.toNamed(AppRoutes.requestDetails, arguments: request);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
+    final Color tone = hasOffers ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+    final Color softBg = hasOffers ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF);
+    final Color softBorder = hasOffers ? const Color(0xFFBBF7D0) : const Color(0xFFBFDBFE);
+    final Color badgeBg = hasOffers ? const Color(0xFFDCFCE7) : const Color(0xFFDBEAFE);
+    final Color badgeText = hasOffers ? const Color(0xFF15803D) : const Color(0xFF1D4ED8);
+
+    final shortId = request.id.length > 5
+        ? request.id.substring(0, 5).toUpperCase()
+        : request.id.toUpperCase();
+    final partTitle = request.description.trim().isNotEmpty
+        ? request.description.trim()
+        : request.category.tr;
+    final vehicleLabel = [
+      request.vehicleBrand.trim(),
+      request.vehicleModel.trim(),
+      if (request.vehicleYear.trim().isNotEmpty) '(${request.vehicleYear.trim()})',
+    ].where((s) => s.isNotEmpty).join(' ');
+
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: _line, width: 1.2),
+      ),
+      child: InkWell(
+        onTap: () {
+          if (hasOffers) {
+            Get.to(() => RecommendedOffersScreen(requestId: request.id));
+          } else {
+            Get.toNamed(AppRoutes.requestDetails, arguments: request);
+          }
+        },
+        splashColor: tone.withOpacity(0.06),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Matching 3px top accent bar
+            Container(height: 3, color: tone),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Row: Solid icon tile + Title + Order ref + Matching status pill
+                  Row(
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
                         decoration: BoxDecoration(
-                          color: offersCount > 0 ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: offersCount > 0 ? const Color(0xFFBBF7D0) : const Color(0xFFDBEAFE),
+                          color: tone,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Icon(
+                          hasOffers
+                              ? Icons.local_offer_rounded
+                              : Icons.radar_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _tr('active_request', 'Active Request', 'طلب نشط'),
+                        style: GoogleFonts.cairo(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                          color: _ink,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(color: _line),
+                        ),
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            '#SPG-$shortId',
+                            style: GoogleFonts.cairo(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: _muted,
+                              height: 1.2,
+                            ),
                           ),
                         ),
-                        child: Row(
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(color: softBorder),
+                        ),
+                        child: Text(
+                          hasOffers
+                              ? (_isArabic ? '$offersCount عروض' : '$offersCount offers')
+                              : _tr('pending', 'Pending', 'قيد الانتظار'),
+                          style: GoogleFonts.cairo(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: badgeText,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Request Context Summary: Part + Vehicle
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          partTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      if (vehicleLabel.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (offersCount > 0) ...[
-                              _buildAvatarStack(requestOffers),
-                              const SizedBox(width: 10),
-                            ] else ...[
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF2563EB),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.person_search_rounded, size: 14, color: Colors.white),
-                              ),
-                              const SizedBox(width: 10),
-                            ],
-                            Expanded(
-                              child: Text(
-                                offersCount == 0
-                                    ? _tr('checking_for_matches', 'Checking for matches...', 'جاري البحث عن عروض...')
-                                    : (offersCount == 1
-                                        ? _tr('offer_received', '1 Offer Received', 'تم استلام عرض 1')
-                                        : _tr('offers_received', '$offersCount Offers Received', 'تم استلام $offersCount عروض')),
-                                style: GoogleFonts.cairo(
-                                  color: offersCount > 0 ? const Color(0xFF15803D) : const Color(0xFF2563EB),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                ),
-                              ),
+                            const Icon(
+                              Icons.directions_car_outlined,
+                              size: 13,
+                              color: _muted,
                             ),
-                            Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: Icon(
-                                Icons.chevron_left_rounded,
-                                size: 16,
-                                color: offersCount > 0 ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                            const SizedBox(width: 4),
+                            Text(
+                              vehicleLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: _muted,
+                                height: 1.2,
                               ),
                             ),
                           ],
                         ),
-                      ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Interactive Status Footer Strip
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: softBg,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: softBorder, width: 1),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      children: [
+                        if (hasOffers) ...[
+                          _buildAvatarStack(requestOffers),
+                          const SizedBox(width: 9),
+                        ],
+                        Expanded(
+                          child: Text(
+                            !hasOffers
+                                ? _tr(
+                                    'checking_for_matches',
+                                    'Checking for matches...',
+                                    'جاري التحقق من وجود تطابقات...')
+                                : (offersCount == 1
+                                    ? 'offer_received'.tr
+                                    : 'offers_received'
+                                        .trParams({'count': '$offersCount'})),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              color: badgeText,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              height: 1.25,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: softBorder),
+                          ),
+                          child: _chevron(size: 14, color: badgeText),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildAvatarStack(List<Offer> requestOffers) {
-    final suppliers = requestOffers.map((o) => o.supplier).where((s) => s != null).toSet().toList();
+    final suppliers = requestOffers
+        .map((o) => o.supplier)
+        .where((s) => s != null)
+        .toSet()
+        .toList();
     final count = suppliers.length;
     final visibleCount = count > 2 ? 2 : count;
 
@@ -806,7 +1052,10 @@ class HomeScreen extends GetView<HomeController> {
                   backgroundColor: const Color(0xFFFF7A00),
                   child: Text(
                     '+${count - visibleCount}',
-                    style: GoogleFonts.cairo(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.cairo(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -816,32 +1065,150 @@ class HomeScreen extends GetView<HomeController> {
     );
   }
 
-  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
+  Widget _buildRecentRequestsSection(
+    RequestsController requestsController,
+    OffersController offersController,
+  ) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: _line, width: 1.2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 3.5,
-              height: 14,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
-                borderRadius: BorderRadius.circular(2),
+            // Matching 3px top accent bar
+            Container(height: 3, color: _orange),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSectionHeader(
+                    _tr('my_recent_requests', 'My Recent Requests',
+                        'طلباتي الأخيرة'),
+                    onSeeAll: () => Get.toNamed(AppRoutes.requestHistory),
+                  ),
+                  const SizedBox(height: 10),
+                  Obx(() {
+                    if (requestsController.isLoading.value ||
+                        offersController.isLoading.value) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: LoadingWidget(),
+                      );
+                    }
+                    if (requestsController.recentRequests.isEmpty) {
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 20, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: _line, width: 1),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.history_toggle_off_rounded,
+                                size: 26, color: Color(0xFF94A3B8)),
+                            const SizedBox(height: 6),
+                            Text(
+                              _tr('no_requests_found', 'No requests found',
+                                  'لم يتم العثور على طلبات'),
+                              style: GoogleFonts.cairo(
+                                color: _muted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final items = requestsController.recentRequests;
+                    return Column(
+                      children: [
+                        for (int i = 0; i < items.length; i++) ...[
+                          _buildRecentRequestItem(items[i]),
+                          if (i < items.length - 1) const SizedBox(height: 8),
+                        ],
+                      ],
+                    );
+                  }),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
             ),
           ],
         ),
-        GestureDetector(
-          onTap: onSeeAll,
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
+    return Row(
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: _orange,
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: const Icon(
+            Icons.history_rounded,
+            size: 15,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
           child: Text(
-            _tr('view_all', 'View All', 'عرض الكل'),
-            style: GoogleFonts.cairo(color: const Color(0xFF2563EB), fontWeight: FontWeight.bold, fontSize: 12.5),
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.cairo(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w900,
+              color: _ink,
+              height: 1.2,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: const Color(0xFFFFF7ED),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(3),
+            side: const BorderSide(color: Color(0xFFFFEDD5)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onSeeAll,
+            splashColor: _orange.withOpacity(0.1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _tr('view_all', 'View All', 'عرض الكل'),
+                    style: GoogleFonts.cairo(
+                      color: _orange,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10.5,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  _chevron(size: 14, color: _orange),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -849,320 +1216,351 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildRecentRequestItem(AccessoryRequest request) {
-    final offersController = Get.find<OffersController>();
-    final requestOffers = offersController.customerOffers
+    final offersCount = Get.find<OffersController>()
+        .offersOnMyRequests
         .where((o) => o.requestId == request.id)
-        .toList();
+        .length;
+    final hasOffers = offersCount > 0;
+    final ref =
+        (request.id.length >= 5 ? request.id.substring(0, 5) : request.id)
+            .toUpperCase();
+    final partTitle = request.description.trim().isNotEmpty
+        ? request.description.trim()
+        : request.category.tr;
+    final vehicle = [
+      '${request.vehicleBrand} ${request.vehicleModel}'.trim(),
+      if (request.vehicleYear.trim().isNotEmpty) '(${request.vehicleYear.trim()})',
+    ].where((s) => s.isNotEmpty).join(' ');
 
-    double? lowestOfferPrice;
-    if (requestOffers.isNotEmpty) {
-      lowestOfferPrice = requestOffers.map((o) => o.price).reduce((a, b) => a < b ? a : b);
-    }
+    final statusSpec = _recentStatusSpec(request.status, offersCount);
 
-    final displayId = request.id.length >= 5 ? request.id.substring(0, 5).toUpperCase() : request.id.toUpperCase();
-
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.requestDetails, arguments: request),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 3,
-                child: Container(color: const Color(0xFF3B82F6)),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF2A2D32), Color(0xFF1E2022)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: () {
-                          if (request.imageUrl != null && request.imageUrl!.trim().isNotEmpty) {
-                            return SafeNetworkImage(
-                              url: request.imageUrl,
-                              width: 54,
-                              height: 54,
-                              fit: BoxFit.cover,
-                              borderRadius: BorderRadius.circular(6),
-                              fallbackIcon: Icons.build_circle_outlined,
-                            );
-                          }
-                          final cat = request.category.toLowerCase();
-                          final desc = request.description.toLowerCase();
-                          if (cat.contains('brake') || desc.contains('brake')) {
-                            return Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: Image.asset('lib/assets/brake_pads.png', fit: BoxFit.contain),
-                            );
-                          } else if (cat.contains('filter') || desc.contains('filter') || cat.contains('oil') || desc.contains('oil')) {
-                            return Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: Image.asset('lib/assets/oil_filter.png', fit: BoxFit.contain),
-                            );
-                          } else if (cat.contains('light') || desc.contains('light') || cat.contains('headlight') || desc.contains('headlight') || cat.contains('led') || desc.contains('led')) {
-                            return Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: Image.asset('lib/assets/headlight.png', fit: BoxFit.contain),
-                            );
-                          } else {
-                            return Icon(
-                              _getCategoryIcon(request.category),
-                              color: Colors.white70,
-                              size: 24,
-                            );
-                          }
-                        }(),
-                      ),
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(5),
+        side: const BorderSide(color: _line, width: 1),
+      ),
+      child: InkWell(
+        onTap: () => Get.toNamed(AppRoutes.requestDetails, arguments: request),
+        splashColor: statusSpec.accent.withOpacity(0.06),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Top Content Zone: Thumbnail + Ref + Part + Vehicle + Chevron
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: _line, width: 1),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    clipBehavior: Clip.antiAlias,
+                    child: (request.imageUrl ?? '').trim().isNotEmpty
+                        ? SafeNetworkImage(
+                            url: request.imageUrl,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            borderRadius: BorderRadius.circular(4),
+                            fallbackIcon: Icons.directions_car_filled_rounded,
+                          )
+                        : const Icon(
+                            Icons.directions_car_filled_rounded,
+                            color: Color(0xFF64748B),
+                            size: 24,
+                          ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(3),
+                            border: Border.all(color: _line),
+                          ),
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              '#SPG-$ref',
+                              style: GoogleFonts.cairo(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: _muted,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          partTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                            height: 1.25,
+                          ),
+                        ),
+                        if (vehicle.isNotEmpty) ...[
+                          const SizedBox(height: 2),
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              const Icon(
+                                Icons.directions_car_outlined,
+                                size: 12.5,
+                                color: _muted,
+                              ),
+                              const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  request.description,
+                                  vehicle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.cairo(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: _muted,
+                                    height: 1.2,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              _buildStatusBadge(request.status),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Order #SP-$displayId • ${DateFormat('MMM dd').format(request.createdAt)}',
-                            style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 11),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                lowestOfferPrice != null
-                                    ? '\$${lowestOfferPrice.toStringAsFixed(2)}'
-                                    : _tr('awaiting_offers', 'Awaiting offers', 'في انتظار العروض'),
-                                style: GoogleFonts.cairo(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: lowestOfferPrice != null ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  _buildActionPill(request),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.all(3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    ),
-                                    child: const Directionality(
-                                      textDirection: TextDirection.ltr,
-                                      child: Icon(Icons.chevron_left_rounded, size: 13, color: Color(0xFF64748B)),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
                           ),
                         ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _line),
+                    ),
+                    child: _chevron(size: 14),
+                  ),
+                ],
+              ),
+            ),
+
+            // Structured Footer Strip: Soft Status Pill + Offers Counter Pill
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                border: Border(top: BorderSide(color: _line, width: 1)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: statusSpec.bg,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: statusSpec.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(statusSpec.icon,
+                            size: 12, color: statusSpec.text),
+                        const SizedBox(width: 4),
+                        Text(
+                          statusSpec.label,
+                          style: GoogleFonts.cairo(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: statusSpec.text,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color:
+                          hasOffers ? const Color(0xFFFFF7ED) : Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(
+                        color: hasOffers ? const Color(0xFFFED7AA) : _line,
                       ),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          hasOffers
+                              ? Icons.layers_rounded
+                              : Icons.layers_outlined,
+                          size: 12,
+                          color:
+                              hasOffers ? const Color(0xFFC2410C) : _muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'offers_so_far'.trParams({'n': '$offersCount'}),
+                          style: GoogleFonts.cairo(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                hasOffers ? const Color(0xFFC2410C) : _muted,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildProTipBannerCard() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1.2),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFFCD34D)),
-            ),
-            child: const Icon(
-              Icons.lightbulb_rounded,
-              color: Color(0xFFD97706),
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _tr('pro_tip', 'Pro Tip', 'نصيحة محترفة'),
-                  style: GoogleFonts.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFFB45309),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _tr(
-                    'pro_tip_desc_home',
-                    'Checking incoming offers and responding quickly increases your chance of getting the best price by 40%!',
-                    'متابعة العروض الواردة والرد السريع يزيد من فرصة الحصول على أفضل سعر بنسبة 40%!',
-                  ),
-                  style: GoogleFonts.cairo(
-                    fontSize: 11,
-                    color: const Color(0xFF78350F),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  IconData _getCategoryIcon(String category) {
-    final cat = category.toLowerCase();
-    if (cat.contains('engine')) return Icons.settings_input_component_rounded;
-    if (cat.contains('body')) return Icons.car_repair_rounded;
-    if (cat.contains('brake')) return Icons.disc_full_rounded;
-    if (cat.contains('suspension')) return Icons.swap_vert_rounded;
-    if (cat.contains('electrical')) return Icons.electrical_services_rounded;
-    return Icons.build_circle_outlined;
-  }
-
-  Widget _buildActionPill(AccessoryRequest request) {
-    final stat = request.status.toLowerCase();
-    String label = 'details';
-    Color bgColor = const Color(0xFFF1F5F9);
-    Color textColor = const Color(0xFF475569);
-    VoidCallback? onTap;
-
-    if (stat == 'completed') {
-      label = 'reorder';
-      bgColor = const Color(0xFFF1F5F9);
-      textColor = const Color(0xFF475569);
-      onTap = () => Get.toNamed(AppRoutes.createRequestStep1, arguments: request);
-    } else if (stat == 'matched' || stat == 'accepted') {
-      label = 'track';
-      bgColor = const Color(0xFFEFF6FF);
-      textColor = const Color(0xFF2563EB);
-      onTap = () => Get.toNamed(AppRoutes.requestDetails, arguments: request);
-    } else {
-      label = 'details';
-      bgColor = const Color(0xFFF1F5F9);
-      textColor = const Color(0xFF475569);
-      onTap = () => Get.toNamed(AppRoutes.requestDetails, arguments: request);
-    }
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          _tr(label, label, label == 'track' ? 'تتبع' : (label == 'reorder' ? 'إعادة طلب' : 'التفاصيل')),
-          style: GoogleFonts.cairo(
-            fontSize: 10.5,
-            fontWeight: FontWeight.bold,
-            color: textColor,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String status) {
+  ({
+    Color accent,
+    Color bg,
+    Color border,
+    Color text,
+    IconData icon,
+    String label,
+  }) _recentStatusSpec(String status, int offersCount) {
     final stat = status.toLowerCase();
-    Color bgColor = const Color(0xFFF5F3FF);
-    Color textColor = const Color(0xFF7C3AED);
-    Color borderColor = const Color(0xFFDDD6FE);
-    String label = 'pending';
-
     if (stat == 'completed') {
-      bgColor = const Color(0xFFECFDF5);
-      borderColor = const Color(0xFFA7F3D0);
-      textColor = const Color(0xFF059669);
-      label = 'completed';
-    } else if (stat == 'matched' || stat == 'accepted') {
-      bgColor = const Color(0xFFEFF6FF);
-      borderColor = const Color(0xFFDBEAFE);
-      textColor = const Color(0xFF2563EB);
-      label = 'shipped';
-    } else {
-      bgColor = const Color(0xFFF5F3FF);
-      borderColor = const Color(0xFFDDD6FE);
-      textColor = const Color(0xFF7C3AED);
-      label = 'pending';
+      return (
+        accent: const Color(0xFF16A34A),
+        bg: const Color(0xFFDCFCE7),
+        border: const Color(0xFFBBF7D0),
+        text: const Color(0xFF15803D),
+        icon: Icons.check_circle_rounded,
+        label: _tr('completed', 'Completed', 'مكتمل'),
+      );
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: borderColor),
-      ),
-      child: Text(
-        _tr(label, label.toUpperCase(), label == 'completed' ? 'مكتمل' : (label == 'shipped' ? 'تم الشحن' : 'قيد الانتظار')),
-        style: GoogleFonts.cairo(
-          color: textColor,
-          fontSize: 9.5,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    if (stat == 'matched' || stat == 'accepted') {
+      return (
+        accent: const Color(0xFF2563EB),
+        bg: const Color(0xFFDBEAFE),
+        border: const Color(0xFFBFDBFE),
+        text: const Color(0xFF1D4ED8),
+        icon: Icons.verified_rounded,
+        label: _tr('shipped', 'Matched', 'تمت المطابقة'),
+      );
+    }
+    if (offersCount > 0) {
+      return (
+        accent: const Color(0xFF16A34A),
+        bg: const Color(0xFFDCFCE7),
+        border: const Color(0xFFBBF7D0),
+        text: const Color(0xFF15803D),
+        icon: Icons.local_offer_rounded,
+        label: _isArabic ? 'عروض متاحة' : 'Offers available',
+      );
+    }
+    return (
+      accent: const Color(0xFF2563EB),
+      bg: const Color(0xFFDBEAFE),
+      border: const Color(0xFFBFDBFE),
+      text: const Color(0xFF1D4ED8),
+      icon: Icons.hourglass_top_rounded,
+      label: _tr('awaiting_supplier', 'Awaiting supplier', 'بانتظار المورد'),
     );
   }
+}
+
+class _CrownLayersPainter extends CustomPainter {
+  const _CrownLayersPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final whiteFill = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final whiteStroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.11
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Top rounded diamond layer
+    final topLayer = Path()
+      ..moveTo(w * 0.50, h * 0.05)
+      ..lineTo(w * 0.92, h * 0.28)
+      ..lineTo(w * 0.50, h * 0.51)
+      ..lineTo(w * 0.08, h * 0.28)
+      ..close();
+
+    canvas.drawPath(topLayer, whiteFill);
+    canvas.drawPath(
+      topLayer,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.06
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Crown cutout in the center of the top diamond
+    final crown = Path()
+      ..moveTo(w * 0.34, h * 0.36)
+      ..lineTo(w * 0.31, h * 0.21)
+      ..lineTo(w * 0.42, h * 0.27)
+      ..lineTo(w * 0.50, h * 0.18)
+      ..lineTo(w * 0.58, h * 0.27)
+      ..lineTo(w * 0.69, h * 0.21)
+      ..lineTo(w * 0.66, h * 0.36)
+      ..close();
+    canvas.drawPath(
+      crown,
+      Paint()
+        ..color = const Color(0xFFFF7A00)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Middle chevron layer
+    final midLayer = Path()
+      ..moveTo(w * 0.10, h * 0.50)
+      ..lineTo(w * 0.50, h * 0.72)
+      ..lineTo(w * 0.90, h * 0.50);
+    canvas.drawPath(midLayer, whiteStroke);
+
+    // Bottom chevron layer
+    final bottomLayer = Path()
+      ..moveTo(w * 0.10, h * 0.71)
+      ..lineTo(w * 0.50, h * 0.93)
+      ..lineTo(w * 0.90, h * 0.71);
+    canvas.drawPath(bottomLayer, whiteStroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

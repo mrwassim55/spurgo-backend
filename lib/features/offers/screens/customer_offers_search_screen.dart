@@ -503,7 +503,7 @@ class CustomerOffersSearchScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                               ),
                               icon: const Icon(Icons.handshake_rounded, size: 15),
-                              label: Text(_tr('match', 'Contact Supplier', 'مطابقة وتواصل'), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12)),
+                              label: Text(_tr('match', 'Accept Offer', 'قبول العرض'), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12)),
                             ),
                           ),
                         ),

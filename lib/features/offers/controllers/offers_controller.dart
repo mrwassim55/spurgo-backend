@@ -12,14 +12,15 @@ class OffersController extends GetxController {
 
   final RxList<Offer> allOffers = <Offer>[].obs;
   final RxList<Offer> customerOffers = <Offer>[].obs;
+  // Offers stores sent on the customer's own requests (customerOffers also holds catalogue listings that match them).
+  final RxSet<String> directOfferIds = <String>{}.obs;
+  List<Offer> get offersOnMyRequests => customerOffers.where((o) => directOfferIds.contains(o.id)).toList();
   final RxList<Offer> _allSystemOffersCache = <Offer>[].obs;
   final RxBool isLoading = false.obs;
 
   // Search variables for Customers
   final customerSearchController = TextEditingController();
   final RxString customerSearchQuery = ''.obs;
-
-  DateTime? _lastFetched;
 
   @override
   void onInit() {
@@ -57,25 +58,40 @@ class OffersController extends GetxController {
     } catch (e) {
       print('Error fetching my offers: $e');
     } finally {
-      _lastFetched = DateTime.now();
       isLoading.value = false;
     }
   }
 
+  void clear() {
+    allOffers.clear();
+    customerOffers.clear();
+    directOfferIds.clear();
+    _allSystemOffersCache.clear();
+  }
+
   int get activeOffersCount {
-    final offerList = allOffers.isNotEmpty ? allOffers : customerOffers;
-    final active = offerList.where(
-      (o) => o.status.toLowerCase() != 'accepted' && o.status.toLowerCase() != 'completed' && o.status.toLowerCase() != 'declined'
-    ).length;
-    return active > 0 ? active : (offerList.isNotEmpty ? offerList.length : 1);
+    return allOffers.where((o) {
+      final s = o.status.toLowerCase();
+      return s == 'pending' && o.completedAt == null;
+    }).length;
   }
 
   int get completedOffersCount {
-    final offerList = allOffers.isNotEmpty ? allOffers : customerOffers;
-    final completed = offerList.where(
-      (o) => o.status.toLowerCase() == 'accepted' || o.status.toLowerCase() == 'completed'
-    ).length;
-    return completed > 0 ? completed : 1;
+    return allOffers.where((o) {
+      final s = o.status.toLowerCase();
+      return s == 'accepted' || s == 'completed' || o.completedAt != null;
+    }).length;
+  }
+
+  int get completedThisMonthCount {
+    final now = DateTime.now();
+    return allOffers.where((o) {
+      final s = o.status.toLowerCase();
+      final isCompleted = s == 'accepted' || s == 'completed' || o.completedAt != null;
+      if (!isCompleted) return false;
+      final dt = (o.completedAt ?? o.createdAt).toLocal();
+      return dt.year == now.year && dt.month == now.month;
+    }).length;
   }
 
   // Helper to normalize and check engine compatibility
@@ -230,7 +246,7 @@ class OffersController extends GetxController {
     final stopWords = {
       'for', 'the', 'and', 'with', 'to', 'in', 'of', 'a', 'an', 'is', 'are', 'car', 'auto', 
       'vehicle', 'part', 'parts', 'accessory', 'accessories', 'new', 'original', 'oem', 'good',
-      'high', 'quality', 'genuine', 'replacement', 'fit', 'fits', 'compatible', 'with'
+      'high', 'quality', 'genuine', 'replacement', 'fit', 'fits', 'compatible'
     };
     
     text = text.toLowerCase().replaceAll(RegExp(r'[-_.,;:!?()/]'), ' ');
@@ -259,7 +275,6 @@ class OffersController extends GetxController {
     final reqEngine = req.vehicleEngine.toLowerCase().trim();
     final reqFuel = req.fuelType.toLowerCase().trim();
     final reqCountry = req.manufactureCountry.toLowerCase().trim();
-    final reqCity = req.city.toLowerCase().trim();
 
     // Normalize offer fields with fallbacks
     final desc = offer.description.toLowerCase();
@@ -295,12 +310,17 @@ class OffersController extends GetxController {
       else if (desc.contains('hybrid') || notes.contains('hybrid')) offFuel = 'hybrid';
     }
 
-    var offCountry = _extractCountryFromText('$desc $notes');
+    final reqCountryNorm = _extractCountryFromText(req.manufactureCountry).isNotEmpty
+        ? _extractCountryFromText(req.manufactureCountry)
+        : reqCountry;
+
+    var offCountry = _extractCountryFromText(offer.manufactureCountry ?? '');
+    if (offCountry.isEmpty) {
+      offCountry = _extractCountryFromText('$desc $notes');
+    }
     if (offCountry.isEmpty && offer.request != null) {
       offCountry = _extractCountryFromText(offer.request!.manufactureCountry);
     }
-
-    final offCity = offer.city.toLowerCase().trim();
 
     // 1. Brand check
     if (reqBrand.isNotEmpty && offBrand.isNotEmpty && !_isSubMatch(reqBrand, offBrand) && _tokenSimilarity(reqBrand, offBrand) < 0.2) {
@@ -351,21 +371,29 @@ class OffersController extends GetxController {
       });
     }
 
-    // 6. Country check
-    if (reqCountry.isNotEmpty && offCountry.isNotEmpty && reqCountry != offCountry) {
+    // 6. Country check (compare normalized country keys so "Germany (European)" == "GERMANY")
+    if (reqCountryNorm.isNotEmpty &&
+        offCountry.isNotEmpty &&
+        reqCountryNorm != offCountry) {
       mismatches.add({
         'field': 'manufacture_country',
         'requestValue': req.manufactureCountry,
-        'offerValue': offCountry.toUpperCase(),
+        'offerValue': offer.manufactureCountry?.trim().isNotEmpty == true
+            ? offer.manufactureCountry!.trim()
+            : offCountry,
       });
     }
 
     // 7. Location check
-    if (req.city.isNotEmpty && offer.city.isNotEmpty && req.city != offer.city) {
+    if (req.city.trim().isNotEmpty &&
+        offer.city.trim().isNotEmpty &&
+        req.city.trim().toLowerCase() != offer.city.trim().toLowerCase()) {
       mismatches.add({
         'field': 'location',
         'requestValue': req.city,
+        'requestRegion': req.region ?? '',
         'offerValue': offer.city,
+        'offerRegion': offer.region,
       });
     }
 
@@ -381,7 +409,6 @@ class OffersController extends GetxController {
     final reqModel = req.vehicleModel.toLowerCase().trim();
     final reqCategory = req.category.toLowerCase().trim();
     final reqCategoryTr = req.category.tr.toLowerCase().trim();
-    final reqCity = req.city.toLowerCase().trim();
     final reqYearStr = req.vehicleYear.toLowerCase().trim();
     final reqEngine = req.vehicleEngine.toLowerCase().trim();
     final reqFuel = req.fuelType.toLowerCase().trim();
@@ -392,7 +419,6 @@ class OffersController extends GetxController {
     var offModel = (offer.vehicleModel ?? offer.request?.vehicleModel ?? '').toLowerCase().trim();
     var offCategory = (offer.category ?? offer.request?.category ?? '').toLowerCase().trim();
     var offCategoryTr = (offer.category ?? offer.request?.category ?? '').tr.toLowerCase().trim();
-    final offCity = (offer.city).toLowerCase().trim();
     final offYearStr = (offer.vehicleYear ?? offer.request?.vehicleYear ?? '').toLowerCase().trim();
     var offEngine = (offer.vehicleEngine ?? offer.request?.vehicleEngine ?? '').toLowerCase().trim();
     final offFuel = (offer.fuelType ?? offer.request?.fuelType ?? '').toLowerCase().trim();
@@ -569,13 +595,13 @@ class OffersController extends GetxController {
     try {
       isLoading.value = true;
       final requestsController = Get.find<RequestsController>();
-      final currentUserId = Get.find<AuthController>().currentUser.value?.id;
       
       // Ensure customer's requests are up to date
       await requestsController.fetchMyRequests();
       
       final customerRequests = requestsController.myRequests;
       final List<Offer> compiledOffers = [];
+      final directIds = <String>{};
 
       // 1. Fetch all offers in the system to extract relevant store items
       final allOffersResponse = await _apiService.getAllOffers();
@@ -620,9 +646,18 @@ class OffersController extends GetxController {
               vehicleType: o.vehicleType,
               manufactureCountry: o.manufactureCountry,
               brandOriginCountry: o.brandOriginCountry,
+              phoneNumber: o.phoneNumber,
+              locked: o.locked, // keep the server's mask flag
+              completedAt: o.completedAt,
+              ratingRequestedAt: o.ratingRequestedAt,
+              rating: o.rating,
+              imageUrl: o.imageUrl,
+              deliveryAvailable: o.deliveryAvailable,
+              exchangeAvailable: o.exchangeAvailable,
             );
           }).toList();
           compiledOffers.addAll(directOffers);
+          directIds.addAll(directOffers.map((o) => o.id));
         }
 
         // Search general store offers ONLY if the request is not completed
@@ -668,6 +703,14 @@ class OffersController extends GetxController {
               vehicleType: o.vehicleType,
               manufactureCountry: o.manufactureCountry,
               brandOriginCountry: o.brandOriginCountry,
+              phoneNumber: o.phoneNumber,
+              locked: o.locked, // keep the server's mask flag
+              completedAt: o.completedAt,
+              ratingRequestedAt: o.ratingRequestedAt,
+              rating: o.rating,
+              imageUrl: o.imageUrl,
+              deliveryAvailable: o.deliveryAvailable,
+              exchangeAvailable: o.exchangeAvailable,
             );
           }).toList();
 
@@ -708,6 +751,7 @@ class OffersController extends GetxController {
         return a.price.compareTo(b.price);
       });
 
+      directOfferIds.assignAll(directIds);
       customerOffers.assignAll(uniqueOffers);
     } catch (e) {
       print('Error compiling customer offers: $e');
@@ -870,7 +914,6 @@ class OffersController extends GetxController {
 
     // When user searches, search BOTH the pre-matched offers AND all system offers
     // This ensures the customer can discover any offer in the system
-    final currentUserId = Get.find<AuthController>().currentUser.value?.id;
 
     // First: filter the pre-matched customer offers
     final matchedResults = customerOffers.where((offer) =>

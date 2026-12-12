@@ -14,10 +14,44 @@ class StaffController extends GetxController {
   final RxList<Map<String, dynamic>> requests = <Map<String, dynamic>>[].obs;
   final RxBool isRequestsLoading = false.obs;
   final RxBool showClosed = false.obs;
+  final RxString searchQuery = ''.obs;
+  final RxString statusFilter = 'all'.obs; // 'all' | 'with_offers' | 'no_offers'
 
   // Matches Tracking State
   final RxList<dynamic> matches = <dynamic>[].obs;
   final RxBool isMatchesLoading = false.obs;
+
+  int get withOffersCount =>
+      requests.where((r) => ((r['offers'] as List?) ?? []).isNotEmpty).length;
+
+  int get noOffersCount =>
+      requests.where((r) => ((r['offers'] as List?) ?? []).isEmpty).length;
+
+  List<Map<String, dynamic>> get filteredRequests {
+    final q = searchQuery.value.trim().toLowerCase();
+    final filter = statusFilter.value;
+    return requests.where((r) {
+      final offersCount = ((r['offers'] as List?) ?? []).length;
+      if (filter == 'with_offers' && offersCount == 0) return false;
+      if (filter == 'no_offers' && offersCount > 0) return false;
+      if (q.isEmpty) return true;
+      final haystack = [
+        r['ref'],
+        r['vehicleBrand'],
+        r['vehicleModel'],
+        r['vehicleYear'],
+        r['description'],
+        r['category'],
+        r['partNumber'],
+        (r['user'] as Map?)?['fullName'],
+      ].where((e) => e != null).join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  Future<void> refreshAll() async {
+    await Future.wait([loadRequests(), loadMatches()]);
+  }
 
   @override
   void onInit() {

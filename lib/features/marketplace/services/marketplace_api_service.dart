@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:get/get.dart' hide Response;
 import '../../../core/config/api_endpoints.dart';
 import '../../../core/network/dio_client.dart';
 
@@ -6,7 +7,8 @@ class MarketplaceApiService {
   final DioClient _dioClient;
 
   MarketplaceApiService([DioClient? dioClient])
-      : _dioClient = dioClient ?? DioClient();
+      : _dioClient = dioClient ??
+            (Get.isRegistered<DioClient>() ? Get.find<DioClient>() : DioClient());
 
   /// Fetch marketplace items with optional filters
   Future<Response> getItems({

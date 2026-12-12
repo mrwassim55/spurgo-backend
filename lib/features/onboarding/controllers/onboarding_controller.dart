@@ -12,11 +12,9 @@ class OnboardingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    final bool showRoleSelection = Get.arguments?['showRoleSelection'] ?? false;
-    if (showRoleSelection) {
-      currentPage.value = 3;
-    }
-    pageController = PageController(initialPage: currentPage.value);
+    // Role selection is now the first (rightmost in RTL) screen at index 0.
+    currentPage.value = 0;
+    pageController = PageController(initialPage: 0);
   }
 
   void selectRole(String role) {
@@ -35,7 +33,7 @@ class OnboardingController extends GetxController {
       );
     } else {
       await AppStorage.setBool('onboarding_completed', true);
-      // Final page navigation based on role
+      // Final page navigation based on selected profile
       if (selectedRole.value == 'customer') {
         Get.toNamed(AppRoutes.registerCustomer);
       } else {

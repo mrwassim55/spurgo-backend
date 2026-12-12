@@ -49,4 +49,5 @@ abstract class AppRoutes {
   static const choosePlan = '/choose-plan';
   static const terms = '/terms';
   static const privacy = '/privacy';
+  static const support = '/support';
 }

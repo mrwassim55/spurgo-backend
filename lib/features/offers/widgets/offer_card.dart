@@ -156,7 +156,7 @@ class OfferCard extends StatelessWidget {
                                     children: [
                                       _buildInfoBadge(offer.condition, const Color(0xFFEFF6FF), const Color(0xFF2563EB)),
                                       const SizedBox(width: 6),
-                                      _buildInfoBadge(offer.deliveryTime, const Color(0xFFF0FDF4), const Color(0xFF16A34A)),
+                                      _buildInfoBadge(offer.deliveryTime.tr, const Color(0xFFF0FDF4), const Color(0xFF16A34A)),
                                       if (mismatches.isNotEmpty) ...[
                                         const SizedBox(width: 6),
                                         _buildInfoBadge('spec_mismatch', const Color(0xFFFFF7ED), const Color(0xFFFF7A00), icon: Icons.warning_amber_rounded),

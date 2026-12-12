@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/phone_validator.dart';
 import '../../../core/services/in_app_popup_service.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
+import '../../../core/utils/app_storage.dart';
 
 class CreateRequestController extends GetxController {
   // Step 1: Scan State
@@ -85,6 +87,12 @@ class CreateRequestController extends GetxController {
     final parsedPhone = PhoneValidator.parsePhoneNumber(user?.phoneNumber);
     rxPhoneCode.value = parsedPhone['code']!;
     phoneNumber.value = parsedPhone['number']!;
+    if ((user?.region ?? '').trim().isNotEmpty) {
+      selectedRegion.value = user!.region!.trim();
+    }
+    if ((user?.city ?? '').trim().isNotEmpty) {
+      selectedCity.value = user!.city!.trim();
+    }
 
     // Check if we are reordering an existing request
     if (Get.arguments is AccessoryRequest) {
@@ -110,6 +118,80 @@ class CreateRequestController extends GetxController {
 
     _initControllers();
     fetchDynamicCategories();
+    loadDraft();
+    // Autosave the form as a draft while the customer types (shown under «المسودة» in «طلباتي»).
+    for (final rx in <RxString>[vehicleBrand, modelName, manufactureYear, engineSize, partDescription, selectedRegion, selectedCity, phoneNumber]) {
+      debounce(rx, (_) => saveDraft(), time: const Duration(milliseconds: 800));
+    }
+  }
+
+  // Drafts --------------------------------------------------------------------------------
+  // ponytail: one draft slot, kept on the device; photos aren't kept (picked files are temporary).
+  // Move to a list / the server if customers need several drafts or drafts across devices.
+  static const _draftKey = 'request_draft_v1';
+  final draft = Rxn<Map<String, dynamic>>();
+
+  Future<void> loadDraft() async {
+    try {
+      final raw = await AppStorage.getString(_draftKey);
+      draft.value = raw == null ? null : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      draft.value = null;
+    }
+  }
+
+  Future<void> saveDraft() async {
+    final hasContent = [vehicleBrand.value, modelName.value, partDescription.value].any((v) => v.trim().isNotEmpty);
+    if (!hasContent) return;
+    final data = <String, dynamic>{
+      'vehicleType': selectedVehicleType.value,
+      'country': selectedCountry.value,
+      'brandOrigin': brandOriginCountry.value,
+      'brand': vehicleBrand.value,
+      'model': modelName.value,
+      'year': manufactureYear.value,
+      'engine': engineSize.value,
+      'fuel': selectedFuelType.value,
+      'category': selectedCategory.value,
+      'description': partDescription.value,
+      'region': selectedRegion.value,
+      'city': selectedCity.value,
+      'address': detailedAddress.value,
+      'phoneCode': rxPhoneCode.value,
+      'phone': phoneNumber.value,
+      'quantity': quantityCtrl.text,
+      'partNumber': partNumberCtrl.text,
+      'savedAt': DateTime.now().toIso8601String(),
+    };
+    draft.value = data;
+    await AppStorage.setString(_draftKey, jsonEncode(data));
+  }
+
+  Future<void> clearDraft() async {
+    draft.value = null;
+    await AppStorage.instance.delete(key: _draftKey);
+  }
+
+  /// Refills the wizard from the saved draft (text fields through their controllers so the screens update).
+  void applyDraft(Map<String, dynamic> d) {
+    String v(String k) => (d[k] ?? '').toString();
+    if (v('vehicleType').isNotEmpty) selectedVehicleType.value = v('vehicleType');
+    if (v('country').isNotEmpty) selectedCountry.value = v('country');
+    if (v('brandOrigin').isNotEmpty) brandOriginCountry.value = v('brandOrigin');
+    if (v('fuel').isNotEmpty) selectedFuelType.value = v('fuel');
+    if (v('category').isNotEmpty) selectedCategory.value = v('category');
+    selectedRegion.value = v('region');
+    if (v('phoneCode').isNotEmpty) rxPhoneCode.value = v('phoneCode');
+    vehicleBrandCtrl.text = v('brand');
+    modelNameCtrl.text = v('model');
+    manufactureYearCtrl.text = v('year');
+    engineSizeCtrl.text = v('engine');
+    partDescriptionCtrl.text = v('description');
+    cityCtrl.text = v('city');
+    addressCtrl.text = v('address');
+    phoneCtrl.text = v('phone');
+    quantityCtrl.text = v('quantity').isEmpty ? '1' : v('quantity');
+    partNumberCtrl.text = v('partNumber');
   }
 
   Future<void> fetchDynamicCategories() async {
@@ -219,6 +301,21 @@ class CreateRequestController extends GetxController {
   }
 
   // Step 2 Form validation
+  /// First thing still blocking step 2, as a message for the user (null when the form is complete).
+  String? get step2Missing {
+    final ar = Get.locale?.languageCode == 'ar';
+    String need(String fieldAr, String fieldEn) => ar ? 'يرجى إدخال $fieldAr' : 'Please fill in: $fieldEn';
+    if (vehicleBrand.value.trim().isEmpty) return need('علامة السيارة التجارية', 'Vehicle brand');
+    if (modelName.value.trim().isEmpty) return need('اسم الطراز', 'Model name');
+    if (manufactureYear.value.trim().isEmpty) return need('سنة الصنع', 'Manufacture year');
+    if (engineSize.value.trim().isEmpty) return need('حجم المحرك', 'Engine size');
+    if (selectedCategory.value.isEmpty) return need('قسم القطعة', 'Part category');
+    if (partDescription.value.trim().isEmpty) return need('وصف القطعة', 'Part description');
+    if (selectedRegion.value.trim().isEmpty) return need('المنطقة', 'Region');
+    if (selectedCity.value.trim().isEmpty) return need('المدينة', 'City');
+    return PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
+  }
+
   bool get isStep2Valid {
     final phoneErr = PhoneValidator.validate(rxPhoneCode.value, phoneNumber.value);
     return vehicleBrand.value.trim().isNotEmpty && 
@@ -629,6 +726,7 @@ class CreateRequestController extends GetxController {
       };
 
       await apiService.createRequest(requestData);
+      await clearDraft(); // sent: it's no longer a draft
       quantityCtrl.text = '1';
       partNumberCtrl.clear();
 

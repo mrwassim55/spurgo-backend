@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -8,9 +9,18 @@ import '../../../core/utils/country_codes.dart';
 import '../../../core/utils/phone_validator.dart';
 import '../../../core/models/libya_location_model.dart';
 import '../../../core/widgets/libya_location_picker.dart';
+import '../../../core/widgets/country_code_picker_dialog.dart';
+import '../../../core/widgets/spurgo_back_button.dart';
 
-class RegisterCustomerScreen extends GetView<AuthController> {
-  RegisterCustomerScreen({super.key});
+class RegisterCustomerScreen extends StatefulWidget {
+  const RegisterCustomerScreen({super.key});
+
+  @override
+  State<RegisterCustomerScreen> createState() => _RegisterCustomerScreenState();
+}
+
+class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
+  final controller = Get.find<AuthController>();
 
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -28,181 +38,243 @@ class RegisterCustomerScreen extends GetView<AuthController> {
   final rxObscurePassword = true.obs;
   final rxObscureConfirmPassword = true.obs;
 
-  void _showCountryPicker(BuildContext context, RxString rxSelectedCode) {
-    final searchController = TextEditingController();
-    final RxList<Country> filteredCountries = RxList<Country>(countriesList);
+  final _phoneFocusNode = FocusNode();
+  final _whatsappFocusNode = FocusNode();
+  final _rxPhoneFocused = false.obs;
+  final _rxWhatsappFocused = false.obs;
+  TapGestureRecognizer? _termsRecognizer;
+  TapGestureRecognizer? _privacyRecognizer;
 
-    searchController.addListener(() {
-      final query = searchController.text.trim().toLowerCase();
-      if (query.isEmpty) {
-        filteredCountries.assignAll(countriesList);
-      } else {
-        filteredCountries.assignAll(countriesList.where((country) {
-          return country.name.toLowerCase().contains(query) ||
-              country.code.toLowerCase().contains(query);
-        }).toList());
-      }
-    });
+  TapGestureRecognizer get _termsTap =>
+      _termsRecognizer ??= TapGestureRecognizer()..onTap = () => Get.toNamed(AppRoutes.terms);
 
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        backgroundColor: Colors.white,
-        elevation: 8,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          constraints: BoxConstraints(
-            maxHeight: Get.height * 0.65,
-            maxWidth: 400,
+  TapGestureRecognizer get _privacyTap =>
+      _privacyRecognizer ??= TapGestureRecognizer()..onTap = () => Get.toNamed(AppRoutes.privacy);
+
+  @override
+  void initState() {
+    super.initState();
+    _phoneFocusNode.addListener(() => _rxPhoneFocused.value = _phoneFocusNode.hasFocus);
+    _whatsappFocusNode.addListener(() => _rxWhatsappFocused.value = _whatsappFocusNode.hasFocus);
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _whatsappController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _phoneFocusNode.dispose();
+    _whatsappFocusNode.dispose();
+    _termsRecognizer?.dispose();
+    _privacyRecognizer?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _showCountryPicker(BuildContext context, RxString rxSelectedCode) async {
+    FocusScope.of(context).unfocus();
+    final picked = await showCountryCodePickerDialog(
+      context,
+      currentCode: rxSelectedCode.value,
+    );
+    if (picked != null && mounted) {
+      rxSelectedCode.value = picked;
+    }
+  }
+
+  Widget _buildLtrPhoneField({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required RxBool rxFocused,
+    required RxString rxCode,
+    required String hint,
+    required BuildContext context,
+  }) {
+    final textField = TextField(
+      controller: controller,
+      focusNode: focusNode,
+      keyboardType: TextInputType.phone,
+      textInputAction: TextInputAction.next,
+      textAlign: TextAlign.left,
+      textAlignVertical: TextAlignVertical.center,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: GoogleFonts.cairo(
+        fontSize: 13.5,
+        color: const Color(0xFF0F172A),
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.4,
+        height: 1.1,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: GoogleFonts.cairo(
+          color: const Color(0xFF94A3B8),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          height: 1.1,
+        ),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+    );
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Obx(() {
+        final isFocused = rxFocused.value;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isFocused ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+              width: isFocused ? 1.5 : 1,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'رمز الدولة (Country Code)',
-                      style: GoogleFonts.cairo(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        color: const Color(0xFF0F172A),
-                      ),
+              // Fixed-height Country Code Picker (left side in LTR)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _showCountryPicker(context, rxCode),
+                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(5)),
+                  child: Container(
+                    height: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.horizontal(left: Radius.circular(5)),
                     ),
-                  ),
-                  IconButton(
-                    icon: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
-                    ),
-                    onPressed: () => Get.back(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: searchController,
-                autofocus: true,
-                style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A)),
-                decoration: InputDecoration(
-                  hintText: 'ابحث عن الدولة أو الرمز...',
-                  hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFFF7A00), size: 18),
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+                    child: Obx(() {
+                      final selectedCountry = countriesList.firstWhere(
+                        (c) => c.code == rxCode.value,
+                        orElse: () => const Country(name: 'Libya', code: '+218', flag: '🇱🇾'),
+                      );
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            selectedCountry.flag,
+                            style: const TextStyle(fontSize: 16, height: 1.0),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            selectedCountry.code,
+                            style: GoogleFonts.cairo(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0F172A),
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Color(0xFF64748B),
+                            size: 16,
+                          ),
+                        ],
+                      );
+                    }),
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Obx(() {
-                  if (filteredCountries.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'لا توجد نتائج',
-                        style: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 13),
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: filteredCountries.length,
-                    itemBuilder: (context, index) {
-                      final country = filteredCountries[index];
-                      final isSelected = rxSelectedCode.value == country.code;
-                      return Container(
-                        margin: const EdgeInsets.symmetric(vertical: 3),
-                        decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
-                          ),
-                        ),
-                        child: ListTile(
-                          dense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-                          leading: Text(country.flag, style: const TextStyle(fontSize: 20)),
-                          title: Text(
-                            '${country.name} (${country.code})',
-                            style: GoogleFonts.cairo(
-                              fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                              color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFF0F172A),
-                            ),
-                          ),
-                          trailing: isSelected
-                              ? const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFFFF7A00))
-                              : null,
-                          onTap: () {
-                            rxSelectedCode.value = country.code;
-                            Get.back();
-                          },
-                        ),
-                      );
-                    },
-                  );
-                }),
-              ),
+              Container(width: 1, height: 24, color: const Color(0xFFE2E8F0)),
+              Expanded(child: textField),
             ],
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 
-  Widget _buildCountryDropdown(RxString rxSelectedCode, BuildContext context) {
-    return Obx(() {
-      final selectedCountry = countriesList.firstWhere(
-        (c) => c.code == rxSelectedCode.value,
-        orElse: () => const Country(name: 'Libya', code: '+218', flag: '🇱🇾'),
-      );
+  void _showError(String title, String message) {
+    Get.snackbar(
+      title,
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: const Color(0xFFEF4444),
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 8,
+    );
+  }
 
-      return GestureDetector(
-        onTap: () => _showCountryPicker(context, rxSelectedCode),
-        child: Container(
-          margin: const EdgeInsetsDirectional.only(start: 4, end: 8, top: 4, bottom: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${selectedCountry.flag} ${selectedCountry.code}',
-                style: GoogleFonts.cairo(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 16),
-            ],
-          ),
-        ),
-      );
+  void _handleSubmit() {
+    FocusScope.of(context).unfocus();
+
+    final emailVal = _emailController.text.trim();
+    final phoneVal = _phoneController.text.trim();
+    final passwordVal = _passwordController.text;
+    final confirmPasswordVal = _confirmPasswordController.text;
+
+    if (_fullNameController.text.trim().isEmpty ||
+        phoneVal.isEmpty ||
+        passwordVal.isEmpty ||
+        confirmPasswordVal.isEmpty) {
+      _showError('required_fields'.tr, 'required_fields_desc'.tr);
+      return;
+    }
+
+    if (passwordVal != confirmPasswordVal) {
+      _showError('passwords_do_not_match'.tr, 'passwords_do_not_match_desc'.tr);
+      return;
+    }
+
+    if (rxRegion.value.isEmpty || rxCity.value.isEmpty) {
+      rxLocationError.value = 'required_fields_desc'.tr;
+      _showError('required_fields'.tr, 'required_fields_desc'.tr);
+      return;
+    }
+
+    if (emailVal.isNotEmpty && !GetUtils.isEmail(emailVal)) {
+      _showError('invalid_email'.tr, 'invalid_email_desc'.tr);
+      return;
+    }
+
+    if (passwordVal.length < 6) {
+      _showError('invalid_password'.tr, 'invalid_password_desc'.tr);
+      return;
+    }
+
+    final phoneError = PhoneValidator.validate(rxPhoneCode.value, phoneVal);
+    if (phoneError != null) {
+      _showError('invalid_phone'.tr, phoneError);
+      return;
+    }
+
+    final whatsappVal = _whatsappController.text.trim();
+    if (whatsappVal.isNotEmpty) {
+      final whatsappError = PhoneValidator.validate(rxWhatsappCode.value, whatsappVal);
+      if (whatsappError != null) {
+        _showError('invalid_phone'.tr, 'WhatsApp: $whatsappError');
+        return;
+      }
+    }
+
+    final fullPhone = rxPhoneCode.value + phoneVal;
+    final fullWhatsapp = whatsappVal.isEmpty ? '' : (rxWhatsappCode.value + whatsappVal);
+
+    controller.register({
+      'fullName': _fullNameController.text.trim(),
+      if (emailVal.isNotEmpty) 'email': emailVal,
+      'password': passwordVal,
+      'phoneNumber': fullPhone,
+      'whatsapp': fullWhatsapp,
+      'region': rxRegion.value,
+      'city': rxCity.value,
+      'address': '',
+      'role': 'customer',
     });
   }
 
@@ -210,586 +282,522 @@ class RegisterCustomerScreen extends GetView<AuthController> {
   Widget build(BuildContext context) {
     final isRtl = Get.locale?.languageCode == 'ar';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Directionality(
-              textDirection: TextDirection.ltr,
-              child: Icon(
-                Icons.arrow_forward_rounded,
-                color: Color(0xFF0F172A),
-                size: 18,
-              ),
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leadingWidth: 56,
+          leading: const SpurgoBackButton(),
+          title: Text(
+            'Spurgo',
+            style: GoogleFonts.cairo(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFFFF7A00),
+              letterSpacing: 0.5,
             ),
           ),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'Spurgo',
-          style: GoogleFonts.cairo(
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFFFF7A00),
-            letterSpacing: 0.5,
+          centerTitle: true,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(
+              color: const Color(0xFFE2E8F0),
+              height: 1,
+            ),
           ),
         ),
-        centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            color: const Color(0xFFE2E8F0),
-            height: 1,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Step Progress Badge Header
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFFFF7A00)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'حساب عميل (مشتري)',
-                    style: GoogleFonts.cairo(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFC2410C),
-                    ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Summary Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Headline Section
-            Text(
-              'create_your_account'.tr,
-              style: GoogleFonts.cairo(
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF0F172A),
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'join_community_desc'.tr,
-              style: GoogleFonts.cairo(
-                fontSize: 13,
-                color: const Color(0xFF64748B),
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Form Fields Card Container
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('full_name_label'.tr, isRequired: true),
-                  _buildTextField(
-                    hint: 'full_name_hint'.tr,
-                    controller: _fullNameController,
-                    leadingIcon: Icons.person_outline_rounded,
-                  ),
-
-                  const SizedBox(height: 16),
-                  _buildLabel('email_label'.tr, isRequired: true),
-                  _buildTextField(
-                    hint: 'email_hint'.tr,
-                    keyboardType: TextInputType.emailAddress,
-                    controller: _emailController,
-                    leadingIcon: Icons.mail_outline_rounded,
-                  ),
-
-                  const SizedBox(height: 16),
-                  _buildLabel('phone_number_label'.tr, isRequired: true),
-                  _buildTextField(
-                    hint: 'phone_number_hint'.tr,
-                    controller: _phoneController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    prefixIcon: _buildCountryDropdown(rxPhoneCode, context),
-                  ),
-
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildLabel('whatsapp_label'.tr),
-                      GestureDetector(
-                        onTap: () {
-                          _whatsappController.text = _phoneController.text;
-                          rxWhatsappCode.value = rxPhoneCode.value;
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF7ED),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFFFEDD5)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.copy_rounded, size: 11, color: Color(0xFFFF7A00)),
-                              const SizedBox(width: 4),
-                              Text(
-                                'same_as_phone'.tr,
-                                style: GoogleFonts.cairo(
-                                  fontSize: 10,
-                                  color: const Color(0xFFFF7A00),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                      Container(
+                        height: 28,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF7A00),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.check_circle_outline_rounded, size: 14, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Text(
+                              'حساب عميل (مشتري)',
+                              strutStyle: const StrutStyle(fontSize: 11, height: 1.0, forceStrutHeight: true),
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                height: 1.0,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'create_your_account'.tr,
+                        style: GoogleFonts.cairo(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: const Color(0xFF0F172A),
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'join_community_desc'.tr,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          color: const Color(0xFF64748B),
+                          height: 1.45,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  _buildTextField(
-                    hint: 'phone_number_hint'.tr,
-                    controller: _whatsappController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    prefixIcon: _buildCountryDropdown(rxWhatsappCode, context),
-                  ),
+                ),
 
-                  const SizedBox(height: 16),
-                  _buildLabel('password_label'.tr, isRequired: true),
-                  _buildTextField(
-                    hint: 'password_hint'.tr,
-                    isPassword: true,
-                    rxObscure: rxObscurePassword,
-                    controller: _passwordController,
-                    leadingIcon: Icons.lock_outline_rounded,
-                  ),
+                const SizedBox(height: 14),
 
-                  const SizedBox(height: 16),
-                  _buildLabel('confirm_password_label'.tr, isRequired: true),
-                  _buildTextField(
-                    hint: 'confirm_password_hint'.tr,
-                    isPassword: true,
-                    rxObscure: rxObscureConfirmPassword,
-                    controller: _confirmPasswordController,
-                    leadingIcon: Icons.lock_reset_rounded,
-                  ),
-                ],
-              ),
-            ),
+                // Section 1: Basic Account Details
+                _buildSection(
+                  title: 'basic_contact_info'.tr,
+                  icon: Icons.person_outline_rounded,
+                  children: [
+                    _buildLabel('full_name_label'.tr, isRequired: true),
+                    _buildTextField(
+                      hint: 'full_name_hint'.tr,
+                      controller: _fullNameController,
+                      leadingIcon: Icons.person_outline_rounded,
+                    ),
 
-            const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+                    _buildLabel('${'email_label'.tr} (${'optional'.tr})', isRequired: false),
+                    _buildTextField(
+                      hint: 'email_hint'.tr,
+                      keyboardType: TextInputType.emailAddress,
+                      controller: _emailController,
+                      leadingIcon: Icons.mail_outline_rounded,
+                    ),
 
-            // Location Section Card Container
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(Icons.location_on_rounded, color: Color(0xFFFF7A00), size: 18),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 14),
+                    _buildLabel('phone_number_label'.tr, isRequired: true),
+                    _buildLtrPhoneField(
+                      controller: _phoneController,
+                      focusNode: _phoneFocusNode,
+                      rxFocused: _rxPhoneFocused,
+                      rxCode: rxPhoneCode,
+                      hint: '91 234 5678',
+                      context: context,
+                    ),
+
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Text(
-                            'location_details'.tr,
-                            style: GoogleFonts.cairo(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'حدد منطقتك ومدينتك لضمان التوصيل',
-                            style: GoogleFonts.cairo(
-                              fontSize: 10,
-                              color: const Color(0xFF64748B),
-                              height: 1.1,
+                          _buildLabel('whatsapp_label'.tr, bottomPadding: 0),
+                          InkWell(
+                            onTap: () {
+                              _whatsappController.text = _phoneController.text;
+                              rxWhatsappCode.value = rxPhoneCode.value;
+                            },
+                            borderRadius: BorderRadius.circular(3),
+                            child: Container(
+                              height: 26,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF7A00),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.copy_rounded, size: 11, color: Colors.white),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'same_as_phone'.tr,
+                                    strutStyle: const StrutStyle(fontSize: 10.5, height: 1.0, forceStrutHeight: true),
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 10.5,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _buildLabel('location_label'.tr, isRequired: true),
-                  const SizedBox(height: 6),
-                  Obx(() {
-                    final initialLoc = (rxRegion.value.isNotEmpty && rxCity.value.isNotEmpty)
-                        ? LibyaLocation(regionId: rxRegion.value, cityId: rxCity.value)
-                        : null;
-                    return LibyaLocationPicker(
-                      initialValue: initialLoc,
-                      isRequired: true,
-                      errorText: rxLocationError.value,
-                      onChanged: (loc) {
-                        if (loc != null) {
-                          rxRegion.value = loc.regionId;
-                          rxCity.value = loc.cityId;
-                          rxLocationError.value = null;
-                        } else {
-                          rxRegion.value = '';
-                          rxCity.value = '';
-                        }
-                      },
-                    );
-                  }),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Submit Registration Action Button
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: Obx(() => ElevatedButton(
-                    onPressed: controller.isLoading.value
-                        ? null
-                        : () {
-                            final emailVal = _emailController.text.trim();
-                            final phoneVal = _phoneController.text.trim();
-                            final passwordVal = _passwordController.text;
-                            final confirmPasswordVal = _confirmPasswordController.text;
-
-                            if (_fullNameController.text.trim().isEmpty ||
-                                emailVal.isEmpty ||
-                                phoneVal.isEmpty ||
-                                passwordVal.isEmpty ||
-                                confirmPasswordVal.isEmpty) {
-                              Get.snackbar(
-                                'required_fields'.tr,
-                                'required_fields_desc'.tr,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            if (passwordVal != confirmPasswordVal) {
-                              Get.snackbar(
-                                'passwords_do_not_match'.tr,
-                                'passwords_do_not_match_desc'.tr,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            if (rxRegion.value.isEmpty || rxCity.value.isEmpty) {
-                              rxLocationError.value = 'required_fields_desc'.tr;
-                              Get.snackbar(
-                                'required_fields'.tr,
-                                'required_fields_desc'.tr,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            if (!GetUtils.isEmail(emailVal)) {
-                              Get.snackbar(
-                                'invalid_email'.tr,
-                                'invalid_email_desc'.tr,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            if (passwordVal.length < 6) {
-                              Get.snackbar(
-                                'invalid_password'.tr,
-                                'invalid_password_desc'.tr,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            final phoneError = PhoneValidator.validate(rxPhoneCode.value, phoneVal);
-                            if (phoneError != null) {
-                              Get.snackbar(
-                                'invalid_phone'.tr,
-                                phoneError,
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: const Color(0xFFEF4444),
-                                colorText: Colors.white,
-                              );
-                              return;
-                            }
-
-                            final whatsappVal = _whatsappController.text.trim();
-                            if (whatsappVal.isNotEmpty) {
-                              final whatsappError = PhoneValidator.validate(rxWhatsappCode.value, whatsappVal);
-                              if (whatsappError != null) {
-                                Get.snackbar(
-                                  'invalid_phone'.tr,
-                                  'WhatsApp: $whatsappError',
-                                  snackPosition: SnackPosition.BOTTOM,
-                                  backgroundColor: const Color(0xFFEF4444),
-                                  colorText: Colors.white,
-                                );
-                                return;
-                              }
-                            }
-
-                            final fullPhone = rxPhoneCode.value + _phoneController.text.trim();
-                            final fullWhatsapp = _whatsappController.text.trim().isEmpty
-                                ? ''
-                                : (rxWhatsappCode.value + _whatsappController.text.trim());
-
-                            controller.register({
-                              'fullName': _fullNameController.text.trim(),
-                              'email': _emailController.text.trim(),
-                              'password': _passwordController.text,
-                              'phoneNumber': fullPhone,
-                              'whatsapp': fullWhatsapp,
-                              'region': rxRegion.value,
-                              'city': rxCity.value,
-                              'address': '',
-                              'role': 'customer',
-                            });
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF7A00),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
                     ),
-                    child: controller.isLoading.value
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'create_account'.tr,
-                                style: GoogleFonts.cairo(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                isRtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                            ],
-                          ),
-                  )),
-            ),
-
-            const SizedBox(height: 18),
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'already_have_account'.tr,
-                    style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 13),
-                  ),
-                  const SizedBox(width: 4),
-                  GestureDetector(
-                    onTap: () => Get.toNamed(AppRoutes.login),
-                    child: Text(
-                      'sign_in'.tr,
-                      style: GoogleFonts.cairo(
-                        color: const Color(0xFFFF7A00),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
+                    _buildLtrPhoneField(
+                      controller: _whatsappController,
+                      focusNode: _whatsappFocusNode,
+                      rxFocused: _rxWhatsappFocused,
+                      rxCode: rxWhatsappCode,
+                      hint: '91 234 5678',
+                      context: context,
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-            const SizedBox(height: 24),
-
-            // Trust Guarantee Card
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.shield_rounded, color: Color(0xFFFF7A00), size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'secure_registration'.tr,
-                          style: GoogleFonts.cairo(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF9A3412),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'secure_registration_desc'.tr,
-                          style: GoogleFonts.cairo(
-                            fontSize: 11,
-                            color: const Color(0xFF9A3412).withOpacity(0.85),
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 14),
+                    _buildLabel('password_label'.tr, isRequired: true),
+                    _buildTextField(
+                      hint: 'password_hint'.tr,
+                      isPassword: true,
+                      rxObscure: rxObscurePassword,
+                      controller: _passwordController,
+                      leadingIcon: Icons.lock_outline_rounded,
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-            const SizedBox(height: 24),
-
-            // Terms and Privacy Footer
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text.rich(
-                  TextSpan(
-                    style: GoogleFonts.cairo(fontSize: 11, color: const Color(0xFF64748B), height: 1.5),
-                    children: [
-                      TextSpan(text: '${'by_signing_up_agree'.tr} '),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: GestureDetector(
-                          onTap: () => Get.toNamed(AppRoutes.terms),
-                          child: Text(
-                            'terms_of_service'.tr,
-                            style: GoogleFonts.cairo(
-                              fontSize: 11,
-                              color: const Color(0xFF0F172A),
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ),
-                      TextSpan(text: ' ${'and_conjunction'.tr} '),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: GestureDetector(
-                          onTap: () => Get.toNamed(AppRoutes.privacy),
-                          child: Text(
-                            'privacy_policy'.tr,
-                            style: GoogleFonts.cairo(
-                              fontSize: 11,
-                              color: const Color(0xFF0F172A),
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.center,
+                    const SizedBox(height: 14),
+                    _buildLabel('confirm_password_label'.tr, isRequired: true),
+                    _buildTextField(
+                      hint: 'confirm_password_hint'.tr,
+                      isPassword: true,
+                      rxObscure: rxObscureConfirmPassword,
+                      controller: _confirmPasswordController,
+                      leadingIcon: Icons.lock_reset_rounded,
+                      textInputAction: TextInputAction.done,
+                    ),
+                  ],
                 ),
-              ),
+
+                const SizedBox(height: 14),
+
+                // Section 2: Location Details Card
+                _buildSection(
+                  title: 'location_details'.tr,
+                  subtitle: 'حدد منطقتك ومدينتك لضمان التوصيل',
+                  icon: Icons.location_on_rounded,
+                  children: [
+                    _buildLabel('location_label'.tr, isRequired: true),
+                    const SizedBox(height: 2),
+                    Obx(() {
+                      final initialLoc = (rxRegion.value.isNotEmpty && rxCity.value.isNotEmpty)
+                          ? LibyaLocation(regionId: rxRegion.value, cityId: rxCity.value)
+                          : null;
+                      return LibyaLocationPicker(
+                        initialValue: initialLoc,
+                        isRequired: true,
+                        errorText: rxLocationError.value,
+                        onChanged: (loc) {
+                          if (loc != null) {
+                            rxRegion.value = loc.regionId;
+                            rxCity.value = loc.cityId;
+                            rxLocationError.value = null;
+                          } else {
+                            rxRegion.value = '';
+                            rxCity.value = '';
+                          }
+                        },
+                      );
+                    }),
+                  ],
+                ),
+
+                const SizedBox(height: 20),
+
+                // Submit Registration Action Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: Obx(() => ElevatedButton(
+                        onPressed: controller.isLoading.value ? null : _handleSubmit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF7A00),
+                          disabledBackgroundColor: const Color(0xFFFF7A00).withOpacity(0.6),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: controller.isLoading.value
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'create_account'.tr,
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    isRtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                      )),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Sign In Row
+                SizedBox(
+                  height: 28,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'already_have_account'.tr,
+                        style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontSize: 13),
+                      ),
+                      const SizedBox(width: 4),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Get.toNamed(AppRoutes.login),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          child: Text(
+                            'sign_in'.tr,
+                            style: GoogleFonts.cairo(
+                              color: const Color(0xFFFF7A00),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // Trust Guarantee Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFED7AA)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF7A00),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Icon(Icons.shield_rounded, color: Colors.white, size: 19),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'secure_registration'.tr,
+                              style: GoogleFonts.cairo(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF9A3412),
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'secure_registration_desc'.tr,
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF9A3412).withOpacity(0.85),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // Terms and Privacy Footer (pure TextSpans for exact baseline alignment)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text.rich(
+                      TextSpan(
+                        style: GoogleFonts.cairo(
+                          fontSize: 10.5,
+                          color: const Color(0xFF64748B),
+                          height: 1.5,
+                        ),
+                        children: [
+                          TextSpan(text: '${'by_signing_up_agree'.tr} '),
+                          TextSpan(
+                            text: 'terms_of_service'.tr,
+                            recognizer: _termsTap,
+                            style: GoogleFonts.cairo(
+                              fontSize: 10.5,
+                              color: const Color(0xFF0F172A),
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: const Color(0xFF94A3B8),
+                            ),
+                          ),
+                          TextSpan(text: ' ${'and_conjunction'.tr} '),
+                          TextSpan(
+                            text: 'privacy_policy'.tr,
+                            recognizer: _privacyTap,
+                            style: GoogleFonts.cairo(
+                              fontSize: 10.5,
+                              color: const Color(0xFF0F172A),
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: const Color(0xFF94A3B8),
+                            ),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildLabel(String text, {double fontSize = 12, bool isRequired = false}) {
+  Widget _buildSection({
+    required String title,
+    String? subtitle,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF7A00),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(icon, color: Colors.white, size: 16),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.cairo(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF0F172A),
+                        height: 1.2,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.cairo(
+                          fontSize: 10.5,
+                          color: const Color(0xFF64748B),
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLabel(
+    String text, {
+    double fontSize = 12,
+    bool isRequired = false,
+    double bottomPadding = 6,
+  }) {
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: EdgeInsets.only(bottom: bottomPadding),
         child: RichText(
           text: TextSpan(
             text: text,
             style: GoogleFonts.cairo(
               fontSize: fontSize,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
+              height: 1.2,
             ),
             children: [
               if (isRequired)
@@ -804,6 +812,36 @@ class RegisterCustomerScreen extends GetView<AuthController> {
     );
   }
 
+  InputDecoration _inputDecoration({
+    required String hint,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12.5),
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      prefixIcon: prefixIcon,
+      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      suffixIcon: suffixIcon,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+      ),
+    );
+  }
+
   Widget _buildTextField({
     required String hint,
     TextEditingController? controller,
@@ -812,8 +850,9 @@ class RegisterCustomerScreen extends GetView<AuthController> {
     IconData? leadingIcon,
     Widget? prefixIcon,
     TextInputType keyboardType = TextInputType.text,
-    bool isFilled = false,
+    TextInputAction textInputAction = TextInputAction.next,
     List<TextInputFormatter>? inputFormatters,
+    bool forceLtr = false,
   }) {
     final effectivePrefix = prefixIcon ??
         (leadingIcon != null
@@ -829,16 +868,16 @@ class RegisterCustomerScreen extends GetView<AuthController> {
             controller: controller,
             obscureText: obscureObs.value,
             keyboardType: keyboardType,
+            textInputAction: textInputAction,
             inputFormatters: inputFormatters,
-            style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A), fontWeight: FontWeight.w600),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
-              filled: true,
-              fillColor: isFilled ? const Color(0xFFF8FAFC) : Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              color: const Color(0xFF0F172A),
+              fontWeight: FontWeight.w600,
+            ),
+            decoration: _inputDecoration(
+              hint: hint,
               prefixIcon: effectivePrefix,
-              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
               suffixIcon: IconButton(
                 icon: Icon(
                   obscureObs.value ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -849,18 +888,6 @@ class RegisterCustomerScreen extends GetView<AuthController> {
                   obscureObs.value = !obscureObs.value;
                 },
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-                borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
-              ),
             ),
           ));
     }
@@ -869,28 +896,18 @@ class RegisterCustomerScreen extends GetView<AuthController> {
       controller: controller,
       obscureText: false,
       keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      textDirection: forceLtr ? TextDirection.ltr : null,
+      textAlign: forceLtr ? TextAlign.end : TextAlign.start,
       inputFormatters: inputFormatters,
-      style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A), fontWeight: FontWeight.w600),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
-        filled: true,
-        fillColor: isFilled ? const Color(0xFFF8FAFC) : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      style: GoogleFonts.cairo(
+        fontSize: 13,
+        color: const Color(0xFF0F172A),
+        fontWeight: FontWeight.w600,
+      ),
+      decoration: _inputDecoration(
+        hint: hint,
         prefixIcon: effectivePrefix,
-        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
-        ),
       ),
     );
   }
