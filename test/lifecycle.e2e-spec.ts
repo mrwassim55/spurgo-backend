@@ -277,6 +277,28 @@ describe('Request lifecycle: actions, notices and pushes (e2e)', () => {
     });
   });
 
+  it('scrapyard car posts round-trip through the profile, junk posts dropped', async () => {
+    const car = {
+      id: 'c1', title: 'Toyota Camry 2015', make: 'Toyota', model: 'Camry', year: 2015, color: 'white',
+      parts: ['محرك'], notes: 'doors', images: ['https://x/1.jpg'], createdAt: '2026-12-12T00:00:00.000Z',
+    };
+    await http()
+      .patch('/users/profile')
+      .set('Authorization', `Bearer ${users.storeA.jwt}`)
+      .send({ scrapyardCars: [car, { title: 'no photos' }], scrapyardCarImages: [] })
+      .expect(200);
+    const me = (await as('storeA').get('/users/profile').expect(200)).body;
+    expect((me.user ?? me).scrapyardCars).toEqual([car]);
+
+    // Public directory lists scrapyards only, with their posts.
+    await db.getRepository(User).update({ id: users.storeA.id }, { supplierType: 'scrapyard' });
+    const yards = (await http().get('/users/scrapyards').expect(200)).body as any[];
+    expect(yards.map((y) => y.id)).toEqual([users.storeA.id]);
+    expect(yards[0].cars).toEqual([car]);
+    expect(yards[0].email).toBeUndefined();
+    await db.getRepository(User).update({ id: users.storeA.id }, { supplierType: null as any });
+  });
+
   describe('push tokens', () => {
     it('a phone registered by a second account stops receiving the first account’s pushes', async () => {
       await as('customer').post('/users/fcm-token', { fcmToken: 'tok-shared' }).expect(201);

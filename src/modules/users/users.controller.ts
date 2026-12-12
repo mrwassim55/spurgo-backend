@@ -533,6 +533,11 @@ export class UsersController {
     });
   }
 
+  @Get('scrapyards')
+  async listPublicScrapyards() {
+    return this.usersService.listPublicScrapyards();
+  }
+
   @Get('workshop/:id/public')
   async getPublicWorkshop(@Param('id') id: string) {
     return this.usersService.getPublicWorkshopProfile(id);

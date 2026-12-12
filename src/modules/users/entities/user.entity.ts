@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Exclude } from 'class-transformer';
+import type { ScrapyardCar } from '../rules';
 
 export enum UserRole {
   CUSTOMER = 'customer',
@@ -14,6 +15,7 @@ export enum UserRole {
   MODERATOR = 'moderator',
   STAFF = 'staff',
 }
+
 
 @Entity('users')
 export class User {
@@ -70,7 +72,12 @@ export class User {
   specializations: string; // Stored as comma separated or JSON string
 
   @Column({ type: 'simple-array', nullable: true })
-  scrapyardCarImages: string[];
+  scrapyardCarImages: string[]; // legacy flat list; replaced by scrapyardCars
+
+  // ponytail: one post per scrapyard car, kept as JSON on the user. Move to its own table
+  // when customers need to browse/search cars across yards.
+  @Column({ type: 'simple-json', nullable: true })
+  scrapyardCars: ScrapyardCar[];
 
   // Location fields
   @Column({ nullable: true })

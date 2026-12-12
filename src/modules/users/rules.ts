@@ -91,3 +91,48 @@ export function shouldNudge(
 
 export const NUDGE_MESSAGE =
   'تم استلام استجابة من أحد المتاجر لهذا الطلب. بادر بإرسال ردك بسرعة';
+
+// One scrapyard car post. The app sends the whole list on every change.
+export type ScrapyardCar = {
+  id: string;
+  title: string; // "make model year", shown as the post heading
+  make: string;
+  model: string;
+  year: number | null;
+  color: string;
+  parts: string[]; // parts available from this car
+  notes: string;
+  images: string[];
+  createdAt: string;
+};
+
+export const SCRAPYARD_MAX_CARS = 50;
+export const SCRAPYARD_MAX_PHOTOS = 6;
+
+// Trust boundary: keep only well-formed posts (title + at least one photo), trimmed and capped.
+export function sanitizeScrapyardCars(raw: unknown): ScrapyardCar[] {
+  if (!Array.isArray(raw)) return [];
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  return raw
+    .filter((c) => c && typeof c === 'object')
+    .map((c: any) => ({
+      id: str(c.id, 64) || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: str(c.title, 80),
+      make: str(c.make, 40),
+      model: str(c.model, 40),
+      year: Number.isInteger(c.year) && c.year >= 1950 && c.year <= 2100 ? c.year : null,
+      color: str(c.color, 30),
+      parts: (Array.isArray(c.parts) ? c.parts : [])
+        .map((p: unknown) => str(p, 40))
+        .filter(Boolean)
+        .slice(0, 30),
+      notes: str(c.notes, 300),
+      images: (Array.isArray(c.images) ? c.images : [])
+        .map((u: unknown) => str(u, 500))
+        .filter((u: string) => /^(https?:\/\/|\/uploads\/)/.test(u)) // cloudinary or local-fallback upload
+        .slice(0, SCRAPYARD_MAX_PHOTOS),
+      createdAt: str(c.createdAt, 40) || new Date().toISOString(),
+    }))
+    .filter((c) => c.title && c.images.length)
+    .slice(0, SCRAPYARD_MAX_CARS);
+}

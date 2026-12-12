@@ -1,4 +1,4 @@
-import { decideUnlock, isTrialActive, shouldNudge } from './rules';
+import { decideUnlock, isTrialActive, shouldNudge, sanitizeScrapyardCars, SCRAPYARD_MAX_CARS, SCRAPYARD_MAX_PHOTOS } from './rules';
 
 // Tripoli is UTC+2 all year.
 const at = (hhmm: string) => new Date(`2026-11-10T${hhmm}:00+02:00`);
@@ -48,4 +48,29 @@ describe('shouldNudge', () => {
     expect(shouldNudge({ ...t, nudges: 1, lastNudgedAt: at('11:45') }, req, s, now)).toBe(false);
     expect(shouldNudge({ ...t, nudges: 1, lastNudgedAt: at('11:30') }, req, s, now)).toBe(true);
   });
+});
+
+describe('sanitizeScrapyardCars', () => {
+  const ok = {
+    id: 'a', title: ' Camry 2015 ', make: 'Toyota', model: 'Camry', year: 2015, color: 'white',
+    parts: ['محرك'], notes: 'doors', images: ['https://x/1.jpg'], createdAt: '2026-12-12',
+  };
+  it('keeps a valid post, trimmed', () =>
+    expect(sanitizeScrapyardCars([ok])).toEqual([{ ...ok, title: 'Camry 2015' }]));
+  it('drops posts without a title or photo, and non-url images', () =>
+    expect(sanitizeScrapyardCars([{ ...ok, title: ' ' }, { ...ok, images: ['javascript:x', 5] }, 'junk', null])).toEqual([]));
+  it('caps photos and posts', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...ok, id: `${i}`, images: Array(9).fill('https://x/1.jpg') }));
+    const out = sanitizeScrapyardCars(many);
+    expect(out).toHaveLength(SCRAPYARD_MAX_CARS);
+    expect(out[0].images).toHaveLength(SCRAPYARD_MAX_PHOTOS);
+  });
+  it('accepts local-fallback upload paths', () =>
+    expect(sanitizeScrapyardCars([{ ...ok, images: ['/uploads/a.jpg'] }])[0].images).toEqual(['/uploads/a.jpg']));
+  it('drops a bad year and junk parts', () => {
+    const [c] = sanitizeScrapyardCars([{ ...ok, year: 1800, parts: ['', 7, 'أبواب'] }]);
+    expect(c.year).toBeNull();
+    expect(c.parts).toEqual(['أبواب']);
+  });
+  it('non-array clears the list', () => expect(sanitizeScrapyardCars('x')).toEqual([]));
 });

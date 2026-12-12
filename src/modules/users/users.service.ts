@@ -15,7 +15,7 @@ import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
 import { PointsEntry } from './entities/points-entry.entity';
 import { WorkshopMessage } from './entities/workshop-message.entity';
-import { AWARDS, AwardReason, DEFAULT_SETTINGS, SettingKey, Settings } from './rules';
+import { AWARDS, AwardReason, DEFAULT_SETTINGS, SettingKey, Settings, sanitizeScrapyardCars } from './rules';
 import {
   AccessoryRequest,
   RequestStatus,
@@ -266,6 +266,9 @@ export class UsersService implements OnModuleInit {
       if (updateData[key] !== undefined) {
         user[key] = updateData[key];
       }
+    }
+    if (updateData.scrapyardCars !== undefined) {
+      user.scrapyardCars = sanitizeScrapyardCars(updateData.scrapyardCars);
     }
 
     return this.usersRepository.save(user);
@@ -1350,6 +1353,33 @@ export class UsersService implements OnModuleInit {
         avatar: w.avatar || '',
         verificationStatus: w.verificationStatus || 'pending',
       }));
+  }
+
+  // Public scrapyard directory: every active scrapyard with its car posts (newest first).
+  // ponytail: returns all yards and the app filters; add server-side search/paging when yards number in the hundreds.
+  async listPublicScrapyards() {
+    const yards = await this.usersRepository.find({
+      where: { role: UserRole.SUPPLIER, supplierType: 'scrapyard' },
+      order: { createdAt: 'DESC' },
+    });
+    return yards
+      .filter((y) => y.isActive !== false)
+      .map((y) => ({
+        id: y.id,
+        companyName: y.companyName || y.fullName,
+        region: y.region || '',
+        city: y.city || '',
+        address: y.address || '',
+        latitude: y.latitude ?? null,
+        longitude: y.longitude ?? null,
+        phoneNumber: y.phoneNumber || '',
+        whatsapp: y.whatsapp || '',
+        avatar: y.avatar || '',
+        verificationStatus: y.verificationStatus || 'pending',
+        cars: y.scrapyardCars ?? [],
+      }))
+      // Yards with cars first, the most recently posted on top.
+      .sort((a, b) => (b.cars[0]?.createdAt ?? '').localeCompare(a.cars[0]?.createdAt ?? ''));
   }
 
   async getPublicWorkshopProfile(id: string) {
