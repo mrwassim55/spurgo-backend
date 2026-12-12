@@ -11,6 +11,7 @@ import '../../requests/models/accessory_request_model.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../offers/models/offer_model.dart';
 import '../../points/screens/points_history_screen.dart';
+import 'workshops_directory_screen.dart';
 import '../../../routes/app_routes.dart';
 import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
@@ -162,6 +163,14 @@ class HomeScreen extends GetView<HomeController> {
           'مركز المساعدة والأسئلة'),
       onTap: () => Get.to(() => const SupportScreen()),
     );
+    final workshops = _serviceTile(
+      icon: Icons.handyman_rounded,
+      color: _ink,
+      title: _tr('tile_workshops', 'Workshops directory', 'قائمة الورش'),
+      subtitle: _tr('tile_workshops_desc',
+          'Find and message nearby workshops', 'تصفح ورش الصيانة وتواصل معها'),
+      onTap: () => Get.to(() => const WorkshopsDirectoryScreen()),
+    );
     // Equal heights per row, and large accessibility fonts can't push a tile out of shape.
     Widget row(Widget a, Widget b) => IntrinsicHeight(
           child: Row(
@@ -179,7 +188,9 @@ class HomeScreen extends GetView<HomeController> {
         children: [
           row(history, wallet),
           const SizedBox(height: 10),
-          row(notifications, support)
+          row(notifications, support),
+          const SizedBox(height: 10),
+          workshops,
         ],
       ),
     );

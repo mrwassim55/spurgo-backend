@@ -33,6 +33,8 @@ abstract class ApiEndpoints {
   static const String adminPendingSuppliers = '/users/admin/pending-suppliers';
   static String adminApproveSupplier(String id) => '/users/admin/approve-supplier/$id';
   static String adminRejectSupplier(String id) => '/users/admin/reject-supplier/$id';
+  static const String workshops = '/users/workshops';
+  static String workshopSendMessage(String id) => '/users/workshop/$id/messages';
   static const String workshopMessages = '/users/workshop/messages';
   static String workshopMessageRead(String id) => '/users/workshop/messages/$id/read';
   static String workshopMessageReply(String id) => '/users/workshop/messages/$id/reply';
