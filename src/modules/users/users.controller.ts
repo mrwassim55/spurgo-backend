@@ -533,13 +533,13 @@ export class UsersController {
   @UseGuards(AuthGuard('jwt'))
   @Get('workshop/messages')
   async getMyWorkshopMessages(@Request() req: any) {
-    return this.usersService.getWorkshopMessages(req.user.userId);
+    return this.usersService.getWorkshopMessages(req.user.id || req.user.userId);
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Patch('workshop/messages/:msgId/read')
   async markWorkshopMessageRead(@Request() req: any, @Param('msgId') msgId: string) {
-    return this.usersService.markWorkshopMessageRead(req.user.userId, msgId);
+    return this.usersService.markWorkshopMessageRead(req.user.id || req.user.userId, msgId);
   }
 
   @UseGuards(AuthGuard('jwt'))
@@ -549,13 +549,13 @@ export class UsersController {
     @Param('msgId') msgId: string,
     @Body('reply') reply: string,
   ) {
-    return this.usersService.replyWorkshopMessage(req.user.userId, msgId, reply);
+    return this.usersService.replyWorkshopMessage(req.user.id || req.user.userId, msgId, reply);
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Delete('workshop/messages/:msgId')
   async deleteWorkshopMessage(@Request() req: any, @Param('msgId') msgId: string) {
-    return this.usersService.deleteWorkshopMessage(req.user.userId, msgId);
+    return this.usersService.deleteWorkshopMessage(req.user.id || req.user.userId, msgId);
   }
 
   @Get('workshop/:id/page')
