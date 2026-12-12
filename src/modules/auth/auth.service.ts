@@ -174,19 +174,8 @@ export class AuthService implements OnApplicationBootstrap {
     };
   }
 
-  async login(loginData: any): Promise<{ accessToken: string; user: any }> {
-    const { password } = loginData;
-    const rawInput = (
-      loginData.email ||
-      loginData.identifier ||
-      loginData.phone ||
-      loginData.phoneNumber ||
-      ''
-    ).trim();
+  private buildLoginWhereClauses(rawInput: string): any[] {
     const normalizedInput = rawInput.toLowerCase();
-
-    this.logger.log(`[LOGIN_ATTEMPT] identifier="${normalizedInput}"`);
-
     const whereClauses: any[] = [
       { email: normalizedInput },
       { phoneNumber: rawInput },
@@ -209,9 +198,24 @@ export class AuthService implements OnApplicationBootstrap {
         }
       }
     }
+    return whereClauses;
+  }
+
+  async login(loginData: any): Promise<{ accessToken: string; user: any }> {
+    const { password } = loginData;
+    const rawInput = (
+      loginData.email ||
+      loginData.identifier ||
+      loginData.phone ||
+      loginData.phoneNumber ||
+      ''
+    ).trim();
+    const normalizedInput = rawInput.toLowerCase();
+
+    this.logger.log(`[LOGIN_ATTEMPT] identifier="${normalizedInput}"`);
 
     const user = await this.usersRepository.findOne({
-      where: whereClauses,
+      where: this.buildLoginWhereClauses(rawInput),
     });
     if (!user) {
       this.logger.warn(`[LOGIN_FAILED] No user found with identifier="${normalizedInput}"`);
