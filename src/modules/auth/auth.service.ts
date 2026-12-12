@@ -19,6 +19,7 @@ import { EmailVerification } from '../users/entities/email-verification.entity';
 import { MailService } from './mail.service';
 import { SmsService } from './sms.service';
 import { UsersService } from '../users/users.service';
+import { toMsisdn } from './phone';
 
 const pick = (o: any, keys: string[]) =>
   Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
@@ -74,22 +75,29 @@ export class AuthService implements OnApplicationBootstrap {
     registrationData: any,
   ): Promise<{ message: string; email: string }> {
     const { email, password, fullName, role, ...extra } = registrationData;
-    const normalizedEmail = email ? email.toLowerCase().trim() : '';
-
-    // Check if user exists (only verified users exist in this table now)
-    const existingUser = await this.usersRepository.findOne({
-      where: { email: normalizedEmail },
-    });
-    if (existingUser) {
-      throw new ConflictException('User with this email already exists');
-    }
+    const normalizedEmail = email && typeof email === 'string' ? email.toLowerCase().trim() : '';
 
     // Check if phone number is already registered by a verified user
     const phoneNumber = registrationData.phoneNumber
-      ? registrationData.phoneNumber.trim()
+      ? String(registrationData.phoneNumber).trim()
       : registrationData.phone
-      ? registrationData.phone.trim()
+      ? String(registrationData.phone).trim()
       : '';
+
+    if (!normalizedEmail && !phoneNumber) {
+      throw new BadRequestException('Email or phone number is required');
+    }
+
+    // Check if user exists (only verified users exist in this table now)
+    if (normalizedEmail) {
+      const existingUser = await this.usersRepository.findOne({
+        where: { email: normalizedEmail },
+      });
+      if (existingUser) {
+        throw new ConflictException('User with this email already exists');
+      }
+    }
+
     if (phoneNumber) {
       const existingUserByPhone = await this.usersRepository.findOne({
         where: { phoneNumber },
@@ -104,12 +112,26 @@ export class AuthService implements OnApplicationBootstrap {
 
     // Prepare user creation payload (we store it instead of writing to users table)
     const pendingUserPayload = {
-      email: normalizedEmail,
+      email: normalizedEmail || null,
       password: hashedPassword,
       fullName,
       phoneNumber,
       // Whitelist: the body must never set id/role/points/approval flags.
-      ...pick(extra, ['whatsapp', 'region', 'city', 'address', 'companyName', 'companyLogo', 'taxId', 'specializations', 'avatar']),
+      ...pick(extra, [
+        'whatsapp',
+        'region',
+        'city',
+        'address',
+        'latitude',
+        'longitude',
+        'supplierType',
+        'companyName',
+        'companyLogo',
+        'taxId',
+        'specializations',
+        'scrapyardCarImages',
+        'avatar',
+      ]),
       role: role === UserRole.SUPPLIER ? UserRole.SUPPLIER : UserRole.CUSTOMER,
       points: 0, // signup points are awarded through the ledger on verification
     };
@@ -117,13 +139,14 @@ export class AuthService implements OnApplicationBootstrap {
     // Generate 6-digit OTP
     const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes expiry
+    const verificationKey = normalizedEmail || toMsisdn(phoneNumber) || phoneNumber;
 
-    // Delete any existing code for this email to prevent unique constraint conflict
-    await this.emailVerificationRepository.delete({ email: normalizedEmail });
+    // Delete any existing code for this key to prevent unique constraint conflict
+    await this.emailVerificationRepository.delete({ email: verificationKey });
 
     // Save OTP and pending registration payload
     const verification = this.emailVerificationRepository.create({
-      email: normalizedEmail,
+      email: verificationKey,
       code,
       expiresAt,
       lastSentAt: new Date(),
@@ -139,13 +162,15 @@ export class AuthService implements OnApplicationBootstrap {
     }
 
     // Send Email OTP asynchronously (will cleanly skip if ENABLE_EMAIL_OTP=false)
-    this.mailService.sendOtp(normalizedEmail, code).catch((e) => {
-      console.error('Failed to send verification email during registration:', e);
-    });
+    if (normalizedEmail) {
+      this.mailService.sendOtp(normalizedEmail, code).catch((e) => {
+        console.error('Failed to send verification email during registration:', e);
+      });
+    }
 
     return {
       message: 'Verification code sent successfully',
-      email: normalizedEmail,
+      email: verificationKey,
     };
   }
 
@@ -162,12 +187,31 @@ export class AuthService implements OnApplicationBootstrap {
 
     this.logger.log(`[LOGIN_ATTEMPT] identifier="${normalizedInput}"`);
 
+    const whereClauses: any[] = [
+      { email: normalizedInput },
+      { phoneNumber: rawInput },
+    ];
+    if (normalizedInput !== rawInput) {
+      whereClauses.push({ phoneNumber: normalizedInput });
+    }
+    if (rawInput && !rawInput.includes('@')) {
+      const msisdn = toMsisdn(rawInput);
+      if (msisdn) {
+        const variants = new Set<string>([msisdn, `+${msisdn}`]);
+        if (msisdn.startsWith('218') && msisdn.length > 3) {
+          variants.add(`0${msisdn.slice(3)}`);
+          variants.add(msisdn.slice(3));
+        }
+        for (const variant of variants) {
+          if (variant !== rawInput && variant !== normalizedInput) {
+            whereClauses.push({ phoneNumber: variant });
+          }
+        }
+      }
+    }
+
     const user = await this.usersRepository.findOne({
-      where: [
-        { email: normalizedInput },
-        { phoneNumber: rawInput },
-        { phoneNumber: normalizedInput },
-      ],
+      where: whereClauses,
     });
     if (!user) {
       this.logger.warn(`[LOGIN_FAILED] No user found with identifier="${normalizedInput}"`);
@@ -259,11 +303,13 @@ export class AuthService implements OnApplicationBootstrap {
     const payload = JSON.parse(verification.registrationData);
 
     // Double check that user hasn't registered/verified in the meantime
-    const existingUser = await this.usersRepository.findOne({
-      where: { email: normalizedEmail },
-    });
-    if (existingUser) {
-      throw new ConflictException('User with this email already exists');
+    if (payload.email) {
+      const existingUser = await this.usersRepository.findOne({
+        where: { email: payload.email },
+      });
+      if (existingUser) {
+        throw new ConflictException('User with this email already exists');
+      }
     }
 
     // Double check that phone number hasn't been registered in the meantime
@@ -376,10 +422,12 @@ export class AuthService implements OnApplicationBootstrap {
     }
 
     if (existingVerification.purpose === 'password_reset') {
-      this.mailService.sendPasswordReset(mailTo, code).catch((e) => {
-        console.error('Failed to send verification email during resend:', e);
-      });
-    } else {
+      if (mailTo && mailTo.includes('@')) {
+        this.mailService.sendPasswordReset(mailTo, code).catch((e) => {
+          console.error('Failed to send verification email during resend:', e);
+        });
+      }
+    } else if (normalizedEmail && normalizedEmail.includes('@')) {
       this.mailService.sendOtp(normalizedEmail, code).catch((e) => {
         console.error('Failed to send verification email during resend:', e);
       });
@@ -439,9 +487,11 @@ export class AuthService implements OnApplicationBootstrap {
       });
     }
 
-    this.mailService.sendPasswordReset(user.email, code).catch((e) => {
-      console.error('Failed to send password reset email:', e);
-    });
+    if (user.email) {
+      this.mailService.sendPasswordReset(user.email, code).catch((e) => {
+        console.error('Failed to send password reset email:', e);
+      });
+    }
 
     return { message: 'Password reset code sent successfully' };
   }

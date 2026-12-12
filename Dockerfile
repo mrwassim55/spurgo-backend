@@ -29,8 +29,12 @@ COPY --from=builder /app/landing-dist ./landing-dist
 COPY --from=builder /app/admin-dist ./admin-dist
 COPY --from=builder /app/uploads ./uploads
 
+RUN mkdir -p /app/data /app/uploads
+VOLUME ["/app/data", "/app/uploads"]
+
 ENV PORT=3000
 ENV NODE_ENV=production
+ENV DATABASE_PATH=/app/data/spurgo.db
 EXPOSE 3000
 
 CMD ["sh", "-c", "if [ -f dist/src/main.js ]; then node dist/src/main.js; elif [ -f dist/main.js ]; then node dist/main.js; else echo 'Fatal: main.js not found in dist!' && ls -la dist && exit 1; fi"]

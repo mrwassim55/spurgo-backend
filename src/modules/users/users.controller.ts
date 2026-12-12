@@ -318,6 +318,32 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @RequirePermissions('users')
+  @Patch('admin/users/:id/supplier-type')
+  async updateSupplierType(
+    @Param('id') id: string,
+    @Body('supplierType') supplierType: string,
+  ) {
+    if (!supplierType) {
+      throw new BadRequestException('Supplier type is required');
+    }
+    const user = await this.usersService.updateSupplierType(id, supplierType);
+    const { password, ...userWithoutPassword } = user;
+    return userWithoutPassword;
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @RequirePermissions('users')
+  @Delete('admin/users/:id')
+  async deleteUserPermanently(@Param('id') id: string, @Request() req: any) {
+    const requesterId = req.user?.userId || req.user?.id;
+    if (requesterId && requesterId === id) {
+      throw new BadRequestException('Cannot delete your own account');
+    }
+    return this.usersService.deleteUserPermanently(id);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.ADMIN)
   @Delete('admin/matches/:id')
   async deleteMatch(@Param('id') id: string) {

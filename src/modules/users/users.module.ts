@@ -9,12 +9,14 @@ import { UsersController } from './users.controller';
 import { LegalService } from './legal.service';
 import { LegalController } from './legal.controller';
 
+import { NotificationsModule } from '../notifications/notifications.module';
 import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, SystemConfig, AdminNotification, PointsEntry]),
     CloudinaryModule,
+    NotificationsModule,
   ],
   providers: [UsersService, LegalService],
   controllers: [UsersController, LegalController],

@@ -20,6 +20,7 @@ import { PaymentPlan } from './entities/payment-plan.entity';
 import { User } from '../users/entities/user.entity';
 import { SystemConfig } from '../users/entities/system-config.entity';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
 import { UsersService } from '../users/users.service';
 import { resultPage, sandboxCheckoutPage } from './payment-pages';
 
@@ -656,20 +657,18 @@ export class PaymentsService implements OnModuleInit {
     }
 
     this.logger.log(`Completed payment ${ref} via ${transaction.paymentMethod} for user ${user.id}`);
-    await this.notificationsService
-      .sendSystemNotification(
-        user.id,
-        'تم الدفع بنجاح!',
-        `تم تأكيد عملية الدفع بنجاح بقيمة ${transaction.amount} د.ل عبر ${GATEWAY_NAMES[String(transaction.paymentMethod).toLowerCase()] || 'بوابة الدفع'}.`,
-        'PAYMENT_SUCCESS',
-        {
-          customRef: ref,
-          points: String(transaction.pointsCredited),
-          planId: transaction.planId,
-          gateway: String(transaction.paymentMethod || ''),
-        },
-      )
-      .catch((e: any) => this.logger.warn(`Payment ${ref} notification failed: ${e.message}`));
+    await this.notificationsService.notify(
+      user.id,
+      NotificationType.PAYMENT_SUCCESS,
+      'تم الدفع بنجاح',
+      `تم تأكيد دفع ${transaction.amount} د.ل عبر ${GATEWAY_NAMES[String(transaction.paymentMethod).toLowerCase()] || 'بوابة الدفع'}.${transaction.pointsCredited > 0 ? ` أُضيفت ${transaction.pointsCredited} نقطة إلى محفظتك.` : ''}`,
+      {
+        customRef: ref,
+        points: String(transaction.pointsCredited),
+        planId: transaction.planId,
+        gateway: String(transaction.paymentMethod || ''),
+      },
+    ).catch((e: any) => this.logger.warn(`Payment ${ref} notification failed: ${e?.message}`)); // paid stays paid
   }
 
   private async findOwnTransaction(customRef: string, userId: string): Promise<PaymentTransaction> {

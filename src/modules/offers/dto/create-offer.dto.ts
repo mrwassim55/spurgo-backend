@@ -28,9 +28,10 @@ export class CreateOfferDto {
   @IsString()
   notes?: string;
 
-  @IsNotEmpty()
+  // Filled from the request when a store leaves it empty.
+  @IsOptional()
   @IsString()
-  description: string;
+  description?: string;
 
   @IsNotEmpty()
   @IsString()

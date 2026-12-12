@@ -18,6 +18,8 @@ import { PaymentTransaction, PaymentStatus } from '../payments/entities/payment-
 import { PaymentPlan } from '../payments/entities/payment-plan.entity';
 import { UsersService } from '../users/users.service';
 import { RequestsService, requestRef } from '../requests/requests.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
+import { displayName } from '../notifications/notification-text';
 import { decideUnlock, isTrialActive } from '../users/rules';
 
 export type Viewer = { id: string; role: string; permissions?: string[] };
@@ -155,6 +157,7 @@ export class OffersService {
           ...dto,
           supplier: { id: supplierId } as User,
           request: request ? ({ id: request.id } as AccessoryRequest) : undefined,
+          description: dto.description?.trim() || request?.description || '',
           inStore: dto.inStore ?? !request,
           quantity: dto.quantity ?? 1,
           vehicleBrand: dto.vehicleBrand || request?.vehicleBrand || undefined,
@@ -179,15 +182,13 @@ export class OffersService {
       // No store name or price in the customer's notification: that is what unlocking is for.
       if (request.user && !existingOffer) {
         const brandModel = `${request.vehicleBrand || ''} ${request.vehicleModel || ''}`.trim();
-        await this.notificationsService
-          .sendSystemNotification(
-            request.user.id,
-            'عرض جديد على طلبك',
-            `🏷️ وصلك عرض جديد لطلب ${brandModel} #${requestRef(request.id)}`,
-            'new_offer',
-            { requestId: request.id, offerId: saved.id },
-          )
-          .catch((e) => console.error('Failed to notify customer about offer:', e));
+        await this.notificationsService.notify(
+          request.user.id,
+          NotificationType.NEW_OFFER,
+          'عرض جديد على طلبك',
+          `وصلك عرض جديد لطلب ${brandModel} #${requestRef(request.id)}. افتح «طلباتي» لمقارنة العروض.`,
+          { requestId: request.id, offerId: saved.id },
+        );
       }
     }
 
@@ -313,8 +314,25 @@ export class OffersService {
         await this.unlocksRepository.remove(unlock);
         throw e;
       }
+      await this.notifyStoresUnlocked(offer);
     }
     return { ...offer, locked: false };
+  }
+
+  /** A customer just opened store details: every store now visible to them on this request is told. */
+  private async notifyStoresUnlocked(offer: Offer) {
+    const stores = offer.request
+      ? (await this.offersRepository.find({ where: { request: { id: offer.request.id } }, relations: ['supplier'] }))
+          .map((o) => o.supplier?.id)
+      : [offer.supplier?.id];
+    const about = offer.request ? ` لطلب #${requestRef(offer.request.id)}` : '';
+    await this.notificationsService.notifyMany(
+      stores,
+      NotificationType.OFFER_UNLOCKED,
+      'عميل مهتم بعرضك',
+      `اطّلع عميل على بيانات متجرك${about}، وقد يتواصل معك قريباً.`,
+      { requestId: offer.request?.id, offerId: offer.id },
+    );
   }
 
   // Sale + rating (client doc §8 / §8.1) -----------------------------------------------------
@@ -334,18 +352,23 @@ export class OffersService {
     if (!isStaff(actor) && offer.request.user?.id !== actor.id) {
       throw new ForbiddenException('Only the customer or an agent can confirm the sale');
     }
-    if (offer.completedAt) return offer;
+    if (offer.completedAt) {
+      if (offer.request) offer.request.status = RequestStatus.COMPLETED;
+      return { ...offer, locked: false };
+    }
 
     offer.completedAt = new Date();
     offer.status = OfferStatus.ACCEPTED;
     await this.offersRepository.save(offer);
     // Completing the request also stops store nudges.
     await this.requestsRepository.update(offer.request.id, { status: RequestStatus.COMPLETED });
-    await this.usersService.award(offer.supplier.id, 'sale', { requestId: offer.request.id, ref: offer.id });
+    offer.request.status = RequestStatus.COMPLETED;
+    const earned = await this.usersService.award(offer.supplier.id, 'sale', { requestId: offer.request.id, ref: offer.id });
     if (isStaff(actor)) {
       await this.requestsService.addLog(offer.request.id, actor, 'system', 'أكد المندوب إتمام البيع');
     }
-    return offer;
+    await this.notifySaleConfirmed(offer, isStaff(actor), earned?.amount ?? 0);
+    return { ...offer, locked: false };
   }
 
   async requestRating(offerId: string, supplierId: string) {
@@ -357,11 +380,11 @@ export class OffersService {
     offer.ratingRequestedAt = new Date();
     await this.offersRepository.save(offer);
     if (offer.request.user) {
-      await this.notificationsService.sendSystemNotification(
+      await this.notificationsService.notify(
         offer.request.user.id,
+        NotificationType.RATE_REQUEST,
         'كيف كانت تجربتك؟',
-        `قيّم تجربتك مع طلب #${requestRef(offer.request.id)} واحصل على نقاط`,
-        'rate_request',
+        `قيّم تجربتك مع ${displayName(offer.supplier)} لطلب #${requestRef(offer.request.id)} واحصل على نقاط.`,
         { requestId: offer.request.id, offerId: offer.id },
       );
     }
@@ -383,7 +406,51 @@ export class OffersService {
     const opts = { requestId: offer.request.id, ref: offer.id };
     await this.usersService.award(customerId, 'customer_rating', opts);
     await this.usersService.award(offer.supplier.id, 'rated', opts);
+    await this.notificationsService.notify(
+      offer.supplier.id,
+      NotificationType.NEW_RATING,
+      'تقييم جديد لمتجرك',
+      `قيّم العميل تعامله معك بـ ${value} من 5 لطلب #${requestRef(offer.request.id)}.`,
+      { requestId: offer.request.id, offerId: offer.id },
+    );
     return offer;
+  }
+
+  private async notifySaleConfirmed(offer: Offer, byAgent: boolean, points: number) {
+    const requestId = offer.request.id;
+    const ref = `#${requestRef(requestId)}`;
+    const data = { requestId, offerId: offer.id };
+    const others = (
+      await this.offersRepository.find({ where: { request: { id: requestId } }, relations: ['supplier'] })
+    )
+      .map((o) => o.supplier?.id)
+      .filter((id) => id && id !== offer.supplier.id);
+
+    await Promise.all([
+      this.notificationsService.notify(
+        offer.supplier.id,
+        NotificationType.SALE_CONFIRMED,
+        'تم تأكيد البيع',
+        `أكد العميل شراء القطعة لطلب ${ref}${points > 0 ? ` وحصلت على ${points} نقطة` : ''}. يمكنك الآن طلب تقييم من العميل.`,
+        data,
+      ),
+      byAgent && offer.request.user?.id
+        ? this.notificationsService.notify(
+            offer.request.user.id,
+            NotificationType.SALE_CONFIRMED,
+            'تم تأكيد شراء طلبك',
+            `أكد مندوب سبورجو إتمام شراء طلبك ${ref} من ${displayName(offer.supplier)}.`,
+            data,
+          )
+        : null,
+      this.notificationsService.notifyMany(
+        others,
+        NotificationType.REQUEST_CLOSED,
+        'تم إغلاق الطلب',
+        `اشترى العميل القطعة لطلب ${ref} من متجر آخر. شكراً لعرضك.`,
+        { requestId },
+      ),
+    ]);
   }
 
   // Existing -------------------------------------------------------------------------------

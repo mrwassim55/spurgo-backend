@@ -20,8 +20,8 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true })
-  email: string;
+  @Column({ unique: true, nullable: true })
+  email: string | null;
 
   @Exclude()
   @Column()
@@ -55,6 +55,9 @@ export class User {
 
   // Supplier specific fields
   @Column({ nullable: true })
+  supplierType: string; // 'shop' (محل) | 'workshop' (ورشة) | 'scrapyard' (ربش)
+
+  @Column({ nullable: true })
   companyName: string;
 
   @Column({ nullable: true })
@@ -66,6 +69,9 @@ export class User {
   @Column({ nullable: true })
   specializations: string; // Stored as comma separated or JSON string
 
+  @Column({ type: 'simple-array', nullable: true })
+  scrapyardCarImages: string[];
+
   // Location fields
   @Column({ nullable: true })
   region: string;
@@ -75,6 +81,12 @@ export class User {
 
   @Column({ nullable: true })
   address: string;
+
+  @Column({ type: 'float', nullable: true })
+  latitude: number | null;
+
+  @Column({ type: 'float', nullable: true })
+  longitude: number | null;
 
   @Column({ default: 0 })
   points: number; // balance; movements live in points_entries

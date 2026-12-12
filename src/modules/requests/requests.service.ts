@@ -17,6 +17,8 @@ import { User, UserRole } from '../users/entities/user.entity';
 import { Offer } from '../offers/entities/offer.entity';
 import { UsersService } from '../users/users.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
+import { requestRef } from '../notifications/notification-text';
 import { NUDGE_MESSAGE, shouldNudge } from '../users/rules';
 
 const STORE_FIELDS = (u?: User | null) =>
@@ -32,7 +34,7 @@ const STORE_FIELDS = (u?: User | null) =>
       }
     : null;
 
-export const requestRef = (id: string) => id.slice(0, 8).toUpperCase();
+export { requestRef };
 
 @Injectable()
 export class RequestsService implements OnModuleInit, OnModuleDestroy {
@@ -119,21 +121,36 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
       targets.map((s) => this.targetsRepository.create({ request: { id: request.id }, supplier: { id: s.id } })),
     );
 
+    const ref = `#${requestRef(request.id)}`;
     const summary = `${request.vehicleBrand} ${request.vehicleModel} ${request.vehicleYear} — ${request.category}`;
     const data = { requestId: request.id };
-    for (const s of targets) {
-      await this.notificationsService.sendSystemNotification(s.id, 'طلب قطعة جديد', summary, 'new_request', data);
-    }
-    const agents = await this.usersRepository.find({ where: { role: UserRole.STAFF, isActive: true } });
-    for (const a of agents) {
-      await this.notificationsService.sendSystemNotification(
-        a.id,
-        'طلب جديد للمتابعة',
-        `#${requestRef(request.id)} ${summary}`,
-        'agent_new_request',
-        data,
-      );
-    }
+    const agents = await this.usersRepository.find({ where: { role: UserRole.STAFF, isActive: true }, select: ['id'] });
+
+    await Promise.all([
+      this.notificationsService.notifyMany(targets.map((s) => s.id), NotificationType.NEW_REQUEST, 'طلب قطعة جديد', `${ref} ${summary}`, data),
+      this.notificationsService.notifyMany(agents.map((a) => a.id), NotificationType.AGENT_NEW_REQUEST, 'طلب جديد للمتابعة', `${ref} ${summary}`, data),
+      // The customer knows the request went out, and to how many stores.
+      request.user?.id
+        ? this.notificationsService.notify(
+            request.user.id,
+            NotificationType.REQUEST_SENT,
+            'تم إرسال طلبك',
+            targets.length
+              ? `أرسلنا طلبك ${ref} إلى ${targets.length} متجر. سنُعلمك فور وصول العروض.`
+              : `استلمنا طلبك ${ref}، وسيضيف مندوب سبورجو المتاجر المناسبة له.`,
+            data,
+          )
+        : null,
+    ]);
+  }
+
+  /** Stores the request was sent to and that haven't declined it (they're still waiting on it). */
+  private async activeStoreIds(requestId: string): Promise<string[]> {
+    const targets = await this.targetsRepository.find({
+      where: { request: { id: requestId }, status: In([TargetStatus.PENDING, TargetStatus.OFFERED]) },
+      relations: ['supplier'],
+    });
+    return targets.map((t) => t.supplier?.id);
   }
 
   async nudgeTick(now = new Date()): Promise<number> {
@@ -171,11 +188,11 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
         t.nudges += 1;
         t.lastNudgedAt = now;
         await this.targetsRepository.save(t);
-        await this.notificationsService.sendSystemNotification(
+        await this.notificationsService.notify(
           t.supplier.id,
+          NotificationType.REQUEST_NUDGE,
           'تذكير بالطلب',
-          NUDGE_MESSAGE,
-          'request_nudge',
+          `${NUDGE_MESSAGE} #${requestRef(t.request.id)}`,
           { requestId: t.request.id },
         );
         sent++;
@@ -219,6 +236,21 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
     target.respondedAt = new Date();
     await this.targetsRepository.save(target);
     await this.usersService.award(supplierId, 'decline', { requestId });
+
+    // Every store declined and nobody offered: an agent has to add stores.
+    const remaining = await this.targetsRepository.count({
+      where: { request: { id: requestId }, status: In([TargetStatus.PENDING, TargetStatus.OFFERED]) },
+    });
+    if (remaining === 0) {
+      const agents = await this.usersRepository.find({ where: { role: UserRole.STAFF, isActive: true }, select: ['id'] });
+      await this.notificationsService.notifyMany(
+        agents.map((a) => a.id),
+        NotificationType.ALL_STORES_DECLINED,
+        'كل المتاجر اعتذرت عن طلب',
+        `الطلب #${requestRef(requestId)} لم يعد له متجر متاح. أضف متاجر أخرى له.`,
+        { requestId },
+      );
+    }
     return target;
   }
 
@@ -300,11 +332,11 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
       this.targetsRepository.create({ request: { id: requestId }, supplier: { id: supplierId } }),
     );
     await this.addLog(requestId, author, 'system', `تمت إضافة المتجر ${supplier.companyName || supplier.fullName} للطلب`);
-    await this.notificationsService.sendSystemNotification(
+    await this.notificationsService.notify(
       supplierId,
+      NotificationType.NEW_REQUEST,
       'طلب قطعة جديد',
-      `${request.vehicleBrand} ${request.vehicleModel} ${request.vehicleYear} — ${request.category}`,
-      'new_request',
+      `#${requestRef(requestId)} ${request.vehicleBrand} ${request.vehicleModel} ${request.vehicleYear} — ${request.category}`,
       { requestId },
     );
     return target;
@@ -323,11 +355,11 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
     );
     // "update" is the agent telling the customer about progress (client doc §6.4).
     if (type === 'update' && request.user) {
-      await this.notificationsService.sendSystemNotification(
+      await this.notificationsService.notify(
         request.user.id,
+        NotificationType.REQUEST_UPDATE,
         `تحديث على طلبك #${requestRef(requestId)}`,
         note.trim(),
-        'request_update',
         { requestId },
       );
     }
@@ -341,7 +373,32 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
     request.status = RequestStatus.CANCELLED; // stops offers and store nudges
     await this.requestsRepository.save(request);
     await this.addLog(requestId, author, 'system', 'تم إغلاق الطلب من الإدارة');
+    await this.notifyCancelled(request, true);
     return request;
+  }
+
+  /** Customer (when someone else closed it) and the stores still waiting on the request. */
+  private async notifyCancelled(request: AccessoryRequest, tellCustomer: boolean) {
+    const ref = `#${requestRef(request.id)}`;
+    const data = { requestId: request.id };
+    await Promise.all([
+      this.notificationsService.notifyMany(
+        await this.activeStoreIds(request.id),
+        NotificationType.REQUEST_CANCELLED,
+        'تم إلغاء الطلب',
+        `تم إلغاء الطلب ${ref}، لا حاجة لإرسال عرض عليه.`,
+        data,
+      ),
+      tellCustomer && request.user?.id
+        ? this.notificationsService.notify(
+            request.user.id,
+            NotificationType.REQUEST_CANCELLED,
+            'تم إغلاق طلبك',
+            `تم إغلاق طلبك ${ref}. يمكنك إنشاء طلب جديد في أي وقت.`,
+            data,
+          )
+        : null,
+    ]);
   }
 
   // Existing endpoints -------------------------------------------------------
@@ -381,6 +438,7 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
       throw new ForbiddenException('You are not authorized to delete this request');
     }
 
+    await this.notifyCancelled(request, false); // before the targets disappear with the request
     await this.requestsRepository.remove(request);
   }
 

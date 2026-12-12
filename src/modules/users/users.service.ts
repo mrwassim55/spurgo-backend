@@ -3,10 +3,13 @@ import {
   NotFoundException,
   BadRequestException,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, EntityManager, Not, IsNull, MoreThanOrEqual, MoreThan, In } from 'typeorm';
 import { User, UserRole } from './entities/user.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
 import { sanitizePermissions } from '../../common/permissions';
 import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
@@ -38,6 +41,7 @@ export class UsersService implements OnModuleInit {
     @InjectRepository(PointsEntry)
     private readonly pointsRepository: Repository<PointsEntry>,
     private readonly entityManager: EntityManager,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async onModuleInit() {
@@ -174,6 +178,7 @@ export class UsersService implements OnModuleInit {
 
     for (const item of seedList) {
       try {
+        if (!item.email) continue;
         const existing = await this.usersRepository.findOne({
           where: { email: item.email },
         });
@@ -220,10 +225,17 @@ export class UsersService implements OnModuleInit {
     return user;
   }
 
-  async updateFcmToken(userId: string, fcmToken: string): Promise<User> {
-    const user = await this.findById(userId);
-    user.fcmToken = fcmToken;
-    return this.usersRepository.save(user);
+  /**
+   * Registers this phone for the user's pushes. A phone belongs to one signed-in account, so the token
+   * is taken off any other account first. An empty token (on logout) stops pushes to this account.
+   */
+  async updateFcmToken(userId: string, fcmToken: string | null | undefined): Promise<User> {
+    const token = fcmToken?.trim() || null;
+    if (token) {
+      await this.usersRepository.update({ fcmToken: token, id: Not(userId) }, { fcmToken: null as any });
+    }
+    await this.usersRepository.update({ id: userId }, { fcmToken: token as any });
+    return this.findById(userId);
   }
 
   async updateProfile(id: string, updateData: any): Promise<User> {
@@ -236,9 +248,13 @@ export class UsersService implements OnModuleInit {
       'region',
       'city',
       'address',
+      'latitude',
+      'longitude',
+      'supplierType',
       'companyName',
       'taxId',
       'specializations',
+      'scrapyardCarImages',
       'avatar',
       'verificationDocuments',
     ];
@@ -724,6 +740,69 @@ export class UsersService implements OnModuleInit {
     return this.usersRepository.save(user);
   }
 
+  async updateSupplierType(id: string, supplierType: string): Promise<User> {
+    const allowedTypes = ['shop', 'workshop', 'scrapyard'];
+    if (!allowedTypes.includes(supplierType)) {
+      throw new BadRequestException(
+        `Invalid supplier type. Allowed values: ${allowedTypes.join(', ')}`,
+      );
+    }
+    const user = await this.findById(id);
+    user.supplierType = supplierType;
+    return this.usersRepository.save(user);
+  }
+
+  async deleteUserPermanently(id: string): Promise<{ deleted: true; id: string }> {
+    const existing = await this.findById(id);
+
+    await this.usersRepository.manager.transaction(async (manager) => {
+      // 1. Notifications (sender, receiver, assignedMod)
+      await manager.update(Notification, { assignedMod: { id } as any }, { assignedMod: null });
+      await manager.delete(Notification, { sender: { id } as any });
+      await manager.delete(Notification, { receiver: { id } as any });
+
+      // 2. Reports filed by user
+      await manager.update(Report, { reporter: { id } as any }, { reporter: null as any });
+
+      // 3. Offers created by supplier, plus offers on user's requests
+      await manager.delete(Offer, { supplier: { id } as any });
+      const userRequests = await manager.find(AccessoryRequest, {
+        where: { user: { id } as any },
+        select: ['id'],
+      });
+      if (userRequests.length > 0) {
+        const reqIds = userRequests.map((r) => r.id);
+        await manager.delete(Offer, { request: { id: In(reqIds) } as any });
+        await manager.delete(RequestTarget, { request: { id: In(reqIds) } as any });
+      }
+      await manager.delete(AccessoryRequest, { user: { id } as any });
+
+      // 4. Other user-scoped tables
+      await manager.delete(RequestTarget, { supplier: { id } as any });
+      await manager.delete(ContactUnlock, { user: { id } as any });
+      await manager.delete(PointsEntry, { user: { id } as any });
+      await manager.delete(PaymentTransaction, { user: { id } as any });
+      await manager.delete(MarketplaceInquiry, { userId: id });
+
+      // 5. Pending OTP / verification records if any
+      const verificationKeys = [existing.email, existing.phoneNumber].filter(Boolean) as string[];
+      if (verificationKeys.length > 0) {
+        await manager
+          .createQueryBuilder()
+          .delete()
+          .from('email_verifications')
+          .where('email IN (:...keys)', { keys: verificationKeys })
+          .execute()
+          .catch(() => {});
+      }
+
+      // 6. Delete user row
+      await manager.delete(User, { id });
+    });
+
+    return { deleted: true, id };
+  }
+
   async createAdminCreatedUser(data: any): Promise<User> {
     const { email, password, fullName, role, address, city, phoneNumber } = data;
     const normalizedEmail = email ? email.toLowerCase().trim() : '';
@@ -1156,7 +1235,14 @@ export class UsersService implements OnModuleInit {
     }
     user.isApproved = true;
     user.verificationStatus = 'approved';
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+    await this.notificationsService?.notify(
+      user.id,
+      NotificationType.STORE_VERIFIED,
+      'تم توثيق متجرك',
+      'تهانينا! تم توثيق متجرك على سبورجو، وستصلك طلبات العملاء المناسبة لتخصصك.',
+    );
+    return saved;
   }
 
   async rejectSupplier(userId: string): Promise<User> {
@@ -1170,7 +1256,14 @@ export class UsersService implements OnModuleInit {
     }
     user.verificationStatus = 'rejected';
     user.isApproved = true;
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+    await this.notificationsService?.notify(
+      user.id,
+      NotificationType.STORE_NOT_VERIFIED,
+      'لم يتم توثيق متجرك',
+      'يمكنك متابعة استقبال الطلبات، لكن شارة التوثيق لن تظهر. راجع وثائق متجرك وأعد رفعها.',
+    );
+    return saved;
   }
 
   async updatePermissions(

@@ -4,6 +4,8 @@ import { getMessaging, Message, MulticastMessage } from 'firebase-admin/messagin
 import * as fs from 'fs';
 import * as path from 'path';
 
+export type PushResult = 'sent' | 'skipped' | 'dead-token' | 'failed';
+
 @Injectable()
 export class FcmService implements OnModuleInit {
   private readonly logger = new Logger(FcmService.name);
@@ -73,59 +75,61 @@ export class FcmService implements OnModuleInit {
     return clean;
   }
 
+  // One place for the device-level options (sound, channel, priority) of every push.
+  private platformOptions(): Pick<Message, 'android' | 'apns'> {
+    return {
+      android: {
+        priority: 'high',
+        notification: { sound: 'shopify_chaching', channelId: 'spurgo_chaching_v2' },
+      },
+      apns: {
+        headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
+        payload: { aps: { sound: 'shopify_chaching.wav', badge: 1, contentAvailable: true } },
+      },
+    };
+  }
+
+  /** The token no longer belongs to an installed app (uninstalled, rotated, malformed). */
+  static isDeadTokenError(error: any): boolean {
+    const code = error?.errorInfo?.code ?? error?.code ?? '';
+    return [
+      'messaging/registration-token-not-registered',
+      'messaging/invalid-registration-token',
+      'messaging/invalid-argument',
+    ].includes(code);
+  }
+
+  /**
+   * Push to one device. 'dead-token' tells the caller to forget the token so it isn't retried forever.
+   * 'skipped' = no token, or Firebase isn't configured (logged as a mock push in development).
+   */
   async sendPushNotification(
     fcmToken: string | null | undefined,
     title: string,
     body: string,
     data?: Record<string, any>,
-  ): Promise<boolean> {
-    if (!fcmToken || fcmToken.trim() === '') {
-      return false;
-    }
-
+  ): Promise<PushResult> {
+    if (!fcmToken || fcmToken.trim() === '') return 'skipped';
     if (!this.isInitialized) {
-      this.logger.log(
-        `[FCM Mock Push] To Token: ${fcmToken.substring(0, 10)}... | Title: "${title}" | Body: "${body}"`,
-      );
-      return false;
+      this.logger.log(`[FCM Mock Push] To ${fcmToken.substring(0, 10)}… | "${title}" | "${body}"`);
+      return 'skipped';
     }
-
     try {
-      const message: Message = {
+      const id = await getMessaging().send({
         token: fcmToken,
-        notification: {
-          title,
-          body,
-        },
+        notification: { title, body },
         data: this.sanitizeData(data),
-        android: {
-          priority: 'high',
-          notification: {
-            sound: 'shopify_chaching',
-            channelId: 'spurgo_chaching_v2',
-          },
-        },
-        apns: {
-          headers: {
-            'apns-priority': '10',
-            'apns-push-type': 'alert',
-          },
-          payload: {
-            aps: {
-              sound: 'shopify_chaching.wav',
-              badge: 1,
-              contentAvailable: true,
-            },
-          },
-        },
-      };
-
-      const response = await getMessaging().send(message);
-      this.logger.log(`✅ FCM Push Sent successfully! Message ID: ${response}`);
-      return true;
+        ...this.platformOptions(),
+      });
+      this.logger.log(`FCM push sent (${id})`);
+      return 'sent';
     } catch (error) {
-      this.logger.error(`❌ FCM Push failed for token ${fcmToken}:`, error);
-      return false;
+      if (FcmService.isDeadTokenError(error)) {
+        this.logger.warn(`FCM token no longer valid: ${fcmToken.substring(0, 10)}…`);
+        return 'dead-token';
+      }
+      this.logger.error(`FCM push failed for ${fcmToken.substring(0, 10)}…`, error as Error);
+      return 'failed';
     }
   }
 
@@ -136,110 +140,63 @@ export class FcmService implements OnModuleInit {
     data?: Record<string, any>,
   ): Promise<boolean> {
     if (!this.isInitialized) {
-      this.logger.log(
-        `[FCM Mock Topic Push] Topic: "${topic}" | Title: "${title}" | Body: "${body}"`,
-      );
+      this.logger.log(`[FCM Mock Topic Push] Topic "${topic}" | "${title}" | "${body}"`);
       return false;
     }
-
     try {
-      const message: Message = {
+      const id = await getMessaging().send({
         topic,
-        notification: {
-          title,
-          body,
-        },
+        notification: { title, body },
         data: this.sanitizeData(data),
-        android: {
-          priority: 'high',
-          notification: {
-            sound: 'shopify_chaching',
-            channelId: 'spurgo_chaching_v2',
-          },
-        },
-        apns: {
-          headers: {
-            'apns-priority': '10',
-            'apns-push-type': 'alert',
-          },
-          payload: {
-            aps: {
-              sound: 'shopify_chaching.wav',
-              badge: 1,
-              contentAvailable: true,
-            },
-          },
-        },
-      };
-
-      const response = await getMessaging().send(message);
-      this.logger.log(`✅ FCM Topic Push Sent successfully! Topic: ${topic}, Message ID: ${response}`);
+        ...this.platformOptions(),
+      });
+      this.logger.log(`FCM topic push sent to ${topic} (${id})`);
       return true;
     } catch (error) {
-      this.logger.error(`❌ FCM Topic Push failed for topic ${topic}:`, error);
+      this.logger.error(`FCM topic push failed for ${topic}`, error as Error);
       return false;
     }
   }
 
+  /** Push to many devices; returns the tokens that are dead so the caller can forget them. */
   async sendMulticastPushNotification(
     tokens: string[],
     title: string,
     body: string,
     data?: Record<string, any>,
-  ): Promise<{ successCount: number; failureCount: number }> {
-    const validTokens = (tokens || []).filter((t) => t && t.trim() !== '');
-    if (validTokens.length === 0) {
-      return { successCount: 0, failureCount: 0 };
-    }
-
+  ): Promise<{ successCount: number; failureCount: number; deadTokens: string[] }> {
+    const valid = (tokens || []).filter((t) => t && t.trim() !== '');
+    if (valid.length === 0) return { successCount: 0, failureCount: 0, deadTokens: [] };
     if (!this.isInitialized) {
-      this.logger.log(
-        `[FCM Mock Multicast] ${validTokens.length} devices | Title: "${title}" | Body: "${body}"`,
-      );
-      return { successCount: validTokens.length, failureCount: 0 };
+      this.logger.log(`[FCM Mock Multicast] ${valid.length} devices | "${title}" | "${body}"`);
+      return { successCount: valid.length, failureCount: 0, deadTokens: [] };
     }
 
-    try {
+    // FCM accepts at most 500 tokens per multicast call.
+    let successCount = 0;
+    let failureCount = 0;
+    const deadTokens: string[] = [];
+    for (let i = 0; i < valid.length; i += 500) {
+      const chunk = valid.slice(i, i + 500);
       const message: MulticastMessage = {
-        tokens: validTokens,
-        notification: {
-          title,
-          body,
-        },
+        tokens: chunk,
+        notification: { title, body },
         data: this.sanitizeData(data),
-        android: {
-          priority: 'high',
-          notification: {
-            sound: 'shopify_chaching',
-            channelId: 'spurgo_chaching_v2',
-          },
-        },
-        apns: {
-          headers: {
-            'apns-priority': '10',
-            'apns-push-type': 'alert',
-          },
-          payload: {
-            aps: {
-              sound: 'shopify_chaching.wav',
-              badge: 1,
-              contentAvailable: true,
-            },
-          },
-        },
+        ...this.platformOptions(),
       };
-
-      const response = await getMessaging().sendEachForMulticast(message);
-      this.logger.log(
-        `✅ FCM Multicast Sent! Success: ${response.successCount}, Failures: ${response.failureCount}`,
-      );
-      return {
-        successCount: response.successCount,
-        failureCount: response.failureCount,
-      };
-    } catch (error) {
-      this.logger.error('❌ FCM Multicast failed:', error);
-      return { successCount: 0, failureCount: validTokens.length };
+      try {
+        const res = await getMessaging().sendEachForMulticast(message);
+        successCount += res.successCount;
+        failureCount += res.failureCount;
+        res.responses.forEach((r, idx) => {
+          if (!r.success && FcmService.isDeadTokenError(r.error)) deadTokens.push(chunk[idx]);
+        });
+      } catch (error) {
+        this.logger.error('FCM multicast failed', error as Error);
+        failureCount += chunk.length;
+      }
     }
+    this.logger.log(`FCM multicast: ${successCount} sent, ${failureCount} failed`);
+    return { successCount, failureCount, deadTokens };
   }
 }

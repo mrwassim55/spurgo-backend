@@ -35,8 +35,8 @@ export class PopupsService {
         isActive: true,
       },
       {
-        titleAr: 'البحث الذكي بالصور متاح الآن! 📸',
-        titleEn: 'Smart Photo Search Available! 📸',
+        titleAr: 'البحث الذكي بالصور متاح الآن!',
+        titleEn: 'Smart Photo Search Available!',
         messageAr: 'يمكنك الآن إرفاق صورة واضحة لقطعة الغيار ليتمكن الموردون ومندوب سبورجو من مطابقتها وتوفيرها لك بسرعة فائقة.',
         messageEn: 'You can now attach clear photos of requested parts so suppliers and market reps can match them instantly.',
         targetPage: 'create_request',

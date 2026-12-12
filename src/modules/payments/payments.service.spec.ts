@@ -44,7 +44,7 @@ describe('PaymentsService', () => {
       update: jest.fn(),
     };
     users = { addLedger: jest.fn(), award: jest.fn() };
-    notifications = { sendSystemNotification: jest.fn(async () => ({})) };
+    notifications = { notify: jest.fn(async () => ({})) };
     fetchMock = jest.fn();
     global.fetch = fetchMock as any;
     const planRepo: any = {
@@ -188,7 +188,7 @@ describe('PaymentsService', () => {
       expectCreditedOnce();
       expect(tx.paymentMethod).toBe('sadad');
       expect(tx.gatewayRef).toBe('GW-1');
-      expect(notifications.sendSystemNotification.mock.calls[0][2]).toContain('سداد');
+      expect(notifications.notify.mock.calls[0][3]).toContain('سداد');
       const receiptCall = fetchMock.mock.calls[0];
       expect(receiptCall[0]).toBe('https://uat-api.tlync.ly/api/v3/receipt/transaction');
       expect(Object.fromEntries(receiptCall[1].body)).toEqual({ store_id: 'store', custom_ref: REF });
@@ -243,7 +243,7 @@ describe('PaymentsService', () => {
     });
 
     it('a failed push notification does not undo a paid transaction', async () => {
-      notifications.sendSystemNotification.mockRejectedValueOnce(new Error('fcm'));
+      notifications.notify.mockRejectedValueOnce(new Error('fcm'));
       expect((await service.verifyTransaction(REF, 'u-1', CARD)).success).toBe(true);
       expectCreditedOnce();
     });

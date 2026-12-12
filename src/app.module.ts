@@ -1,6 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+import * as fs from 'fs';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
@@ -22,6 +24,7 @@ import { AiController } from './modules/ai/ai.controller';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: () => {
+        const syncEnabled = process.env.DB_SYNCHRONIZE !== 'false';
         const url = process.env.DATABASE_URL;
         if (url) {
           const useSsl =
@@ -31,7 +34,8 @@ import { AiController } from './modules/ai/ai.controller';
             type: 'postgres',
             url: url,
             entities: [__dirname + '/**/*.entity{.ts,.js}'],
-            synchronize: true,
+            synchronize: syncEnabled,
+            dropSchema: false,
             ssl: useSsl ? { rejectUnauthorized: false } : false,
           };
         }
@@ -51,18 +55,23 @@ import { AiController } from './modules/ai/ai.controller';
             password: dbPass,
             database: dbName,
             entities: [__dirname + '/**/*.entity{.ts,.js}'],
-            synchronize: true,
+            synchronize: syncEnabled,
+            dropSchema: false,
           };
         }
 
+        const sqlitePath =
+          process.env.DATABASE_PATH ||
+          (fs.existsSync('/app/data') ? '/app/data/spurgo.db' : 'spurgo.db');
         console.warn(
-          '[DATABASE] No Postgres DATABASE_URL or DB_* credentials found. Falling back to SQLite database.',
+          `[DATABASE] No Postgres DATABASE_URL or DB_* credentials found. Using SQLite database at "${sqlitePath}".`,
         );
         return {
           type: 'sqlite',
-          database: process.env.DATABASE_PATH || 'spurgo.db',
+          database: sqlitePath,
           entities: [__dirname + '/**/*.entity{.ts,.js}'],
-          synchronize: true,
+          synchronize: syncEnabled,
+          dropSchema: false,
         };
       },
     }),
@@ -79,6 +88,14 @@ import { AiController } from './modules/ai/ai.controller';
     CategoriesModule,
   ],
   controllers: [AppController, AiController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Enforce the DTO rules (a bad body is a clear 400 instead of a database 500). Fields are never
+    // stripped or converted, so whatever the apps send keeps reaching the services unchanged.
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({ whitelist: false, transform: false, forbidUnknownValues: false }),
+    },
+  ],
 })
 export class AppModule {}
