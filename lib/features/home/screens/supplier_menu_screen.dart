@@ -20,70 +20,72 @@ class SupplierMenuScreen extends StatelessWidget {
 
   const SupplierMenuScreen({super.key, this.showBackButton = false});
 
-  Widget _buildBusinessActionCard({
+  Widget _buildBusinessActionRow({
     required IconData icon,
+    required Color iconColor,
     required String title,
     required String subtitle,
     required bool isAr,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF7A00),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 19),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: iconColor,
+                  borderRadius: BorderRadius.circular(5),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.cairo(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
-                        ),
+                child: Icon(icon, color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.cairo(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF0F172A),
                       ),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.cairo(
-                          fontSize: 11,
-                          color: const Color(0xFF64748B),
-                        ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.cairo(
+                        fontSize: 11,
+                        color: const Color(0xFF64748B),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Directionality(
+              ),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF1F5F9),
+                  shape: BoxShape.circle,
+                ),
+                child: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Icon(
                     isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                    size: 18,
-                    color: const Color(0xFFFF7A00),
+                    size: 16,
+                    color: const Color(0xFF94A3B8),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -169,7 +171,7 @@ class SupplierMenuScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            // Business Management: Workshop/Scrapyard Setup Card (for workshop & scrapyard accounts)
+            // Business Management: Workshop/Scrapyard Tools (grouped card matching Policies & Legal)
             Obx(() {
               final sType = authController.currentUser.value?.supplierType ?? 'shop';
               if (sType != 'workshop' && sType != 'scrapyard') {
@@ -177,42 +179,57 @@ class SupplierMenuScreen extends StatelessWidget {
               }
               final isWorkshop = sType == 'workshop';
               final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-              return Column(
-                children: [
-                  _buildBusinessActionCard(
-                    icon: isWorkshop
-                        ? Icons.location_on_rounded
-                        : Icons.directions_car_filled_rounded,
-                    title: isWorkshop
-                        ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
-                        : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
-                    subtitle: isWorkshop
-                        ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
-                        : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
-                    isAr: isAr,
-                    onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                   ),
-                  if (isWorkshop) ...[
-                    _buildBusinessActionCard(
-                      icon: Icons.share_rounded,
-                      title: isAr ? 'مشاركة الورشة أونلاين' : 'Share Workshop Online',
-                      subtitle: isAr
-                          ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
-                          : 'Share location, specialities & contact info',
-                      isAr: isAr,
-                      onTap: () => Get.to(() => const WorkshopShareScreen()),
-                    ),
-                    _buildBusinessActionCard(
-                      icon: Icons.mark_email_unread_rounded,
-                      title: isAr ? 'رسائل الورشة' : 'Workshop Messages',
-                      subtitle: isAr
-                          ? 'استقبال رسائل واستفسارات العملاء'
-                          : 'Receive customer messages & inquiries',
-                      isAr: isAr,
-                      onTap: () => Get.to(() => const WorkshopMessagesScreen()),
-                    ),
-                  ],
-                ],
+                  child: Column(
+                    children: [
+                      _buildBusinessActionRow(
+                        icon: isWorkshop
+                            ? Icons.location_on_rounded
+                            : Icons.directions_car_filled_rounded,
+                        iconColor: const Color(0xFFFF7A00),
+                        title: isWorkshop
+                            ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
+                            : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
+                        subtitle: isWorkshop
+                            ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
+                            : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
+                        isAr: isAr,
+                        onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
+                      ),
+                      if (isWorkshop) ...[
+                        const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                        _buildBusinessActionRow(
+                          icon: Icons.share_rounded,
+                          iconColor: const Color(0xFF2563EB),
+                          title: isAr ? 'مشاركة الورشة أونلاين' : 'Share Workshop Online',
+                          subtitle: isAr
+                              ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
+                              : 'Share location, specialities & contact info',
+                          isAr: isAr,
+                          onTap: () => Get.to(() => const WorkshopShareScreen()),
+                        ),
+                        const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                        _buildBusinessActionRow(
+                          icon: Icons.mark_email_unread_rounded,
+                          iconColor: const Color(0xFF16A34A),
+                          title: isAr ? 'رسائل الورشة' : 'Workshop Messages',
+                          subtitle: isAr
+                              ? 'استقبال رسائل واستفسارات العملاء'
+                              : 'Receive customer messages & inquiries',
+                          isAr: isAr,
+                          onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               );
             }),
 
@@ -286,55 +303,6 @@ class SupplierMenuScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-
-            // Business Management: Workshop/Scrapyard Setup Card (for workshop & scrapyard accounts)
-            Obx(() {
-              final sType = authController.currentUser.value?.supplierType ?? 'shop';
-              if (sType != 'workshop' && sType != 'scrapyard') {
-                return const SizedBox.shrink();
-              }
-              final isWorkshop = sType == 'workshop';
-              final isAr = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
-              return Column(
-                children: [
-                  _buildBusinessActionCard(
-                    icon: isWorkshop
-                        ? Icons.location_on_rounded
-                        : Icons.directions_car_filled_rounded,
-                    title: isWorkshop
-                        ? (isAr ? 'موقع الورشة والتخصص' : 'Workshop Map & Speciality')
-                        : (isAr ? 'موقع الرابش وصور السيارات' : 'Scrapyard Location & Cars'),
-                    subtitle: isWorkshop
-                        ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
-                        : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
-                    isAr: isAr,
-                    onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
-                  ),
-                  if (isWorkshop) ...[
-                    _buildBusinessActionCard(
-                      icon: Icons.share_rounded,
-                      title: isAr ? 'مشاركة الورشة أونلاين' : 'Share Workshop Online',
-                      subtitle: isAr
-                          ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
-                          : 'Share location, specialities & contact info',
-                      isAr: isAr,
-                      onTap: () => Get.to(() => const WorkshopShareScreen()),
-                    ),
-                    _buildBusinessActionCard(
-                      icon: Icons.mark_email_unread_rounded,
-                      title: isAr ? 'رسائل الورشة' : 'Workshop Messages',
-                      subtitle: isAr
-                          ? 'استقبال رسائل واستفسارات العملاء'
-                          : 'Receive customer messages & inquiries',
-                      isAr: isAr,
-                      onTap: () => Get.to(() => const WorkshopMessagesScreen()),
-                    ),
-                  ],
-                ],
-              );
-            }),
-
-            const SizedBox(height: 10),
           ],
         ),
         ),
