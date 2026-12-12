@@ -245,17 +245,18 @@ class _SupplierWorkspaceSetupScreenState
       if (res.isSuccess) {
         await _auth.refreshProfile();
         if (mounted) {
-          AppSnackbar.success(
-            _t('تم حفظ البيانات بنجاح', 'Saved successfully'),
-          );
-          Get.back();
+          Navigator.of(context).pop();
         }
+        AppSnackbar.success(
+          _t('تم حفظ البيانات بنجاح', 'Saved successfully'),
+        );
       } else {
         AppSnackbar.error(
           res.error ?? _t('فشل حفظ البيانات', 'Failed to save changes'),
         );
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SupplierWorkspaceSetup save error: $e');
       AppSnackbar.error(
         _t('حدث خطأ أثناء الحفظ، حاول مجدداً.',
             'Error saving changes, please try again.'),
