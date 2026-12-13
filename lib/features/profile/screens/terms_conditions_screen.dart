@@ -31,7 +31,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
         queryParameters: {'lang': lang.startsWith('ar') ? 'ar' : 'en'},
       );
       if (res.statusCode == 200 && res.data != null) {
-        final terms = res.data['terms']?.toString().trim();
+        final terms = res.data[lang.startsWith('ar') ? 'contentAr' : 'contentEn']?.toString().trim();
         if (terms != null && terms.isNotEmpty) {
           if (mounted) {
             setState(() {
@@ -132,7 +132,9 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
 
       for (int i = startIndex; i < lines.length; i++) {
         final line = lines[i];
-        if (RegExp(r'^[-*•]\s+').hasMatch(line)) {
+        if (line.startsWith('#')) {
+          cardChildren.add(_buildSectionHeader(line.replaceFirst(RegExp(r'^#+\s*'), '')));
+        } else if (RegExp(r'^[-*•]\s+').hasMatch(line)) {
           cardChildren.add(_buildBulletPoint(line.replaceFirst(RegExp(r'^[-*•]\s*'), '')));
         } else {
           cardChildren.add(_buildParagraph(line));
