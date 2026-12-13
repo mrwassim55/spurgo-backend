@@ -10,12 +10,12 @@
  * Customers: customer@spurgo.io and wassim.benchaoua@gmail.com.
  * Stores: supplier@spurgo.io, plus up to 3 @demo.spurgo.io scrapyards if they exist (npm run seed:demo).
  * Request ids derive from fixed keys, so a re-run replaces the same orders and --clean finds them.
+ * The server also adds them on every boot when they're missing (main.ts); SEED_DEMO_ORDERS=false turns that off.
  */
 import * as dotenv from 'dotenv';
 import { createHash } from 'crypto';
 import { NestFactory } from '@nestjs/core';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { In, Like, ObjectLiteral, Repository } from 'typeorm';
+import { DataSource, In, Like } from 'typeorm';
 import { AppModule } from './app.module';
 import { User, UserRole } from './modules/users/entities/user.entity';
 import { AccessoryRequest, RequestStatus } from './modules/requests/entities/accessory-request.entity';
@@ -25,9 +25,6 @@ import { Offer, OfferStatus } from './modules/offers/entities/offer.entity';
 import { ContactUnlock } from './modules/offers/entities/contact-unlock.entity';
 import { Notification, NotificationStatus, NotificationType } from './modules/notifications/entities/notification.entity';
 import { displayName, requestRef } from './modules/notifications/notification-text';
-
-dotenv.config();
-const args = process.argv.slice(2);
 
 const CUSTOMERS = ['customer@spurgo.io', 'wassim.benchaoua@gmail.com'];
 const MAIN_STORE = 'supplier@spurgo.io';
@@ -97,135 +94,142 @@ const BASE_PRICE: Record<string, number> = {
 };
 const COMMENTS = ['تعامل ممتاز والقطعة مطابقة تماماً، أنصح به.', 'وصلت القطعة بسرعة والسعر مناسب.'];
 
+/** Adds the demo orders, replacing earlier ones. ifMissing: leave them alone when they're already there (server boot). */
+export async function seedDemoOrders(ds: DataSource, opts: { clean?: boolean; ifMissing?: boolean } = {}): Promise<string> {
+  const users = ds.getRepository(User), requests = ds.getRepository(AccessoryRequest), targets = ds.getRepository(RequestTarget);
+  const logs = ds.getRepository(RequestLog), offers = ds.getRepository(Offer), unlocks = ds.getRepository(ContactUnlock);
+  const notes = ds.getRepository(Notification);
+
+  const requestIds = PARTS.flatMap((_, c) => STAGES.map((_, s) => demoId(`req:${c}:${s}`)));
+  if (opts.ifMissing && (await requests.count({ where: { id: requestIds[0] } }))) return 'Demo orders already there.';
+
+  // Remove what a previous run added (everything hangs off the demo request ids).
+  const offerIds = (await offers.find({ where: { request: { id: In(requestIds) } }, select: ['id'] })).map((o) => o.id);
+  if (offerIds.length) await unlocks.delete({ offer: { id: In(offerIds) } });
+  await notes.delete({ requestId: In(requestIds) });
+  if (offerIds.length) await offers.delete({ id: In(offerIds) });
+  await targets.delete({ request: { id: In(requestIds) } });
+  await logs.delete({ request: { id: In(requestIds) } });
+  const removed = (await requests.delete({ id: In(requestIds) })).affected ?? 0;
+  if (opts.clean) return `Removed ${removed} demo orders and everything attached to them.`;
+
+  const mainStore = await users.findOne({ where: { email: MAIN_STORE, role: UserRole.SUPPLIER } });
+  const yards = await users.find({ where: { email: Like('%@demo.spurgo.io'), role: UserRole.SUPPLIER, supplierType: 'scrapyard' }, take: 3 });
+  const stores = [mainStore, ...yards].filter((s): s is User => !!s);
+  if (!stores.length) throw new Error(`No store found (${MAIN_STORE} is missing).`);
+
+  const notice = (receiver: User, type: NotificationType, title: string, message: string, at: Date, requestId: string, offerId?: string) =>
+    notes.create({ sender: receiver, receiver, type, title, message, requestId, offerId, status: NotificationStatus.ACCEPTED, createdAt: at });
+
+  let made = 0;
+  for (const [c, email] of CUSTOMERS.entries()) {
+    const customer = await users.findOne({ where: { email } });
+    if (!customer) { console.warn(`Skipped ${email}: no such account.`); continue; }
+
+    for (const [s, { stage, hours }] of STAGES.entries()) {
+      const p = PARTS[c][s];
+      const id = demoId(`req:${c}:${s}`);
+      const at = ago(hours);
+      const ref = `#${requestRef(id)}`;
+      const summary = `${p.brand} ${p.model} ${p.year} — ${p.category}`;
+      const status = stage === 'new' || stage === 'offers' || stage === 'unlocked' ? RequestStatus.PENDING
+        : stage === 'cancelled' ? RequestStatus.CANCELLED : RequestStatus.COMPLETED;
+
+      const request = await requests.save(requests.create({
+        id, user: customer, vehicleType: 'Car', manufactureCountry: p.country, vehicleYear: p.year, vehicleBrand: p.brand,
+        vehicleModel: p.model, vehicleEngine: p.engine, fuelType: p.fuel, category: p.category, description: p.description,
+        city: p.city, region: p.region, phoneNumber: customer.phoneNumber, quantity: 1, partNumber: p.partNumber,
+        offersDeadline: new Date(at.getTime() + (status === RequestStatus.PENDING ? 48 : 2) * 3600_000),
+        status, createdAt: at,
+      }));
+
+      // Which stores answered: none for new/cancelled, all for "offers", two otherwise.
+      const offering = stage === 'new' || stage === 'cancelled' ? [] : stage === 'offers' ? stores : stores.slice(0, 2);
+      const saleStore = stage === 'rated' && stores.length > 1 ? stores[1] : stores[0]; // a rated yard, a confirmed main store
+      const rows: Notification[] = [
+        notice(customer, NotificationType.REQUEST_SENT, 'تم إرسال طلبك', `أرسلنا طلبك ${ref} إلى ${stores.length} متجر. سنُعلمك فور وصول العروض.`, at, id),
+      ];
+
+      await targets.save(stores.map((store, i) => {
+        rows.push(notice(store, NotificationType.NEW_REQUEST, 'طلب قطعة جديد', `${ref} ${summary}`, at, id));
+        const answered = offering.includes(store);
+        return targets.create({
+          id: demoId(`target:${c}:${s}:${i}`), request, supplier: store,
+          status: answered ? TargetStatus.OFFERED : TargetStatus.PENDING,
+          respondedAt: answered ? new Date(at.getTime() + (i + 1) * 20 * 60_000) : undefined, createdAt: at,
+        });
+      }));
+
+      for (const [i, store] of offering.entries()) {
+        const [factor, condition, deliveryTime, deliveryAvailable, exchangeAvailable, note] = OFFER_STYLE[i % OFFER_STYLE.length];
+        const offeredAt = new Date(at.getTime() + (i + 1) * 20 * 60_000);
+        const sold = (stage === 'confirmed' || stage === 'rated') && store === saleStore;
+        const rated = sold && stage === 'rated';
+        const offer = await offers.save(offers.create({
+          id: demoId(`offer:${c}:${s}:${i}`), supplier: store, request,
+          price: Math.round(BASE_PRICE[p.category] * factor / 5) * 5, condition, deliveryTime, notes: note,
+          description: p.description, city: p.city, region: p.region, vehicleBrand: p.brand, vehicleModel: p.model,
+          vehicleYear: p.year, vehicleEngine: p.engine, fuelType: p.fuel, category: p.category, vehicleType: 'Car',
+          manufactureCountry: p.country, phoneNumber: store.phoneNumber, quantity: 1, inStore: false,
+          deliveryAvailable, exchangeAvailable,
+          status: sold ? OfferStatus.ACCEPTED : OfferStatus.PENDING,
+          completedAt: sold ? new Date(offeredAt.getTime() + 26 * 3600_000) : undefined,
+          ratingRequestedAt: sold ? new Date(offeredAt.getTime() + 27 * 3600_000) : undefined,
+          rating: rated ? 5 - c : undefined, ratingComment: rated ? COMMENTS[c] : undefined,
+          createdAt: offeredAt,
+        }));
+        rows.push(notice(customer, NotificationType.NEW_OFFER, 'عرض جديد على طلبك',
+          `وصلك عرض جديد لطلب ${p.brand} ${p.model} ${ref}. افتح «طلباتي» لمقارنة العروض.`, offeredAt, id, offer.id));
+
+        if (stage === 'unlocked' && i === 0) {
+          const openedAt = new Date(offeredAt.getTime() + 3600_000);
+          await unlocks.save(unlocks.create({ id: demoId(`unlock:${c}:${s}`), user: customer, offer, via: 'trial', createdAt: openedAt }));
+          rows.push(notice(store, NotificationType.OFFER_UNLOCKED, 'عميل مهتم بعرضك',
+            `اطّلع عميل على بيانات متجرك لطلب ${ref}، وقد يتواصل معك قريباً.`, openedAt, id, offer.id));
+        }
+        if (sold) {
+          rows.push(
+            notice(store, NotificationType.SALE_CONFIRMED, 'تم تأكيد البيع',
+              `أكد العميل شراء القطعة لطلب ${ref}. يمكنك الآن طلب تقييم من العميل.`, offer.completedAt!, id, offer.id),
+            notice(customer, NotificationType.RATE_REQUEST, 'كيف كانت تجربتك؟',
+              `قيّم تجربتك مع ${displayName(store)} لطلب ${ref} واحصل على نقاط.`, offer.ratingRequestedAt!, id, offer.id),
+          );
+        }
+        if (rated) {
+          rows.push(notice(store, NotificationType.NEW_RATING, 'تقييم جديد لمتجرك',
+            `قيّم العميل تعامله معك بـ ${offer.rating} من 5 لطلب ${ref}.`, new Date(offer.ratingRequestedAt!.getTime() + 2 * 3600_000), id, offer.id));
+        }
+      }
+      if (stage === 'cancelled') {
+        rows.push(notice(customer, NotificationType.REQUEST_CANCELLED, 'تم إغلاق طلبك',
+          `تم إغلاق طلبك ${ref}. يمكنك إنشاء طلب جديد في أي وقت.`, ago(hours - 30), id));
+      }
+      await notes.save(rows);
+      made++;
+    }
+  }
+  return `Seeded ${made} demo orders across ${CUSTOMERS.length} test customers, offers from ${stores.length} store(s): ${stores.map((s) => s.email).join(', ')}`;
+}
+
 async function main() {
+  dotenv.config();
+  const args = process.argv.slice(2);
   const usingPostgres = !!(process.env.DATABASE_URL || process.env.DB_HOST);
   if ((usingPostgres || process.env.NODE_ENV === 'production') && !args.includes('--force')) {
     console.error('This is a production database. Re-run with --force to add the demo orders to the test accounts.');
     process.exit(1);
   }
-
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
   try {
-    const repo = <T extends ObjectLiteral>(e: new () => T) => app.get<Repository<T>>(getRepositoryToken(e));
-    const users = repo(User), requests = repo(AccessoryRequest), targets = repo(RequestTarget), logs = repo(RequestLog);
-    const offers = repo(Offer), unlocks = repo(ContactUnlock), notes = repo(Notification);
-
-    // Remove what a previous run added (everything hangs off the demo request ids).
-    const requestIds = PARTS.flatMap((_, c) => STAGES.map((_, s) => demoId(`req:${c}:${s}`)));
-    const offerIds = (await offers.find({ where: { request: { id: In(requestIds) } }, select: ['id'] })).map((o) => o.id);
-    if (offerIds.length) await unlocks.delete({ offer: { id: In(offerIds) } });
-    await notes.delete({ requestId: In(requestIds) });
-    if (offerIds.length) await offers.delete({ id: In(offerIds) });
-    await targets.delete({ request: { id: In(requestIds) } });
-    await logs.delete({ request: { id: In(requestIds) } });
-    const removed = (await requests.delete({ id: In(requestIds) })).affected ?? 0;
-    if (args.includes('--clean')) {
-      console.log(`Removed ${removed} demo orders and everything attached to them.`);
-      return;
-    }
-
-    const mainStore = await users.findOne({ where: { email: MAIN_STORE, role: UserRole.SUPPLIER } });
-    const yards = await users.find({ where: { email: Like('%@demo.spurgo.io'), role: UserRole.SUPPLIER, supplierType: 'scrapyard' }, take: 3 });
-    const stores = [mainStore, ...yards].filter((s): s is User => !!s);
-    if (!stores.length) throw new Error(`No store found (${MAIN_STORE} is missing).`);
-
-    const notice = (receiver: User, type: NotificationType, title: string, message: string, at: Date, requestId: string, offerId?: string) =>
-      notes.create({ sender: receiver, receiver, type, title, message, requestId, offerId, status: NotificationStatus.ACCEPTED, createdAt: at });
-
-    let made = 0;
-    for (const [c, email] of CUSTOMERS.entries()) {
-      const customer = await users.findOne({ where: { email } });
-      if (!customer) { console.warn(`Skipped ${email}: no such account.`); continue; }
-
-      for (const [s, { stage, hours }] of STAGES.entries()) {
-        const p = PARTS[c][s];
-        const id = demoId(`req:${c}:${s}`);
-        const at = ago(hours);
-        const ref = `#${requestRef(id)}`;
-        const summary = `${p.brand} ${p.model} ${p.year} — ${p.category}`;
-        const status = stage === 'new' || stage === 'offers' || stage === 'unlocked' ? RequestStatus.PENDING
-          : stage === 'cancelled' ? RequestStatus.CANCELLED : RequestStatus.COMPLETED;
-
-        const request = await requests.save(requests.create({
-          id, user: customer, vehicleType: 'Car', manufactureCountry: p.country, vehicleYear: p.year, vehicleBrand: p.brand,
-          vehicleModel: p.model, vehicleEngine: p.engine, fuelType: p.fuel, category: p.category, description: p.description,
-          city: p.city, region: p.region, phoneNumber: customer.phoneNumber, quantity: 1, partNumber: p.partNumber,
-          offersDeadline: new Date(at.getTime() + (status === RequestStatus.PENDING ? 48 : 2) * 3600_000),
-          status, createdAt: at,
-        }));
-
-        // Which stores answered: none for new/cancelled, all for "offers", two otherwise.
-        const offering = stage === 'new' || stage === 'cancelled' ? [] : stage === 'offers' ? stores : stores.slice(0, 2);
-        const saleStore = stage === 'rated' && stores.length > 1 ? stores[1] : stores[0]; // a rated yard, a confirmed main store
-        const rows: Notification[] = [
-          notice(customer, NotificationType.REQUEST_SENT, 'تم إرسال طلبك', `أرسلنا طلبك ${ref} إلى ${stores.length} متجر. سنُعلمك فور وصول العروض.`, at, id),
-        ];
-
-        await targets.save(stores.map((store, i) => {
-          rows.push(notice(store, NotificationType.NEW_REQUEST, 'طلب قطعة جديد', `${ref} ${summary}`, at, id));
-          const answered = offering.includes(store);
-          return targets.create({
-            id: demoId(`target:${c}:${s}:${i}`), request, supplier: store,
-            status: answered ? TargetStatus.OFFERED : TargetStatus.PENDING,
-            respondedAt: answered ? new Date(at.getTime() + (i + 1) * 20 * 60_000) : undefined, createdAt: at,
-          });
-        }));
-
-        for (const [i, store] of offering.entries()) {
-          const [factor, condition, deliveryTime, deliveryAvailable, exchangeAvailable, note] = OFFER_STYLE[i % OFFER_STYLE.length];
-          const offeredAt = new Date(at.getTime() + (i + 1) * 20 * 60_000);
-          const sold = (stage === 'confirmed' || stage === 'rated') && store === saleStore;
-          const rated = sold && stage === 'rated';
-          const offer = await offers.save(offers.create({
-            id: demoId(`offer:${c}:${s}:${i}`), supplier: store, request,
-            price: Math.round(BASE_PRICE[p.category] * factor / 5) * 5, condition, deliveryTime, notes: note,
-            description: p.description, city: p.city, region: p.region, vehicleBrand: p.brand, vehicleModel: p.model,
-            vehicleYear: p.year, vehicleEngine: p.engine, fuelType: p.fuel, category: p.category, vehicleType: 'Car',
-            manufactureCountry: p.country, phoneNumber: store.phoneNumber, quantity: 1, inStore: false,
-            deliveryAvailable, exchangeAvailable,
-            status: sold ? OfferStatus.ACCEPTED : OfferStatus.PENDING,
-            completedAt: sold ? new Date(offeredAt.getTime() + 26 * 3600_000) : undefined,
-            ratingRequestedAt: sold ? new Date(offeredAt.getTime() + 27 * 3600_000) : undefined,
-            rating: rated ? 5 - c : undefined, ratingComment: rated ? COMMENTS[c] : undefined,
-            createdAt: offeredAt,
-          }));
-          rows.push(notice(customer, NotificationType.NEW_OFFER, 'عرض جديد على طلبك',
-            `وصلك عرض جديد لطلب ${p.brand} ${p.model} ${ref}. افتح «طلباتي» لمقارنة العروض.`, offeredAt, id, offer.id));
-
-          if (stage === 'unlocked' && i === 0) {
-            const openedAt = new Date(offeredAt.getTime() + 3600_000);
-            await unlocks.save(unlocks.create({ id: demoId(`unlock:${c}:${s}`), user: customer, offer, via: 'trial', createdAt: openedAt }));
-            rows.push(notice(store, NotificationType.OFFER_UNLOCKED, 'عميل مهتم بعرضك',
-              `اطّلع عميل على بيانات متجرك لطلب ${ref}، وقد يتواصل معك قريباً.`, openedAt, id, offer.id));
-          }
-          if (sold) {
-            rows.push(
-              notice(store, NotificationType.SALE_CONFIRMED, 'تم تأكيد البيع',
-                `أكد العميل شراء القطعة لطلب ${ref}. يمكنك الآن طلب تقييم من العميل.`, offer.completedAt!, id, offer.id),
-              notice(customer, NotificationType.RATE_REQUEST, 'كيف كانت تجربتك؟',
-                `قيّم تجربتك مع ${displayName(store)} لطلب ${ref} واحصل على نقاط.`, offer.ratingRequestedAt!, id, offer.id),
-            );
-          }
-          if (rated) {
-            rows.push(notice(store, NotificationType.NEW_RATING, 'تقييم جديد لمتجرك',
-              `قيّم العميل تعامله معك بـ ${offer.rating} من 5 لطلب ${ref}.`, new Date(offer.ratingRequestedAt!.getTime() + 2 * 3600_000), id, offer.id));
-          }
-        }
-        if (stage === 'cancelled') {
-          rows.push(notice(customer, NotificationType.REQUEST_CANCELLED, 'تم إغلاق طلبك',
-            `تم إغلاق طلبك ${ref}. يمكنك إنشاء طلب جديد في أي وقت.`, ago(hours - 30), id));
-        }
-        await notes.save(rows);
-        made++;
-      }
-    }
-    console.log(`Seeded ${made} demo orders across ${CUSTOMERS.length} test customers, offers from ${stores.length} store(s): ${stores.map((s) => s.email).join(', ')}`);
+    console.log(await seedDemoOrders(app.get(DataSource), { clean: args.includes('--clean') }));
   } finally {
     await app.close();
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

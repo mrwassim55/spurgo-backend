@@ -5,6 +5,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import * as fs from 'fs';
 import * as path from 'path';
+import { DataSource } from 'typeorm';
+import { seedDemoOrders } from './seed-demo-orders';
 
 async function bootstrap() {
   const dbPath = process.env.DATABASE_PATH || 'spurgo.db';
@@ -89,5 +91,14 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   await app.listen(port, '0.0.0.0');
   console.log(`Application is running on: http://0.0.0.0:${port}/api`);
+
+  // ponytail: demo orders for the test accounts, added on boot when missing (the client demos with them).
+  // Set SEED_DEMO_ORDERS=false once real orders are enough; `node dist/seed-demo-orders.js --force --clean` removes them.
+  if (process.env.SEED_DEMO_ORDERS !== 'false') {
+    seedDemoOrders(app.get(DataSource), { ifMissing: true }).then(
+      (msg) => console.log(`[DEMO] ${msg}`),
+      (e) => console.error('[DEMO] Seeding demo orders failed', e),
+    );
+  }
 }
 bootstrap();
