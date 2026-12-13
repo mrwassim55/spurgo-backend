@@ -40,6 +40,7 @@ type Stage = 'new' | 'offers' | 'unlocked' | 'confirmed' | 'rated' | 'cancelled'
 type Part = {
   brand: string; model: string; year: string; engine: string; fuel: string; country: string;
   category: string; description: string; region: string; city: string; partNumber?: string;
+  image: string; // Wikimedia Commons photo of the part (hotlinked)
 };
 
 // Each customer gets one order per stage (newest first), with different cars.
@@ -54,31 +55,43 @@ const STAGES: { stage: Stage; hours: number }[] = [
 const PARTS: Part[][] = [
   [
     { brand: 'Toyota', model: 'Corolla', year: '2016', engine: '1.6L', fuel: 'Petrol', country: 'Japan (Asian)', category: 'Brake System',
-      description: 'فحمات فرامل أمامية مع الأقراص، يفضل أصلي.', region: 'tripoli', city: 'hay_al_andalus' },
+      description: 'فحمات فرامل أمامية مع الأقراص، يفضل أصلي.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Brake_pad.jpg/960px-Brake_pad.jpg', region: 'tripoli', city: 'hay_al_andalus' },
     { brand: 'Hyundai', model: 'Tucson', year: '2018', engine: '2.0L', fuel: 'Petrol', country: 'South Korea (Asian)', category: 'Lighting',
-      description: 'ضوء أمامي يمين LED كامل.', region: 'tripoli', city: 'ain_zara', partNumber: '92102-D3100' },
+      description: 'ضوء أمامي يمين LED كامل.',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/2/29/Car_headlamp.png', region: 'tripoli', city: 'ain_zara', partNumber: '92102-D3100' },
     { brand: 'Kia', model: 'Picanto', year: '2015', engine: '1.2L', fuel: 'Petrol', country: 'South Korea (Asian)', category: 'Engine Parts',
-      description: 'رديتر ماء مع مروحة التبريد.', region: 'tripoli', city: 'tripoli_city' },
+      description: 'رديتر ماء مع مروحة التبريد.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Radiator_fans_installed.jpg/960px-Radiator_fans_installed.jpg', region: 'tripoli', city: 'tripoli_city' },
     { brand: 'Mercedes-Benz', model: 'E-Class', year: '2012', engine: '3.5L', fuel: 'Petrol', country: 'Germany (European)', category: 'Suspension',
-      description: 'مساعدات هوائية خلفية (زوج).', region: 'tripoli', city: 'hay_al_andalus' },
+      description: 'مساعدات هوائية خلفية (زوج).',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Pneumatic_spring.JPG/960px-Pneumatic_spring.JPG', region: 'tripoli', city: 'hay_al_andalus' },
     { brand: 'Nissan', model: 'Sunny', year: '2014', engine: '1.5L', fuel: 'Petrol', country: 'Japan (Asian)', category: 'Body Parts',
-      description: 'صدام أمامي مع الشبك.', region: 'tripoli', city: 'tripoli_city' },
+      description: 'صدام أمامي مع الشبك.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Front_bumper_broken.jpg/960px-Front_bumper_broken.jpg', region: 'tripoli', city: 'tripoli_city' },
     { brand: 'Chevrolet', model: 'Cruze', year: '2013', engine: '1.8L', fuel: 'Petrol', country: 'USA (American)', category: 'Electrical',
-      description: 'دينامو شحن (ألترنيتر).', region: 'tripoli', city: 'ain_zara' },
+      description: 'دينامو شحن (ألترنيتر).',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Car_alternator_on_a_workbench_surrounded_by_various_auto_parts_in_a_garage_setting.jpg/960px-Car_alternator_on_a_workbench_surrounded_by_various_auto_parts_in_a_garage_setting.jpg', region: 'tripoli', city: 'ain_zara' },
   ],
   [
     { brand: 'Volkswagen', model: 'Golf', year: '2011', engine: '1.4L', fuel: 'Petrol', country: 'Germany (European)', category: 'Engine Parts',
-      description: 'كويلات (بوبينات) عدد 4 مع البواجي.', region: 'tripoli', city: 'ain_zara', partNumber: '036905715G' },
+      description: 'كويلات (بوبينات) عدد 4 مع البواجي.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ignition_coil_module.jpg/960px-Ignition_coil_module.jpg', region: 'tripoli', city: 'ain_zara', partNumber: '036905715G' },
     { brand: 'Toyota', model: 'Land Cruiser', year: '2010', engine: '4.0L', fuel: 'Petrol', country: 'Japan (Asian)', category: 'Suspension',
-      description: 'مقصات أمامية علوية مع الجلب.', region: 'benghazi', city: 'benghazi_city' },
+      description: 'مقصات أمامية علوية مع الجلب.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Track_control_arm_for_a_Kia_Ceed_01.jpg/960px-Track_control_arm_for_a_Kia_Ceed_01.jpg', region: 'benghazi', city: 'benghazi_city' },
     { brand: 'Hyundai', model: 'Elantra', year: '2017', engine: '2.0L', fuel: 'Petrol', country: 'South Korea (Asian)', category: 'Body Parts',
-      description: 'مراية جانبية يسار مع الإشارة.', region: 'tripoli', city: 'tripoli_city' },
+      description: 'مراية جانبية يسار مع الإشارة.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Car_side_mirror_sunset.jpg/960px-Car_side_mirror_sunset.jpg', region: 'tripoli', city: 'tripoli_city' },
     { brand: 'BMW', model: '3 Series', year: '2009', engine: '2.0L', fuel: 'Petrol', country: 'Germany (European)', category: 'Transmission',
-      description: 'كمبيوتر الجير (ميكاترونيك).', region: 'misrata', city: 'misrata_city' },
+      description: 'كمبيوتر الجير (ميكاترونيك).',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Mechatronics_DSG_DL_501.jpg/960px-Mechatronics_DSG_DL_501.jpg', region: 'misrata', city: 'misrata_city' },
     { brand: 'Kia', model: 'Sportage', year: '2019', engine: '2.0L', fuel: 'Diesel', country: 'South Korea (Asian)', category: 'Brake System',
-      description: 'قرص فرامل خلفي مع الفحمات.', region: 'tripoli', city: 'hay_al_andalus' },
+      description: 'قرص فرامل خلفي مع الفحمات.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Hamulec_tarczowy.jpg/960px-Hamulec_tarczowy.jpg', region: 'tripoli', city: 'hay_al_andalus' },
     { brand: 'Peugeot', model: '301', year: '2016', engine: '1.6L', fuel: 'Petrol', country: 'France (European)', category: 'Accessories',
-      description: 'شاشة وسط مع كاميرا خلفية.', region: 'tripoli', city: 'ain_zara' },
+      description: 'شاشة وسط مع كاميرا خلفية.',
+      image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Lamborghini_Infotainment_.jpg/960px-Lamborghini_Infotainment_.jpg', region: 'tripoli', city: 'ain_zara' },
   ],
 ];
 // Per offer slot: [price factor, condition, delivery, delivery?, exchange?, note]
@@ -101,7 +114,8 @@ export async function seedDemoOrders(ds: DataSource, opts: { clean?: boolean; if
   const notes = ds.getRepository(Notification);
 
   const requestIds = PARTS.flatMap((_, c) => STAGES.map((_, s) => demoId(`req:${c}:${s}`)));
-  if (opts.ifMissing && (await requests.count({ where: { id: requestIds[0] } }))) return 'Demo orders already there.';
+  // ponytail: "already there" = the first order has the current photo; change that photo to make every server re-seed.
+  if (opts.ifMissing && (await requests.count({ where: { id: requestIds[0], imageUrl: PARTS[0][0].image } }))) return 'Demo orders already there.';
 
   // Remove what a previous run added (everything hangs off the demo request ids).
   const offerIds = (await offers.find({ where: { request: { id: In(requestIds) } }, select: ['id'] })).map((o) => o.id);
@@ -138,7 +152,7 @@ export async function seedDemoOrders(ds: DataSource, opts: { clean?: boolean; if
       const request = await requests.save(requests.create({
         id, user: customer, vehicleType: 'Car', manufactureCountry: p.country, vehicleYear: p.year, vehicleBrand: p.brand,
         vehicleModel: p.model, vehicleEngine: p.engine, fuelType: p.fuel, category: p.category, description: p.description,
-        city: p.city, region: p.region, phoneNumber: customer.phoneNumber, quantity: 1, partNumber: p.partNumber,
+        city: p.city, region: p.region, phoneNumber: customer.phoneNumber, quantity: 1, partNumber: p.partNumber, imageUrl: p.image,
         offersDeadline: new Date(at.getTime() + (status === RequestStatus.PENDING ? 48 : 2) * 3600_000),
         status, createdAt: at,
       }));
