@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/models/user_model.dart';
+import '../../auth/services/auth_api_service.dart';
 import '../services/profile_api_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/services/in_app_popup_service.dart';
@@ -21,6 +22,12 @@ class ProfileController extends GetxController {
   }
 
   Future<void> logout() => _authController.logout();
+
+  Future<void> deleteAccount() async {
+    final res = await Get.find<AuthApiService>().deleteAccount();
+    if (!res.isSuccess) return AppSnackbar.error(res.error ?? 'Error');
+    await _authController.logout();
+  }
 
   Future<bool> updateProfile(Map<String, dynamic> data) async {
     _authController.isLoading.value = true;

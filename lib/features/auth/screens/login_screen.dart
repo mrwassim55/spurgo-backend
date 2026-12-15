@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -69,7 +70,8 @@ class _LoginScreenState extends State<LoginScreen> {
             // Top Logo Badge (Dev Switcher Trigger)
             Center(
               child: GestureDetector(
-                onTap: () {
+                // ponytail: no server switcher in store builds (App Store 2.3.1 hidden features).
+                onTap: kReleaseMode ? null : () {
                   _devTapCount++;
                   if (_devTapCount >= 10) {
                     _devTapCount = 0;

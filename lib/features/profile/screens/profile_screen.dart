@@ -90,6 +90,32 @@ class ProfileScreen extends GetView<ProfileController> {
                     iconBgColor: const Color(0xFFECFDF5),
                     onTap: () => Get.to(() => const PointsHistoryScreen()),
                   ),
+                  // App Store 5.1.1(v): account deletion must be reachable in the app.
+                  if (role != 'admin')
+                    _buildSettingsTile(
+                      icon: Icons.delete_forever_rounded,
+                      title: _tr('delete_account', 'Delete My Account', 'حذف حسابي'),
+                      subtitle: _tr('delete_account_desc', 'Permanently delete your account and data',
+                          'حذف حسابك وبياناتك نهائياً'),
+                      iconColor: const Color(0xFFEF4444),
+                      iconBgColor: const Color(0xFFFEF2F2),
+                      onTap: () async {
+                        final confirm = await CustomConfirmDialog.show(
+                          title: _tr('delete_account', 'Delete My Account', 'حذف حسابي'),
+                          message: _tr(
+                              'delete_account_confirm',
+                              'Your account, requests, offers and points will be permanently deleted. This cannot be undone.',
+                              'سيتم حذف حسابك وطلباتك وعروضك ونقاطك نهائياً، ولا يمكن التراجع عن ذلك.'),
+                          confirmText: _tr('delete', 'Delete', 'حذف'),
+                          cancelText: _tr('cancel', 'Cancel', 'إلغاء'),
+                          icon: Icons.delete_forever_rounded,
+                          iconColor: const Color(0xFFEF4444),
+                          iconBgColor: const Color(0xFFFEF2F2),
+                          confirmButtonColor: const Color(0xFFEF4444),
+                        );
+                        if (confirm == true) await controller.deleteAccount();
+                      },
+                    ),
                 ]);
               }),
 

@@ -66,6 +66,15 @@ class AuthApiService {
     }
   }
 
+  Future<ApiResult<void>> deleteAccount() async {
+    try {
+      await _dio.delete('/users/me');
+      return ApiResult.success(null);
+    } on DioException catch (e) {
+      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _dio.post(ApiEndpoints.authLogout);

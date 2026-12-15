@@ -37,12 +37,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>يستخدم سبورجو الكاميرا لتصوير قطعة الغيار وإرفاق صورتها بالطلب أو العرض.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app needs access to your location to automatically determine your city, region, and address for service listings.</string>
+	<string>يستخدم سبورجو موقعك لتحديد مدينتك ومنطقتك تلقائياً وعرض المتاجر القريبة منك.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>يستخدم سبورجو مكتبة الصور لاختيار صورة قطعة الغيار وإرفاقها بالطلب أو العرض.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

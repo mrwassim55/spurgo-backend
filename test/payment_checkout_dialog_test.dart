@@ -187,8 +187,11 @@ void main() {
     final api = Get.find<AuthApiService>() as FakeAuthApiService;
     expect(api.statusChecks, 0);
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // Same order as a real phone: resumed → inactive → hidden → paused, then back.
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused,
+        AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
     await tester.pump();
     expect(api.statusChecks, 1);
     await tester.pump(const Duration(seconds: 5));
