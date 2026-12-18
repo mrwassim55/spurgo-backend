@@ -10,6 +10,7 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../../core/services/libya_location_repository.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
 import '../../home/screens/supplier_menu_screen.dart';
 
@@ -64,7 +65,7 @@ class ProfileScreen extends GetView<ProfileController> {
               Obx(() {
                 final role = controller.currentUser.value?.role;
                 return _buildSettingsGroup(_tr('account_settings', 'Account Settings', 'إعدادات الحساب'), [
-                  if (role == 'customer')
+                  if (role == 'customer' && AppConfig.allowInAppCheckout)
                     _buildSettingsTile(
                       icon: Icons.stars_rounded,
                       title: _tr('points_plans', 'Points & Plans', 'النقاط والخطط'),
@@ -73,7 +74,7 @@ class ProfileScreen extends GetView<ProfileController> {
                       iconBgColor: const Color(0xFFFFF7ED),
                       onTap: () => Get.toNamed(AppRoutes.choosePlan),
                     ),
-                  if (role == 'customer')
+                  if (role == 'customer' && AppConfig.allowInAppCheckout)
                     _buildSettingsTile(
                       icon: Icons.history_rounded,
                       title: _tr('requests_history', 'Requests History', 'سجل الطلبات'),
@@ -451,29 +452,31 @@ class ProfileScreen extends GetView<ProfileController> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 40,
-                              child: ElevatedButton.icon(
-                                onPressed: () => Get.toNamed(AppRoutes.choosePlan),
-                                icon: const Icon(Icons.stars_rounded, size: 16, color: Colors.white),
-                                label: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _tr('buy_more_points', 'Buy Points', 'شراء المزيد من النقاط'),
-                                    style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                          if (AppConfig.allowInAppCheckout) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SizedBox(
+                                height: 40,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => Get.toNamed(AppRoutes.choosePlan),
+                                  icon: const Icon(Icons.stars_rounded, size: 16, color: Colors.white),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      _tr('buy_more_points', 'Buy Points', 'شراء المزيد من النقاط'),
+                                      style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                                    ),
                                   ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF7A00),
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFF7A00),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ],
                     ),

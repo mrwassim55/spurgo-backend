@@ -35,13 +35,15 @@ class ChoosePlanScreen extends StatelessWidget {
             statusBarBrightness: Brightness.light,
             statusBarIconBrightness: Brightness.dark,
           ),
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           automaticallyImplyLeading: false,
-          toolbarHeight: 54,
+          toolbarHeight: 56,
           leadingWidth: 64,
           centerTitle: false,
+          shape: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.2)),
           titleSpacing: Navigator.canPop(context) ? 0 : 16,
           // One clean header row: brand on the start side, skip on the end side.
           title: Row(
@@ -219,33 +221,31 @@ class ChoosePlanScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 20.0),
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 24.0),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Page Title & Subtitle Header
                       Text(
                         'choose_your_plan'.tr,
-                        textAlign: TextAlign.center,
                         style: GoogleFonts.cairo(
                           fontSize: 21,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w900,
                           color: const Color(0xFF0F172A),
-                          height: 1.25,
+                          height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          isArabic
-                              ? 'اختر بين خدمات البحث المباشر في شبكة المتاجر أو باقات شحن المحفظة بالنقاط لإظهار بيانات التواصل.'
-                              : 'choose_plan_desc'.tr,
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.cairo(
-                            fontSize: 12,
-                            color: const Color(0xFF64748B),
-                            height: 1.4,
-                          ),
+                      const SizedBox(height: 5),
+                      Text(
+                        isArabic
+                            ? 'اختر بين خدمات البحث المباشر في شبكة المتاجر أو باقات شحن المحفظة بالنقاط لإظهار بيانات التواصل.'
+                            : 'choose_plan_desc'.tr,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF64748B),
+                          height: 1.5,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -377,20 +377,23 @@ class ChoosePlanScreen extends StatelessWidget {
                               const SizedBox(height: 2),
                               const Divider(height: 16, thickness: 1, color: Color(0xFFF1F5F9)),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.shield_outlined, size: 13, color: Color(0xFF94A3B8)),
-                                  const SizedBox(width: 5),
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 2),
+                                    child: Icon(Icons.shield_outlined, size: 14, color: Color(0xFF94A3B8)),
+                                  ),
+                                  const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       isArabic
                                           ? 'حماية بيانات المتاجر • تظهر بيانات المتجر المختار للتواصل فور استيفاء الدفع أو النقاط'
                                           : 'Store contact details unlock instantly after payment or point redemption',
-                                      textAlign: TextAlign.center,
                                       style: GoogleFonts.cairo(
-                                        fontSize: 10,
-                                        color: const Color(0xFF94A3B8),
+                                        fontSize: 11,
+                                        color: const Color(0xFF64748B),
                                         fontWeight: FontWeight.w500,
+                                        height: 1.4,
                                       ),
                                     ),
                                   ),
@@ -412,71 +415,72 @@ class ChoosePlanScreen extends StatelessWidget {
 
               // Fixed Sticky Bottom Action Bar
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1.2)),
+                  border: const Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1.2)),
                   boxShadow: [
                     BoxShadow(
-                      color: Color(0x0D0F172A),
-                      blurRadius: 12,
-                      offset: Offset(0, -3),
+                      color: const Color(0xFF0F172A).withOpacity(0.06),
+                      blurRadius: 14,
+                      offset: const Offset(0, -3),
                     ),
                   ],
                 ),
                 child: SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? (selectedPlan['nameAr'] ?? selectedPlan['nameEn'] ?? '').toString()
+                                    : (selectedPlan['nameEn'] ?? selectedPlan['nameAr'] ?? '').toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '$priceFormatted $currencySymbol',
+                              style: GoogleFonts.cairo(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFFFF7A00),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
                         SizedBox(
                           width: double.infinity,
-                          height: 48,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF7A00), Color(0xFFFF9500)],
+                          height: 44,
+                          child: ElevatedButton(
+                            onPressed: () => controller.openCheckout(context, selectedPlan),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFF7A00),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                              borderRadius: BorderRadius.circular(6),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFF7A00).withOpacity(0.26),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
                             ),
-                            child: ElevatedButton(
-                              onPressed: () => controller.openCheckout(context, selectedPlan),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.bolt_rounded, color: Colors.white, size: 19),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      isArabic
-                                          ? 'تأكيد ومتابعة الدفع ($priceFormatted $currencySymbol)'
-                                          : 'Proceed to Payment ($priceFormatted $currencySymbol)',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            child: Text(
+                              isArabic ? 'تأكيد ومتابعة الدفع' : 'Proceed to Payment',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
                               ),
                             ),
                           ),
@@ -524,9 +528,9 @@ class ChoosePlanScreen extends StatelessWidget {
     final isSearch = controller.selectedCategory.value == 'search';
 
     return Container(
-      padding: const EdgeInsets.all(3.5),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
       ),
@@ -536,22 +540,14 @@ class ChoosePlanScreen extends StatelessWidget {
           Expanded(
             child: GestureDetector(
               onTap: () => controller.setCategory('search'),
+              behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isSearch ? Colors.white : Colors.transparent,
+                  color: isSearch ? const Color(0xFFFF7A00) : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
-                  boxShadow: isSearch
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF0F172A).withOpacity(0.06),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : const [],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -559,7 +555,7 @@ class ChoosePlanScreen extends StatelessWidget {
                     Icon(
                       Icons.search_rounded,
                       size: 15,
-                      color: isSearch ? const Color(0xFFFF7A00) : const Color(0xFF64748B),
+                      color: isSearch ? Colors.white : const Color(0xFF64748B),
                     ),
                     const SizedBox(width: 5),
                     Flexible(
@@ -569,8 +565,8 @@ class ChoosePlanScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
                           fontSize: 12.5,
-                          fontWeight: isSearch ? FontWeight.w800 : FontWeight.w600,
-                          color: isSearch ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                          fontWeight: FontWeight.w800,
+                          color: isSearch ? Colors.white : const Color(0xFF64748B),
                           height: 1.2,
                         ),
                       ),
@@ -586,22 +582,14 @@ class ChoosePlanScreen extends StatelessWidget {
           Expanded(
             child: GestureDetector(
               onTap: () => controller.setCategory('points'),
+              behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: !isSearch ? Colors.white : Colors.transparent,
+                  color: !isSearch ? const Color(0xFFFF7A00) : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
-                  boxShadow: !isSearch
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF0F172A).withOpacity(0.06),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : const [],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -609,7 +597,7 @@ class ChoosePlanScreen extends StatelessWidget {
                     Icon(
                       Icons.account_balance_wallet_rounded,
                       size: 15,
-                      color: !isSearch ? const Color(0xFFFF7A00) : const Color(0xFF64748B),
+                      color: !isSearch ? Colors.white : const Color(0xFF64748B),
                     ),
                     const SizedBox(width: 5),
                     Flexible(
@@ -619,8 +607,8 @@ class ChoosePlanScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
                           fontSize: 12.5,
-                          fontWeight: !isSearch ? FontWeight.w800 : FontWeight.w600,
-                          color: !isSearch ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                          fontWeight: FontWeight.w800,
+                          color: !isSearch ? Colors.white : const Color(0xFF64748B),
                           height: 1.2,
                         ),
                       ),
@@ -673,30 +661,19 @@ class ChoosePlanScreen extends StatelessWidget {
         : 'one_time_payment'.tr;
 
     return Material(
-      color: Colors.transparent,
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(
+          color: borderColor,
+          width: isSelected ? 1.6 : 1.2,
+        ),
+      ),
       child: InkWell(
         onTap: () => controller.selectPlanId(planId),
-        borderRadius: BorderRadius.circular(6),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFFFFAF4) : Colors.white,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: borderColor,
-              width: isSelected ? 1.6 : 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isSelected
-                    ? const Color(0xFFFF7A00).withOpacity(0.10)
-                    : const Color(0xFF0F172A).withOpacity(0.03),
-                blurRadius: isSelected ? 10 : 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12.0),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 13.0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -706,12 +683,7 @@ class ChoosePlanScreen extends StatelessWidget {
                 height: 20,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: isSelected
-                      ? const LinearGradient(
-                          colors: [Color(0xFFFF7A00), Color(0xFFFF9500)],
-                        )
-                      : null,
-                  color: isSelected ? null : Colors.transparent,
+                  color: isSelected ? const Color(0xFFFF7A00) : Colors.transparent,
                   border: isSelected
                       ? null
                       : Border.all(
@@ -731,13 +703,18 @@ class ChoosePlanScreen extends StatelessWidget {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  // Selected: solid colour, so it stands out on the cream card.
-                  // Unselected: same light shade for every hue (a flat opacity turns blue greyish, orange washed out).
-                  color: isSelected ? themeColor : HSLColor.fromColor(themeColor).withLightness(0.93).toColor(),
+                  color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFFFF7ED),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: isSelected ? themeColor : themeColor.withOpacity(0.18), width: 1),
+                  border: Border.all(
+                    color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFFFEDD5),
+                    width: 1,
+                  ),
                 ),
-                child: Icon(tierIcon, color: isSelected ? Colors.white : themeColor, size: 19),
+                child: Icon(
+                  tierIcon,
+                  color: isSelected ? Colors.white : const Color(0xFFFF7A00),
+                  size: 19,
+                ),
               ),
               const SizedBox(width: 10),
 
@@ -861,7 +838,7 @@ class ChoosePlanScreen extends StatelessWidget {
 
               const SizedBox(width: 8),
 
-              // Stable Price Block in Libyan Dinars (LYD)
+              // Price Block with dark background
               Container(
                 width: 84,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -872,45 +849,45 @@ class ChoosePlanScreen extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          priceFormatted,
-                          style: GoogleFonts.cairo(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            height: 1.1,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            priceFormatted,
+                            style: GoogleFonts.cairo(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.1,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          currencySymbol,
-                          style: GoogleFonts.cairo(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFFFF7A00),
-                            height: 1.1,
+                          const SizedBox(width: 3),
+                          Text(
+                            currencySymbol,
+                            style: GoogleFonts.cairo(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFFFF7A00),
+                              height: 1.1,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      priceSubLabel,
-                      style: GoogleFonts.cairo(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 1.2,
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        priceSubLabel,
+                        style: GoogleFonts.cairo(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

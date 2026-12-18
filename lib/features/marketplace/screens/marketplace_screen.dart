@@ -149,7 +149,7 @@ class MarketplaceScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeroHeader(isArabic),
+                      _buildOilsBanner(controller, isArabic),
                       const SizedBox(height: 10),
                       _buildSearchAndFilterRow(context, controller, isArabic),
                       const SizedBox(height: 10),
@@ -237,96 +237,130 @@ class MarketplaceScreen extends StatelessWidget {
     );
   }
 
-  /// 1. Compact Store Hero Banner (6px radius, crisp slate border)
-  Widget _buildHeroHeader(bool isArabic) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _border, width: 1.2),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
+  /// 1. Interactive Oils & Lubricants Image Banner (taps directly into the الزيوت category)
+  Widget _buildOilsBanner(
+    MarketplaceController controller,
+    bool isArabic,
+  ) {
+    return Obx(() {
+      final isOilsSelected = controller.selectedCategory.value == 'الزيوت';
+
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            controller.selectCategory(isOilsSelected ? 'الكل' : 'الزيوت');
+          },
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            width: double.infinity,
+            height: 104,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_brandOrange, _brandOrangeDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
               borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isOilsSelected ? _brandOrange : const Color(0xFF334155),
+                width: isOilsSelected ? 1.8 : 1.2,
+              ),
             ),
-            child: const Icon(
-              Icons.storefront_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        isArabic ? 'سوق سبورجو للقطع' : 'Spurgo Marketplace',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.cairo(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: _inkPrimary,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFA7F3D0)),
-                      ),
-                      child: Text(
-                        isArabic ? 'تسليم فوري' : 'IN STOCK',
-                        style: GoogleFonts.cairo(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: _emerald,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  isArabic
-                      ? 'قطع غيار متوفرة بالمخزن وجاهزة للمعاينة والتسليم فوراً'
-                      : 'In-stock parts ready for inspection and instant delivery',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(
-                    fontSize: 10.5,
-                    color: _inkMuted,
-                    fontWeight: FontWeight.w600,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'lib/assets/oils_banner.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
                   ),
-                ),
-              ],
+                  ColoredBox(
+                    color: const Color(0xFF0F172A).withOpacity(0.42),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF59E0B),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  isArabic ? 'قسم الزيوت' : 'OILS & FLUIDS',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF0F172A),
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                isArabic ? 'زيوت المحركات والسوائل' : 'Engine Oils & Lubricants',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isArabic
+                                    ? 'زيوت أصلية وتخليقية متوفرة للتسليم الفوري'
+                                    : 'Genuine & synthetic oils ready for delivery',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  fontSize: 10.5,
+                                  color: const Color(0xFFE2E8F0),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isOilsSelected ? Colors.white : _brandOrange,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            isOilsSelected
+                                ? (isArabic ? 'عرض الكل' : 'Show All')
+                                : (isArabic ? 'تصفح' : 'Browse'),
+                            style: GoogleFonts.cairo(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isOilsSelected ? _inkPrimary : Colors.white,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 
   /// 2. Unified Search Bar + Filter Trigger Button (replaces 3 stacked filter walls)

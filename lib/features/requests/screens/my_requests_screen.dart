@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/utils/contact_unlock.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/promo_banner.dart';
@@ -650,52 +651,23 @@ class _OfferCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: _line, width: 1.2),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Get.toNamed(AppRoutes.offerDetails, arguments: offer),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border:
-                Border.all(color: cond.accent.withOpacity(0.35), width: 1.2),
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 3, color: cond.accent),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-                    child: Row(
-                      children: [
-                        Expanded(flex: 6, child: _partSide(cond)),
-                        Container(
-                            width: 1,
-                            margin: const EdgeInsets.symmetric(horizontal: 6),
-                            color: const Color(0xFFE2E8F0)),
-                        Expanded(
-                            flex: 5,
-                            child: hidden ? _hiddenStore() : _store(cond)),
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: chevron(size: 15, color: _muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _partSide(cond),
+              const Divider(height: 20, thickness: 1, color: Color(0xFFF1F5F9)),
+              hidden ? _hiddenStore() : _store(cond),
+            ],
           ),
         ),
       ),
@@ -719,65 +691,118 @@ class _OfferCard extends StatelessWidget {
     ].join(' ');
     final price = NumberFormat.decimalPattern('en').format(offer.price);
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // The store's photo of the part when it sent one, otherwise the car tile.
-        (offer.imageUrl ?? '').isNotEmpty
-            ? SafeNetworkImage(
-                url: offer.imageUrl,
-                width: 44,
-                height: 44,
-                fit: BoxFit.cover,
-                borderRadius: BorderRadius.circular(6),
-                fallbackIcon: Icons.directions_car_filled_rounded,
-              )
-            : Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                    color: cond.accent.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6)),
-                child: Icon(Icons.directions_car_filled_rounded,
-                    color: _ink.withOpacity(0.85), size: 21),
-              ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (ref.isNotEmpty)
-                Text('#SPG-$ref',
-                    textDirection: TextDirection.ltr,
-                    style: GoogleFonts.cairo(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: _muted,
-                        height: 1.2)),
-              Text(part,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: _ink,
-                      height: 1.3)),
-              if (vehicle.isNotEmpty)
-                Text(vehicle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.cairo(
-                        fontSize: 10, color: _muted, height: 1.3)),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  _pill(
-                    text: '$price ${'lyd_short'.tr}',
-                    fg: const Color(0xFFEA580C),
-                    bg: const Color(0xFFFFF7ED),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // The store's photo of the part when it sent one, otherwise the car tile.
+            (offer.imageUrl ?? '').isNotEmpty
+                ? SafeNetworkImage(
+                    url: offer.imageUrl,
+                    width: 50,
+                    height: 50,
+                    fit: BoxFit.cover,
+                    borderRadius: BorderRadius.circular(6),
+                    fallbackIcon: Icons.directions_car_filled_rounded,
+                  )
+                : Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                        color: cond.accent.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6)),
+                    child: Icon(Icons.directions_car_filled_rounded,
+                        color: _ink.withOpacity(0.85), size: 22),
                   ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(part,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: _ink,
+                          height: 1.3)),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      if (vehicle.isNotEmpty)
+                        Flexible(
+                          child: Text(vehicle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                  fontSize: 11, color: _muted, height: 1.3)),
+                        ),
+                      if (vehicle.isNotEmpty && ref.isNotEmpty)
+                        Text(' · ',
+                            style: GoogleFonts.cairo(
+                                fontSize: 11, color: _muted, height: 1.3)),
+                      if (ref.isNotEmpty)
+                        Text('#SPG-$ref',
+                            textDirection: TextDirection.ltr,
+                            style: GoogleFonts.cairo(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: _muted,
+                                height: 1.3)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: _ink,
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    price,
+                    style: GoogleFonts.cairo(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    'lyd_short'.tr,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: _orange,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
                   _pill(
                       text: cond.label,
                       icon: cond.icon,
@@ -797,8 +822,10 @@ class _OfferCard extends StatelessWidget {
                         bg: const Color(0xFFEDE9FE)),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            chevron(size: 16, color: _muted),
+          ],
         ),
       ],
     );
@@ -812,7 +839,7 @@ class _OfferCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)),
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -835,72 +862,67 @@ class _OfferCard extends StatelessWidget {
   Widget _hiddenStore() {
     final trialNow =
         Get.find<AuthController>().currentUser.value?.trialActiveNow ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
+    final ctaText = trialNow
+        ? 'show_supplier_free'.tr
+        : (AppConfig.allowInAppCheckout
+            ? 'subscribe_to_see_supplier'.tr
+            : (_isArabic ? 'كشف بيانات المتجر' : 'Unlock Store'));
+    return Row(
       children: [
-        Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(5)),
-              child: const Icon(Icons.store_mall_directory_outlined,
-                  size: 18, color: Color(0xFF94A3B8)),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('hidden_supplier'.tr,
-                      style: GoogleFonts.cairo(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: _ink,
-                          height: 1.3)),
-                  Text('supplier_for_subscribers'.tr,
-                      maxLines: 2,
-                      style: GoogleFonts.cairo(
-                          fontSize: 8.5, color: _muted, height: 1.3)),
-                ],
-              ),
-            ),
-          ],
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(5)),
+          child: const Icon(Icons.store_mall_directory_outlined,
+              size: 18, color: Color(0xFF94A3B8)),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('hidden_supplier'.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _ink,
+                      height: 1.3)),
+              if (AppConfig.allowInAppCheckout)
+                Text('supplier_for_subscribers'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                        fontSize: 10, color: _muted, height: 1.3)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
         GestureDetector(
           onTap: _unlock,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
                 color: const Color(0xFFFF7A00),
                 borderRadius: BorderRadius.circular(6)),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.workspace_premium_rounded,
+                const Icon(Icons.lock_open_rounded,
                     size: 13, color: Colors.white),
-                const SizedBox(width: 3),
-                Expanded(
-                  // Full client wording, shrunk to fit rather than cut off.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      trialNow
-                          ? 'show_supplier_free'.tr
-                          : 'subscribe_to_see_supplier'.tr,
-                      style: GoogleFonts.cairo(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.4),
-                    ),
-                  ),
+                const SizedBox(width: 4),
+                Text(
+                  ctaText,
+                  style: GoogleFonts.cairo(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.2),
                 ),
-                chevron(size: 12, color: Colors.white),
               ],
             ),
           ),
@@ -923,59 +945,78 @@ class _OfferCard extends StatelessWidget {
     final city = party.city.isNotEmpty ? party.city : party.location;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 26,
-              height: 26,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                   color: cond.accent, borderRadius: BorderRadius.circular(5)),
               child: const Icon(Icons.storefront_rounded,
-                  size: 16, color: Colors.white),
+                  size: 18, color: Colors.white),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
             Expanded(
-              child: Text(party.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(
-                      fontSize: 12, fontWeight: FontWeight.w800, color: _ink)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(party.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: _ink,
+                          height: 1.25)),
+                  if (city.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_rounded,
+                            size: 12, color: _muted),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(city,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _muted,
+                                  height: 1.25)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),
-        if (city.isNotEmpty)
-          Row(
-            children: [
-              const Icon(Icons.location_on_rounded, size: 12, color: _muted),
-              const SizedBox(width: 2),
-              Expanded(
-                child: Text(city,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.cairo(fontSize: 10, color: _muted)),
-              ),
-            ],
-          ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 10),
         Row(
           children: [
             _action(
               icon: Icons.call_rounded,
+              label: _isArabic ? 'اتصال' : 'Call',
               tip: 'call_store_tip'.tr,
-              fg: const Color(0xFF16A34A),
-              bg: const Color(0xFFF0FDF4),
+              fg: Colors.white,
+              bg: const Color(0xFF16A34A),
               onTap: party.phone.isEmpty
                   ? null
                   : () => launchUrl(Uri(scheme: 'tel', path: party.phone)),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             _action(
               icon: Icons.location_on_rounded,
+              label: _isArabic ? 'الموقع' : 'Location',
               tip: 'store_location_tip'.tr,
-              fg: const Color(0xFF2563EB),
-              bg: const Color(0xFFEFF6FF),
+              fg: Colors.white,
+              bg: const Color(0xFF2563EB),
               onTap: party.location.isEmpty ? null : party.openMap,
             ),
           ],
@@ -986,10 +1027,12 @@ class _OfferCard extends StatelessWidget {
 
   Widget _action(
       {required IconData icon,
+      required String label,
       required String tip,
       required Color fg,
       required Color bg,
       VoidCallback? onTap}) {
+    final disabled = onTap == null;
     return Expanded(
       child: Tooltip(
         message: tip,
@@ -997,15 +1040,31 @@ class _OfferCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(5),
           child: Container(
-            height: 30,
+            height: 36,
             decoration: BoxDecoration(
-              color: onTap == null ? const Color(0xFFF1F5F9) : bg,
+              color: disabled ? const Color(0xFFF1F5F9) : bg,
               borderRadius: BorderRadius.circular(5),
               border: Border.all(
-                  color: (onTap == null ? _muted : fg).withOpacity(0.25)),
+                  color: disabled ? const Color(0xFFE2E8F0) : bg),
             ),
-            child: Icon(icon,
-                size: 17, color: onTap == null ? const Color(0xFFCBD5E1) : fg),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 16,
+                    color: disabled ? const Color(0xFFCBD5E1) : fg),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: GoogleFonts.cairo(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: disabled ? const Color(0xFF94A3B8) : fg,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

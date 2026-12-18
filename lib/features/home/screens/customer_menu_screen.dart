@@ -10,6 +10,7 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../auth/controllers/auth_controller.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
@@ -229,14 +230,16 @@ class CustomerMenuScreen extends StatelessWidget {
                     title: _tr('edit_profile', 'Edit Profile', 'تعديل الملف الشخصي'),
                     onTap: _openEditProfile,
                   ),
-                  const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
-                  _buildListTileItem(
-                    context: context,
-                    icon: Icons.workspace_premium_rounded,
-                    iconColor: const Color(0xFFD97706),
-                    title: _tr('points_plans', 'Points & Plans (Upgrade)', 'النقاط والخطط (الترقية)'),
-                    onTap: () => Get.toNamed(AppRoutes.choosePlan),
-                  ),
+                  if (AppConfig.allowInAppCheckout) ...[
+                    const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                    _buildListTileItem(
+                      context: context,
+                      icon: Icons.workspace_premium_rounded,
+                      iconColor: const Color(0xFFD97706),
+                      title: _tr('points_plans', 'Points & Plans (Upgrade)', 'النقاط والخطط (الترقية)'),
+                      onTap: () => Get.toNamed(AppRoutes.choosePlan),
+                    ),
+                  ],
                   const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                   _buildListTileItem(
                     context: context,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
+import '../config/app_config.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/home/controllers/dashboard_controller.dart';
@@ -134,9 +135,11 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
                   }),
                   const SizedBox(width: 7),
 
-                  // 3. Plans
-                  _plansButton(),
-                  const SizedBox(width: 7),
+                  // 3. Plans (hidden on iOS per App Store Guideline 3.1.1)
+                  if (AppConfig.allowInAppCheckout) ...[
+                    _plansButton(),
+                    const SizedBox(width: 7),
+                  ],
 
                   // 4. Notifications, with the unread count
                   _square(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:google_fonts/google_fonts.dart';
+import '../config/app_config.dart';
 import '../network/api_result.dart';
 import 'app_snackbar.dart';
 import '../../features/auth/controllers/auth_controller.dart';
@@ -38,6 +39,9 @@ class ContactUnlock {
           final res = await api.unlockOffer(offerId, usePoints: true);
           await Get.find<AuthController>().refreshProfile();
           return Offer.fromJson(res.data);
+        }
+        if (!AppConfig.allowInAppCheckout) {
+          return null;
         }
         final plan = choice as Map<String, dynamic>;
         final paid = await PaymentCheckoutDialog.show(
@@ -308,8 +312,40 @@ class ContactUnlock {
 
                         const SizedBox(height: 14),
 
-                        // Plan Cards
-                        for (final plan in plans) _planTile(plan),
+                        // Plan Cards (hidden on iOS per App Store Guideline 3.1.1)
+                        if (AppConfig.allowInAppCheckout)
+                          for (final plan in plans) _planTile(plan),
+
+                        if (!AppConfig.allowInAppCheckout && !canUsePoints) ...[
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF64748B)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _isAr
+                                        ? 'رصيد النقاط غير كافٍ لفتح بيانات هذا المتجر.'
+                                        : 'Insufficient points balance to unlock this store.',
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF475569),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
 
                         // Points Option
                         if (cost > 0) ...[

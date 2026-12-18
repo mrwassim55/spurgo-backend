@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/config/app_config.dart';
 import '../../../core/services/in_app_popup_service.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../../../routes/app_routes.dart';
@@ -282,43 +283,45 @@ class _PointsHistoryScreenState extends State<PointsHistoryScreen> {
                                     ],
                                   ),
                                 ],
-                                const SizedBox(height: 12),
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 40,
-                                  child: Material(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: InkWell(
-                                      onTap: () =>
-                                          Get.toNamed(AppRoutes.choosePlan),
+                                if (AppConfig.allowInAppCheckout) ...[
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 40,
+                                    child: Material(
+                                      color: Colors.white,
                                       borderRadius: BorderRadius.circular(6),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            isSupplier
-                                                ? Icons.layers_rounded
-                                                : Icons
-                                                    .add_shopping_cart_rounded,
-                                            size: 16,
-                                            color: _orange,
-                                          ),
-                                          const SizedBox(width: 7),
-                                          Text(
-                                            ctaLabel,
-                                            style: GoogleFonts.cairo(
+                                      child: InkWell(
+                                        onTap: () =>
+                                            Get.toNamed(AppRoutes.choosePlan),
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              isSupplier
+                                                  ? Icons.layers_rounded
+                                                  : Icons
+                                                      .add_shopping_cart_rounded,
+                                              size: 16,
                                               color: _orange,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 7),
+                                            Text(
+                                              ctaLabel,
+                                              style: GoogleFonts.cairo(
+                                                color: _orange,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           );

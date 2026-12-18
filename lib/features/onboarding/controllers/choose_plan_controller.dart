@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/network/api_result.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -173,6 +174,7 @@ class ChoosePlanController extends GetxController {
   }
 
   void openCheckout(BuildContext context, Map<String, dynamic> plan) {
+    if (!AppConfig.allowInAppCheckout) return;
     final planId = (plan['planId'] ?? 'search_normal').toString();
     final isArabic = Get.locale?.languageCode == 'ar';
     final name = isArabic

@@ -6,6 +6,7 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../routes/app_routes.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/services/in_app_popup_service.dart';
 
 class DashboardController extends GetxController {
@@ -185,7 +186,7 @@ class DashboardController extends GetxController {
               ),
               const SizedBox(height: 18),
               
-              if (showBuyPoints) ...[
+              if (showBuyPoints && AppConfig.allowInAppCheckout) ...[
                 // Primary Buy More Points CTA
                 SizedBox(
                   width: double.infinity,

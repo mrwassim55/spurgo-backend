@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/config/app_config.dart';
 import '../../points/widgets/payment_checkout_dialog.dart';
 
 class _SupplierDuration {
@@ -99,6 +100,7 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
   }
 
   void _openCheckout() {
+    if (!AppConfig.allowInAppCheckout) return;
     final tierName = _selectedTier == 'pro'
         ? _t('الباقة الاحترافية', 'Pro Plan')
         : _t('الباقة الأساسية', 'Basic Plan');

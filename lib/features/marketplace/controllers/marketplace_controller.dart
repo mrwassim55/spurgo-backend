@@ -275,6 +275,9 @@ class MarketplaceController extends GetxController {
           }
           if (names.isNotEmpty) {
             final deduped = <String>{...names}.toList();
+            if (!deduped.contains('الزيوت')) {
+              deduped.insert(deduped.length > 1 ? 1 : 0, 'الزيوت');
+            }
             categories.assignAll(['الكل', ...deduped]);
           }
         }

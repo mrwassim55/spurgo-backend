@@ -1351,11 +1351,17 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                             child: SizedBox(
                               height: 40,
                               child: ElevatedButton.icon(
-                                onPressed: () {
-                                  HapticFeedback.lightImpact();
-                                  ContactUnlock.openContact(context, offer);
-                                },
-                                icon: const Icon(Icons.handshake_rounded, size: 16, color: Colors.white),
+                                onPressed: offer.locked
+                                    ? () {
+                                        HapticFeedback.lightImpact();
+                                        ContactUnlock.openContact(context, offer);
+                                      }
+                                    : null,
+                                icon: Icon(
+                                  Icons.handshake_rounded,
+                                  size: 16,
+                                  color: offer.locked ? Colors.white : const Color(0xFF94A3B8),
+                                ),
                                 label: Text(
                                   _tr('match', 'Accept Offer', 'قبول العرض'),
                                   maxLines: 1,
@@ -1363,12 +1369,14 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                                   style: GoogleFonts.cairo(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 12.5,
-                                    color: Colors.white,
+                                    color: offer.locked ? Colors.white : const Color(0xFF94A3B8),
                                   ),
                                 ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFFF7A00),
                                   foregroundColor: Colors.white,
+                                  disabledBackgroundColor: const Color(0xFFE2E8F0),
+                                  disabledForegroundColor: const Color(0xFF94A3B8),
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                   elevation: 0,

@@ -495,10 +495,14 @@ class CustomerOffersSearchScreen extends StatelessWidget {
                           child: SizedBox(
                             height: 38,
                             child: ElevatedButton.icon(
-                              onPressed: () => ContactUnlock.openContact(context, offer),
+                              onPressed: offer.locked
+                                  ? () => ContactUnlock.openContact(context, offer)
+                                  : null,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: matchBtnColor,
                                 foregroundColor: Colors.white,
+                                disabledBackgroundColor: const Color(0xFFE2E8F0),
+                                disabledForegroundColor: const Color(0xFF94A3B8),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                               ),

@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../utils/app_storage.dart';
 
@@ -57,4 +59,8 @@ class AppConfig {
   static String get env => dotenv.env['ENV'] ?? 'dev';
 
   static bool get isDev => env == 'dev';
+
+  /// External payment gateways for digital goods (points, unlocks, subscriptions)
+  /// are hidden on iOS to comply with App Store Review Guideline 3.1.1.
+  static bool get allowInAppCheckout => kIsWeb || !Platform.isIOS;
 }

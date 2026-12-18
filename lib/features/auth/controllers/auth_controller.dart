@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/auth_api_service.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../models/user_model.dart';
@@ -250,6 +251,11 @@ class AuthController extends GetxController {
         Get.offAllNamed(AppRoutes.dashboard);
         return;
       }
+    }
+
+    if (!AppConfig.allowInAppCheckout) {
+      Get.offAllNamed(AppRoutes.dashboard);
+      return;
     }
 
     Get.offAllNamed(AppRoutes.choosePlan);

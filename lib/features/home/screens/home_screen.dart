@@ -15,6 +15,7 @@ import 'workshops_directory_screen.dart';
 import 'scrapyards_directory_screen.dart';
 import '../../../routes/app_routes.dart';
 import '../../profile/screens/support_screen.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../offers/screens/recommended_offers_screen.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
@@ -287,6 +288,7 @@ class HomeScreen extends GetView<HomeController> {
       return PlanBanner.trial;
     }
     if (user.searchCredits > 0) return PlanBanner.none;
+    if (!AppConfig.allowInAppCheckout) return PlanBanner.none;
     if (user.paidSearches > 0) return PlanBanner.choosePlan;
     if (user.trialEndsAt != null &&
         current.difference(user.trialEndsAt!) <= const Duration(days: 3)) {
