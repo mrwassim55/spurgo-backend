@@ -74,6 +74,16 @@ export class UsersController {
     return { success: true, message: 'FCM token updated successfully' };
   }
 
+  // App Store 5.1.1(v) / Google Play: users must be able to delete their own account in the app.
+  @UseGuards(AuthGuard('jwt'))
+  @Delete('me')
+  async deleteMe(@Request() req) {
+    if (req.user.role === UserRole.ADMIN) {
+      throw new BadRequestException('Cannot delete your own account');
+    }
+    return this.usersService.deleteUserPermanently(req.user.id);
+  }
+
   @UseGuards(AuthGuard('jwt'))
   @Patch('profile')
   async updateProfile(@Request() req, @Body() updateData: any) {

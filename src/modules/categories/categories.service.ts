@@ -15,6 +15,7 @@ export class CategoriesService implements OnModuleInit {
 
   async onModuleInit() {
     await this.seedDefaultsIfEmpty();
+    await this.ensureOilsCategory();
   }
 
   // Public: returns active categories sorted by displayOrder
@@ -104,6 +105,15 @@ export class CategoriesService implements OnModuleInit {
           icon: 'fa-gear',
           scope: 'all',
           displayOrder: 1,
+          isActive: true,
+        },
+        {
+          nameAr: 'الزيوت',
+          nameEn: 'Oils & Lubricants',
+          slug: 'oils',
+          icon: 'fa-oil-can',
+          scope: 'all',
+          displayOrder: 2,
           isActive: true,
         },
         {
@@ -197,6 +207,30 @@ export class CategoriesService implements OnModuleInit {
       this.logger.log(`Seeded ${defaultCategories.length} default categories successfully.`);
     } catch (err) {
       this.logger.error('Error seeding default categories', err);
+    }
+  }
+
+  private async ensureOilsCategory() {
+    try {
+      const existing = await this.categoryRepo.findOne({
+        where: [{ slug: 'oils' }, { nameAr: 'الزيوت' }],
+      });
+      if (existing) return;
+
+      await this.categoryRepo.save(
+        this.categoryRepo.create({
+          nameAr: 'الزيوت',
+          nameEn: 'Oils & Lubricants',
+          slug: 'oils',
+          icon: 'fa-oil-can',
+          scope: 'all',
+          displayOrder: 2,
+          isActive: true,
+        }),
+      );
+      this.logger.log('Added الزيوت (Oils) category to marketplace categories.');
+    } catch (err) {
+      this.logger.error('Error ensuring الزيوت category', err);
     }
   }
 }

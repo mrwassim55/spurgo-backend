@@ -313,4 +313,12 @@ describe('Request lifecycle: actions, notices and pushes (e2e)', () => {
       expect((await db.getRepository(User).findOneByOrFail({ id: users.storeA.id })).fcmToken).toBeNull();
     });
   });
+
+  // Runs last: it deletes storeC.
+  it('a user can delete their own account in the app; an admin cannot', async () => {
+    await as('admin').del('/users/me').expect(400);
+    await as('storeC').del('/users/me').expect(200);
+    expect(await db.getRepository(User).findOneBy({ id: users.storeC.id })).toBeNull();
+    await as('storeC').get('/users/profile').expect(401);
+  });
 });

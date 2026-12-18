@@ -358,6 +358,30 @@ export class MarketplaceService implements OnModuleInit {
           contactPhone: '+218910000001',
           contactWhatsapp: '+218910000001',
         },
+        {
+          titleAr: 'زيت محرك تخليقي بالكامل 5W-30 (4 لتر)',
+          titleEn: 'Full Synthetic Engine Oil 5W-30 (4L)',
+          partNumber: 'OIL-5W30-4L',
+          make: 'Toyota',
+          model: 'Corolla / Camry / Hilux',
+          yearStart: 2015,
+          yearEnd: 2025,
+          category: 'الزيوت',
+          condition: 'new',
+          price: 145,
+          originalPrice: 170,
+          currency: 'LYD',
+          stockQuantity: 25,
+          isAvailable: true,
+          isFeatured: false,
+          description: 'زيت محرك تخليقي بالكامل عالي الأداء 5W-30 يوفر حماية فائقة للمحرك في درجات الحرارة المرتفعة ويقلل الاحتكاك واستهلاك الوقود.',
+          images: [
+            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=800&q=80',
+          ],
+          city: 'طرابلس',
+          contactPhone: '+218910000001',
+          contactWhatsapp: '+218910000001',
+        },
       ];
 
       for (const piece of initialPieces) {
