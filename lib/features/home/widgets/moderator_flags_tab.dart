@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
 import 'package:intl/intl.dart';
@@ -23,8 +24,8 @@ class ModeratorFlagsTab extends StatelessWidget {
         return ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
-          itemCount: controller.reports.isEmpty ? 2 : controller.reports.length + 1,
-          itemBuilder: (context, index) {
+          itemCount: CardRows(context, controller.reports.isEmpty ? 2 : controller.reports.length + 1, header: 1, max: controller.reports.isEmpty ? 1 : 3).length,
+          itemBuilder: CardRows(context, controller.reports.isEmpty ? 2 : controller.reports.length + 1, header: 1, max: controller.reports.isEmpty ? 1 : 3).builder((context, index) {
             if (index == 0) {
               // Top Header Card
               return Container(
@@ -450,7 +451,7 @@ class ModeratorFlagsTab extends StatelessWidget {
                 ],
               ),
             );
-          },
+          }),
         );
       }),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_shell.dart';
 import '../controllers/dashboard_controller.dart';
 import 'home_screen.dart';
 import '../../marketplace/screens/marketplace_screen.dart';
@@ -40,7 +41,7 @@ class CustomerDashboardScreen extends GetView<DashboardController> {
           ),
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: isDesktopWeb(context) ? null : Obx(() {
         final currentIndex = controller.currentIndex.clamp(0, _screens.length - 1);
         return Container(
           decoration: BoxDecoration(

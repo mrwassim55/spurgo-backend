@@ -5,6 +5,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import '../controllers/offers_controller.dart';
 import '../widgets/offer_card.dart';
 import '../models/offer_model.dart';
@@ -120,8 +121,8 @@ class _ManageOffersScreenState extends State<ManageOffersScreen> with SingleTick
         color: const Color(0xFFFF7A00),
         child: ListView.builder(
           padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 24),
-          itemCount: offers.length,
-          itemBuilder: (context, index) {
+          itemCount: CardRows(context, offers.length).length,
+          itemBuilder: CardRows(context, offers.length).builder((context, index) {
             final offer = offers[index];
             return OfferCard(
               offer: offer,
@@ -129,13 +130,13 @@ class _ManageOffersScreenState extends State<ManageOffersScreen> with SingleTick
               onDelete: () => _confirmDelete(offer),
               footer: _ratingFooter(offer),
             );
-          },
+          }),
         ),
       );
     });
   }
 
-  // Sale confirmed → the store can ask the customer for a rating (+points, client doc §8.1).
+  // Sale confirmed → the store can ask the customer for a rating (client doc §8.1).
   Widget? _ratingFooter(Offer offer) {
     if (offer.requestId == null || offer.completedAt == null) return null;
     if (offer.rating != null) {

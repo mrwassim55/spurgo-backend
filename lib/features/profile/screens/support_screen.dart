@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_card.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/services/auth_api_service.dart';
@@ -56,7 +58,7 @@ class _SupportScreenState extends State<SupportScreen> {
               'طلبات العملاء',
               'العروض والتسعير',
               'الحساب والتوثيق',
-              'المحفظة والنقاط',
+              'الدفع والاشتراك',
               'مشكلة تقنية',
               'أخرى',
             ]
@@ -64,7 +66,7 @@ class _SupportScreenState extends State<SupportScreen> {
               'Customer Requests',
               'Offers & Pricing',
               'Account & Verification',
-              'Wallet & Points',
+              'Payments',
               'Technical Issue',
               'Other',
             ];
@@ -74,7 +76,7 @@ class _SupportScreenState extends State<SupportScreen> {
             'طلب قطعة غيار',
             'العروض والموردين',
             'الحساب والملف',
-            'المحفظة والنقاط',
+            'الدفع والاشتراك',
             'مشكلة تقنية',
             'أخرى',
           ]
@@ -82,7 +84,7 @@ class _SupportScreenState extends State<SupportScreen> {
             'Part Request',
             'Offers & Suppliers',
             'Account & Profile',
-            'Wallet & Points',
+            'Payments',
             'Technical Issue',
             'Other',
           ];
@@ -101,11 +103,6 @@ class _SupportScreenState extends State<SupportScreen> {
                 question: 'كيف أضمن وصول إشعارات الطلبات الجديدة فوراً؟',
                 answer:
                     'تأكد من تفعيل الإشعارات لتطبيق سبورجو في إعدادات هاتفك، وتأكد من تحديث فئات السيارات والماركات التي تعمل بها داخل ملفك الشخصي لتصلك الطلبات المطابقة لخبرتك.',
-              ),
-              _FaqItem(
-                question: 'كيف يعمل نظام النقاط والمحفظة للموردين؟',
-                answer:
-                    'يمكنك متابعة رصيد النقاط وسجل العمليات في أي وقت من صفحة «المحفظة والنقاط» داخل القائمة. تُستخدم النقاط لتعزيز ظهورك والاستفادة من مزايا الباقات المتاحة.',
               ),
               _FaqItem(
                 question: 'كيف يتم توثيق حساب المورد (مورد معتمد)؟',
@@ -130,11 +127,6 @@ class _SupportScreenState extends State<SupportScreen> {
                     'Enable notifications for Spurgo in your device settings and keep your supported car makes and categories updated in your profile.',
               ),
               _FaqItem(
-                question: 'How do Wallet and Points work for suppliers?',
-                answer:
-                    'You can track your balance and transaction history anytime under "Wallet & Points" in the menu.',
-              ),
-              _FaqItem(
                 question: 'How do I get my supplier account verified?',
                 answer:
                     'Complete your store details and upload your verification documents from your profile. Our team will review and activate the Verified Supplier badge.',
@@ -155,9 +147,9 @@ class _SupportScreenState extends State<SupportScreen> {
                   'من الصفحة الرئيسية اضغط على «اطلب قطعة الآن»، اختر بيانات سيارتك والفئة المناسبة وأضف صورة أو وصفاً للقطعة، ليصل طلبك إلى الموردين المعتمدين فوراً.',
             ),
             _FaqItem(
-              question: 'ما الفرق بين البحث العادي والبحث الذكي؟',
+              question: 'متى أدفع، ومقابل ماذا؟',
               answer:
-                  'البحث العادي يرسل طلبك للموردين المتخصصين في مدينتك، بينما يوسّع البحث الذكي نطاق المطابقة ويسرّع وصول أفضل العروض المتاحة لسيارتك.',
+                  'إرسال الطلب ومشاهدة أسعار العروض مجاني. عندما يعجبك عرض تدفع السعر الظاهر أمامك مرة واحدة، فيظهر اسم المتجر ورقم هاتفه لتتواصل معه مباشرة.',
             ),
             _FaqItem(
               question: 'كيف أتواصل مع المورد بعد قبول العرض؟',
@@ -177,9 +169,9 @@ class _SupportScreenState extends State<SupportScreen> {
                   'Tap "Request a Part" on the home screen, select your car details and part category, and add a photo or note to receive offers from verified suppliers.',
             ),
             _FaqItem(
-              question: 'What is the difference between Standard and Smart search?',
+              question: 'When do I pay, and for what?',
               answer:
-                  'Standard search reaches local matching suppliers, while Smart search expands matching priority to get you faster and broader offers.',
+                  'Sending a request and seeing the prices is free. When you like an offer, you pay the price shown once and the store name and phone number appear.',
             ),
             _FaqItem(
               question: 'How do I contact the supplier after accepting an offer?',
@@ -268,6 +260,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopWeb(context)) return _web();
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Scaffold(
@@ -352,6 +345,74 @@ class _SupportScreenState extends State<SupportScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Desktop: the form beside the other ways to reach us, and every answer already open.
+  Widget _web() {
+    final faqs = _faqs;
+    Widget faq(int i) => Expanded(
+          child: i >= faqs.length
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(faqs[i].question, style: webText(14, webInk, FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(faqs[i].answer, style: webText(13, webMuted, FontWeight.w500, 1.7)),
+                  ],
+                ),
+        );
+    return WebPage(
+      title: _tr('support', 'Help & Support', 'الدعم والمساعدة'),
+      main: [
+        WebSection(
+          title: _isAr ? 'إرسال رسالة للدعم' : 'Send a Support Message',
+          child: _buildTicketCard(web: true),
+        ),
+        WebSection(
+          title: _isAr ? 'الأسئلة الشائعة' : 'Frequently Asked Questions',
+          child: Column(
+            children: [
+              for (var i = 0; i < faqs.length; i += 2) ...[
+                if (i > 0) const Divider(height: 41, color: webSoft),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [faq(i), const SizedBox(width: 32), faq(i + 1)]),
+              ],
+            ],
+          ),
+        ),
+      ],
+      side: [
+        WebSection(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.support_agent_rounded, size: 40, color: _orange),
+              const SizedBox(height: 12),
+              Text(_isAr ? 'كيف يمكننا مساعدتك؟' : 'How can we help you?', style: webText(16, webInk, FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(
+                _isAr
+                    ? 'فريق دعم سبورجو جاهز لمساعدتك والرد على استفساراتك في أسرع وقت.'
+                    : 'Our Spurgo support team is here to help and respond to your inquiries promptly.',
+                style: webText(13, webMuted, FontWeight.w500, 1.7),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Icon(Icons.schedule_rounded, size: 16, color: _emerald),
+                const SizedBox(width: 6),
+                Text(_isAr ? 'متوسط الرد خلال 24 ساعة' : 'Typical response within 24h',
+                    style: webText(12.5, const Color(0xFF047857), FontWeight.w700)),
+              ]),
+            ],
+          ),
+        ),
+        WebLinkCard(Icons.email_outlined, _isAr ? 'البريد الإلكتروني للدعم' : 'Support Email', _supportEmail, _launchEmail),
+        WebLinkCard(Icons.description_outlined, _tr('terms_and_conditions', 'Terms & Conditions', 'الشروط والأحكام'),
+            _isAr ? 'قواعد استخدام المنصة' : 'The rules for using Spurgo', () => Get.toNamed(AppRoutes.terms)),
+        WebLinkCard(Icons.shield_outlined, _tr('privacy_policy', 'Privacy Policy', 'سياسة الخصوصية'),
+            _isAr ? 'كيف نستخدم بياناتك' : 'How your data is used', () => Get.toNamed(AppRoutes.privacy)),
+      ],
     );
   }
 
@@ -482,11 +543,12 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
-  Widget _buildTicketCard() {
+  /// [web]: inside the desktop section, which already has the box and the title.
+  Widget _buildTicketCard({bool web = false}) {
     final topics = _topics;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+      padding: web ? EdgeInsets.zero : const EdgeInsets.all(14),
+      decoration: web ? null : BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: _border, width: 1.2),
@@ -642,7 +704,7 @@ class _SupportScreenState extends State<SupportScreen> {
             ),
             const SizedBox(height: 14),
             SizedBox(
-              width: double.infinity,
+              width: web ? 220 : double.infinity,
               height: 46,
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submitSupportTicket,

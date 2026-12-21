@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../controllers/auth_controller.dart';
 import '../../../core/widgets/support_bottom_sheet.dart';
 import '../../../routes/app_routes.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -26,23 +28,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _sendCode() {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      Get.snackbar(
-        'خطأ',
-        'يرجى إدخال عنوان البريد الإلكتروني',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFFEF4444),
-        colorText: Colors.white,
-      );
+      AppSnackbar.error('يرجى إدخال عنوان البريد الإلكتروني', title: 'خطأ');
       return;
     }
     if (!GetUtils.isEmail(email)) {
-      Get.snackbar(
-        'خطأ',
-        'يرجى إدخال عنوان بريد إلكتروني صحيح',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFFEF4444),
-        colorText: Colors.white,
-      );
+      AppSnackbar.error('يرجى إدخال عنوان بريد إلكتروني صحيح', title: 'خطأ');
       return;
     }
     _authController.forgotPassword(email);
@@ -50,9 +40,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final look = AuthLook.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
+      backgroundColor: look.page,
+      appBar: look.minimal ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -77,15 +68,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         centerTitle: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: look.padding(const EdgeInsets.all(16), width: 480),
         child: Column(
           children: [
             const SizedBox(height: 8),
             // Main Auth Card Container
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
+              padding: look.cardPadding(const EdgeInsets.all(20)),
+              decoration: look.card(BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -96,12 +87,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     offset: const Offset(0, 3),
                   ),
                 ],
-              ),
+              )),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: look.column,
                 children: [
                   // Icon Header Box
-                  Container(
+                  if (!look.minimal) ...[Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF7ED),
@@ -114,13 +105,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       color: Color(0xFFFF7A00),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16)],
 
                   Text(
                     'reset_your_password'.tr,
-                    textAlign: TextAlign.center,
+                    textAlign: look.titleAlign,
                     style: GoogleFonts.cairo(
-                      fontSize: 20,
+                      fontSize: look.minimal ? 28 : 20,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF0F172A),
                     ),
@@ -128,9 +119,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'reset_password_desc'.tr,
-                    textAlign: TextAlign.center,
+                    textAlign: look.titleAlign,
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: look.minimal ? 14 : 11,
                       color: const Color(0xFF64748B),
                       height: 1.4,
                     ),
@@ -153,9 +144,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      color: look.fill,
+                      borderRadius: BorderRadius.circular(look.radius),
+                      border: Border.all(color: look.line),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,10 +154,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF7A00).withOpacity(0.1),
+                            color: look.accent.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Icon(Icons.info_outline_rounded, color: Color(0xFFFF7A00), size: 15),
+                          child: Icon(Icons.info_outline_rounded, color: look.accent, size: 15),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -204,14 +195,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     final isSending = _authController.isLoading.value;
                     return SizedBox(
                       width: double.infinity,
-                      height: 44,
+                      height: look.minimal ? 54 : 44,
                       child: ElevatedButton(
                         onPressed: isSending ? null : _sendCode,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF7A00),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(look.minimal ? 28 : 6),
                           ),
                           elevation: 0,
                         ),
@@ -246,11 +237,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             Center(
               child: TextButton.icon(
                 onPressed: () => showSupportBottomSheet(context),
-                icon: const Icon(Icons.headset_mic_rounded, color: Color(0xFFFF7A00), size: 16),
+                icon: Icon(Icons.headset_mic_rounded, color: look.accent, size: 16),
                 label: Text(
                   'contact_support'.tr,
                   style: GoogleFonts.cairo(
-                    color: const Color(0xFFFF7A00),
+                    color: look.accent,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
@@ -283,6 +274,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     IconData? prefixIcon,
     TextInputType keyboardType = TextInputType.text,
   }) {
+    final look = AuthLook.of(context);
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
@@ -292,10 +284,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12),
-        hintTextDirection: TextDirection.ltr,
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        fillColor: look.minimal ? look.fill : Colors.white,
+        hoverColor: Colors.transparent,
+        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: look.minimal ? 17 : 12),
         prefixIcon: prefixIcon != null
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -304,16 +296,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             : null,
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(look.radius),
           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(look.radius),
+          borderSide: BorderSide(color: look.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+          borderRadius: BorderRadius.circular(look.radius),
+          borderSide: BorderSide(color: look.accent, width: 1.5),
         ),
       ),
     );

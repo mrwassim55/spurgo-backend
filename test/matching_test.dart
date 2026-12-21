@@ -1,3 +1,4 @@
+import 'dart:io' show HttpOverrides;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:spurgo/features/auth/controllers/auth_controller.dart';
@@ -379,6 +380,7 @@ void main() {
 
   group('Location Helper Tests', () {
     test('reverseGeocode should resolve coordinates via fallback HTTP APIs', () async {
+      HttpOverrides.global = null; // a real HTTP call, which the test framework blocks by default
       // Tripoli, Libya coordinates
       final details = await LocationHelper.reverseGeocode(32.8872, 13.1913);
       expect(details['city'], isNotEmpty);
@@ -400,7 +402,7 @@ void main() {
         fullName: 'Test Supplier',
         role: 'supplier',
         specializations: 'German',
-        points: 100,
+       
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -446,7 +448,7 @@ void main() {
         fullName: 'Test Supplier',
         role: 'supplier',
         specializations: 'German',
-        points: 100,
+       
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -489,7 +491,7 @@ void main() {
         fullName: 'Test Supplier',
         role: 'supplier',
         specializations: 'German',
-        points: 100,
+       
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );

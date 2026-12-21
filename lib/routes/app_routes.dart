@@ -45,9 +45,18 @@ abstract class AppRoutes {
   static const marketplaceDetails = '/marketplace/details';
 
   // ── Points and Subscriptions ──────────────────────────────
-  static const pointsCongrats = '/points-congrats';
   static const choosePlan = '/choose-plan';
   static const terms = '/terms';
   static const privacy = '/privacy';
   static const support = '/support';
+
+  // ── Workshops and scrapyards ──────────────────────────────
+  static const workshops = '/workshops';
+  static const workshopDetails = '/workshops/details';
+  static const scrapyards = '/scrapyards';
+  static const scrapyardDetails = '/scrapyards/details';
+  static const scrapyardCar = '/scrapyards/details/car';
+  static const workspaceSetup = '/workspace';
+  static const workshopShare = '/workspace/share';
+  static const workshopMessages = '/workspace/messages';
 }

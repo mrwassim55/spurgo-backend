@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/controllers/auth_controller.dart';
 import '../../requests/controllers/requests_controller.dart';
 
 import '../../../core/widgets/spurgo_top_bar.dart';
@@ -49,19 +48,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
             const SizedBox(height: 10),
 
             // 3. Primary Card: Add New Request (6px Border Radius, Orange Accent)
-            Obx(() {
-              final authController = Get.find<AuthController>();
-              final user = authController.currentUser.value;
-              final points = user?.points ?? 0;
-              final hasEnough = points >= 10;
-
-              return _buildPrimaryActionCard(
-                icon: hasEnough ? Icons.add_circle_outline_rounded : Icons.lock_rounded,
-                title: _tr('add_new_request', 'Add New Request', 'إضافة طلب جديد'),
-                subtitle: _tr('add_new_request_desc', 'Post a new spare parts request', 'انشر طلباً جديداً لقطع الغيار'),
-                onTap: () => Get.toNamed(AppRoutes.createRequestStep1),
-              );
-            }),
+            _buildPrimaryActionCard(
+              icon: Icons.add_circle_outline_rounded,
+              title: _tr('add_new_request', 'Add New Request', 'إضافة طلب جديد'),
+              subtitle: _tr('add_new_request_desc', 'Post a new spare parts request', 'انشر طلباً جديداً لقطع الغيار'),
+              onTap: () => Get.toNamed(AppRoutes.createRequestStep1),
+            ),
 
             const SizedBox(height: 12),
 

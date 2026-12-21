@@ -127,7 +127,6 @@ class NotificationModel {
             companyName: userJson['companyName']?.toString(),
             companyLogo: userJson['companyLogo']?.toString(),
             avatar: userJson['avatar']?.toString(),
-            points: (userJson['points'] as num?)?.toInt() ?? 0,
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -138,7 +137,6 @@ class NotificationModel {
         email: '',
         fullName: 'مستخدم سبورجو',
         role: 'customer',
-        points: 0,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );

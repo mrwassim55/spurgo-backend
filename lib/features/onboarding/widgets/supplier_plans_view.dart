@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/web/web_shell.dart';
 import '../../points/widgets/payment_checkout_dialog.dart';
 
 class _SupplierDuration {
@@ -11,7 +12,6 @@ class _SupplierDuration {
   final String shortAr;
   final String shortEn;
   final int notifications;
-  final int points;
 
   const _SupplierDuration({
     required this.id,
@@ -20,12 +20,11 @@ class _SupplierDuration {
     required this.shortAr,
     required this.shortEn,
     required this.notifications,
-    required this.points,
   });
 }
 
 /// Supplier subscription plans screen (باقات الموردين) built strictly to the client's spec:
-/// Basic (150 / 300 / 450 LYD), Pro (350 / 700 / 1,000 LYD), promo notifications table, and points table.
+/// Basic (150 / 300 / 450 LYD), Pro (350 / 700 / 1,000 LYD), and the promo notifications table.
 class SupplierPlansView extends StatefulWidget {
   const SupplierPlansView({super.key});
 
@@ -52,7 +51,6 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
       shortAr: '3 أشهر',
       shortEn: '3 mo',
       notifications: 2,
-      points: 10,
     ),
     _SupplierDuration(
       id: '6m',
@@ -61,7 +59,6 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
       shortAr: '6 أشهر',
       shortEn: '6 mo',
       notifications: 4,
-      points: 20,
     ),
     _SupplierDuration(
       id: '12m',
@@ -70,7 +67,6 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
       shortAr: '12 شهراً',
       shortEn: '12 mo',
       notifications: 6,
-      points: 30,
     ),
   ];
 
@@ -112,7 +108,6 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
       planId: 'supplier_${_selectedTier}_${dur.id}',
       planName: '$tierName ($durLabel)',
       amountLYD: _currentPrice,
-      points: dur.points,
     );
   }
 
@@ -122,6 +117,7 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
     final tierName = _selectedTier == 'pro'
         ? _t('الباقة الاحترافية', 'Pro Plan')
         : _t('الباقة الأساسية', 'Basic Plan');
+    final wide = isDesktopWeb(context); // plans side by side, pay button next to the price
 
     return Column(
       children: [
@@ -205,7 +201,7 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                 const SizedBox(height: 14),
 
                 // 3. Plan 1: Basic Plan (الباقة الأساسية)
-                _buildPlanCard(
+                _sideBySide(wide, _buildPlanCard(
                   tierId: 'basic',
                   title: _t('الباقة الأساسية', 'Basic Plan'),
                   subtitle: _t(
@@ -219,19 +215,15 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                           'إدراج بيانات النشاط داخل التطبيق.',
                           'صفحة تعريفية أساسية.',
                           'إشعارات ترويجية داخل التطبيق وفق مدة الاشتراك.',
-                          'الاستفادة من نظام النقاط.',
                           'منشورات وقصص ترويجية عبر صفحات سبورجو.',
                         ]
                       : const [
                           'Business profile listing inside the app.',
                           'Basic business profile page.',
                           'In-app promotional notifications based on plan duration.',
-                          'Access to the Spurgo points & rewards system.',
                           'Promotional posts and stories across Spurgo pages.',
                         ],
                 ),
-
-                const SizedBox(height: 12),
 
                 // 4. Plan 2: Pro Plan (الباقة الاحترافية)
                 _buildPlanCard(
@@ -251,7 +243,6 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                           'إبراز النشاط داخل التطبيق.',
                           'منشورات وقصص ترويجية عبر صفحات سبورجو.',
                           'مزايا ظهور وتسويق إضافية.',
-                          'الاستفادة من نظام النقاط.',
                         ]
                       : const [
                           'All features of the Basic Plan.',
@@ -260,9 +251,8 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                           'Featured business placement inside the app.',
                           'Promotional posts and stories across Spurgo pages.',
                           'Extra visibility and marketing benefits.',
-                          'Access to the Spurgo points & rewards system.',
                         ],
-                ),
+                )),
 
                 const SizedBox(height: 16),
 
@@ -289,42 +279,12 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                     'The counts above represent total promotional notifications across the subscription period.',
                   ),
                 ),
-
-                const SizedBox(height: 12),
-
-                // 6. Points & Rewards System Table
-                _buildInfoTableCard(
-                  icon: Icons.stars_rounded,
-                  iconColor: _green,
-                  title: _t('نظام النقاط والمكافآت', 'Points & Rewards System'),
-                  col1Header: _t('النشاط', 'Activity'),
-                  col2Header: _t('النقاط', 'Points'),
-                  rows: _isAr
-                      ? const [
-                          ('الاشتراك الربع سنوي', '10 نقطة'),
-                          ('الاشتراك نصف سنوي', '20 نقطة'),
-                          ('الاشتراك السنوي', '30 نقطة'),
-                          ('الرد على طلب', '5 نقاط'),
-                          ('إتمام الطلب', '10 نقاط'),
-                        ]
-                      : const [
-                          ('Quarterly subscription', '10 pts'),
-                          ('Semi-annual subscription', '20 pts'),
-                          ('Yearly subscription', '30 pts'),
-                          ('Replying to a request', '5 pts'),
-                          ('Completing an order', '10 pts'),
-                        ],
-                  footnote: _t(
-                    'النقاط موحدة لجميع المشتركين في الباقتين. سيتم الإعلان لاحقاً عن آلية استبدال النقاط وشروطها.',
-                    'Points are unified across both plans. Redemption rules and terms will be announced soon.',
-                  ),
-                ),
               ],
             ),
           ),
         ),
 
-        // 7. Sticky Bottom Subscribe Bar
+        // 6. Sticky Bottom Subscribe Bar
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -341,10 +301,11 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: Column(
+              child: Flex(
+                direction: wide ? Axis.horizontal : Axis.vertical,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
+                  Flexible(flex: wide ? 1 : 0, child: Row(
                     children: [
                       Expanded(
                         child: Text(
@@ -367,10 +328,10 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
+                  )),
+                  const SizedBox(height: 8, width: 20),
                   SizedBox(
-                    width: double.infinity,
+                    width: wide ? 320 : double.infinity,
                     height: 44,
                     child: ElevatedButton(
                       onPressed: _openCheckout,
@@ -400,6 +361,13 @@ class _SupplierPlansViewState extends State<SupplierPlansView> {
       ],
     );
   }
+
+  Widget _sideBySide(bool wide, Widget a, Widget b) => wide
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)],
+        )
+      : Column(children: [a, const SizedBox(height: 12), b]);
 
   Widget _buildPlanCard({
     required String tierId,

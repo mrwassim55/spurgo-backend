@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../auth/models/user_model.dart';
@@ -361,9 +362,9 @@ class _AdminVerifySuppliersTabState extends State<AdminVerifySuppliersTab> {
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _pendingSuppliers.length,
+                itemCount: CardRows(context, _pendingSuppliers.length).length,
                 separatorBuilder: (context, index) => const SizedBox(height: 14),
-                itemBuilder: (context, index) {
+                itemBuilder: CardRows(context, _pendingSuppliers.length).builder((context, index) {
                   final supplier = _pendingSuppliers[index];
                   final locationStr = [
                     locRepo.getCityName(supplier.region, supplier.city),
@@ -635,7 +636,7 @@ class _AdminVerifySuppliersTabState extends State<AdminVerifySuppliersTab> {
                       ],
                     ),
                   );
-                },
+                }),
               ),
           ],
         ),

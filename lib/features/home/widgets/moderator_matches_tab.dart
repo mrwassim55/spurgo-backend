@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/widgets/common_widgets.dart';
@@ -90,8 +91,8 @@ class ModeratorMatchesTab extends StatelessWidget {
         return ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.all(16),
-          itemCount: controller.matches.isEmpty ? 2 : controller.matches.length + 1,
-          itemBuilder: (context, index) {
+          itemCount: CardRows(context, controller.matches.isEmpty ? 2 : controller.matches.length + 1, header: 1, max: controller.matches.isEmpty ? 1 : 3).length,
+          itemBuilder: CardRows(context, controller.matches.isEmpty ? 2 : controller.matches.length + 1, header: 1, max: controller.matches.isEmpty ? 1 : 3).builder((context, index) {
             if (index == 0) {
               // Top Highlights Header Card
               return Container(
@@ -505,7 +506,7 @@ class ModeratorMatchesTab extends StatelessWidget {
                 ),
               ),
             );
-          },
+          }),
         );
       }),
     );

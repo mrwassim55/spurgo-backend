@@ -17,9 +17,9 @@ subprojects {
 }
 
 rootProject.extra.set("flutter", mapOf(
-    "compileSdkVersion" to 35,
-    "minSdkVersion" to 21,
-    "targetSdkVersion" to 35,
+    "compileSdkVersion" to 36,
+    "minSdkVersion" to 24,
+    "targetSdkVersion" to 36,
     "ndkVersion" to "27.0.12077973"
 ))
 
@@ -28,9 +28,12 @@ subprojects {
 }
 
 subprojects {
-    plugins.withId("com.android.library") {
-        val android = extensions.findByType(com.android.build.gradle.LibraryExtension::class.java)
-        android?.compileSdk = 35
+    if (project.name != "app") {
+        afterEvaluate {
+            plugins.withId("com.android.library") {
+                extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)?.compileSdk = 36
+            }
+        }
     }
 }
 

@@ -19,7 +19,7 @@ class FakeAuthController extends GetxController implements AuthController {
       role: 'customer',
       phoneNumber: '091-1234567',
       isApproved: true,
-      points: 100,
+     
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     ),
@@ -61,7 +61,6 @@ class FakeAuthApiService extends GetxService implements AuthApiService {
   Future<ApiResult<Map<String, dynamic>>> initiatePayment({
     required String planId,
     double? amountLYD,
-    int? points,
     String? phone,
     String? paymentMethod,
   }) async {
@@ -86,8 +85,7 @@ class FakeAuthApiService extends GetxService implements AuthApiService {
     return ApiResult.success({
       'success': true,
       'status': 'COMPLETED',
-      'amount': 25.0,
-      'pointsCredited': 50,
+      'amount': 10.0,
     });
   }
 
@@ -98,8 +96,7 @@ class FakeAuthApiService extends GetxService implements AuthApiService {
     statusChecks++;
     return ApiResult.success({
       'status': 'COMPLETED',
-      'amount': 25.0,
-      'pointsCredited': 50,
+      'amount': 10.0,
     });
   }
 
@@ -120,10 +117,9 @@ void main() {
         locale: const Locale('ar'),
         home: const Scaffold(
           body: PaymentCheckoutDialog(
-            planId: 'basic',
-            planName: 'باقة 50 نقطة',
-            amountLYD: 25.0,
-            points: 50,
+            planId: 'search_normal',
+            planName: 'البحث العادي',
+            amountLYD: 10.0,
           ),
         ),
       ),
@@ -153,14 +149,14 @@ void main() {
     expect(find.text('666666'), findsNothing);
 
     // Verify proceed button
-    expect(find.textContaining('25.00'), findsWidgets);
+    expect(find.textContaining('10.00'), findsWidgets);
 
     // Tap proceed button
     await tester.tap(find.textContaining('المتابعة والدفع'));
     await tester.pumpAndSettle();
 
     final api = Get.find<AuthApiService>() as FakeAuthApiService;
-    expect(api.lastPlanId, 'basic');
+    expect(api.lastPlanId, 'search_normal');
     expect(api.lastMethod, 'edfaly');
     expect(api.lastPhone, '0911234567'); // sent to the gateway without spaces or dashes
 

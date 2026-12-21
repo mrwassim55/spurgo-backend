@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_card.dart';
+import '../../../core/web/web_shell.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/choose_plan_controller.dart';
 import '../widgets/supplier_plans_view.dart';
@@ -18,6 +20,8 @@ class ChoosePlanScreen extends StatelessWidget {
     final isArabic = Get.locale?.languageCode == 'ar';
     final isSupplier = Get.isRegistered<AuthController>() &&
         Get.find<AuthController>().currentUser.value?.role == 'supplier';
+
+    if (isDesktopWeb(context) && !isSupplier) return _web(context, controller, isArabic);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -63,7 +67,7 @@ class ChoosePlanScreen extends StatelessWidget {
                     Text(
                       isSupplier
                           ? (isArabic ? 'باقات اشتراك الموردين' : 'Supplier subscription plans')
-                          : (isArabic ? 'خطط البحث وشحن المحفظة' : 'Search & points plans'),
+                          : (isArabic ? 'كشف بيانات العرض' : 'See the offer'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF64748B), height: 1.2),
@@ -168,246 +172,25 @@ class ChoosePlanScreen extends StatelessWidget {
             );
           }
 
-          if (controller.errorMessage.value != null && controller.plans.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.wifi_off_rounded, color: Colors.grey.shade400, size: 64),
-                    const SizedBox(height: 16),
-                    Text(
-                      'failed_to_load_plans'.tr,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.cairo(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton.icon(
-                      onPressed: controller.fetchPlans,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text('retry'.tr, style: GoogleFonts.cairo()),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7A00),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          // Currently selected plan map
-          final selectedPlan = controller.plans.firstWhere(
-            (p) => (p['planId'] ?? '').toString() == controller.selectedPlanId.value,
-            orElse: () => controller.plans.isNotEmpty ? controller.plans[0] : {},
-          );
-
-          final List<String> selectedFeatures = controller.getPlanFeatures(selectedPlan, isArabic);
-
-          final visiblePlans = controller.currentCategoryPlans;
-          final double currentPrice = (selectedPlan['price'] is num) ? (selectedPlan['price'] as num).toDouble() : 10.0;
-          final String priceFormatted = (currentPrice % 1 == 0) ? currentPrice.toInt().toString() : currentPrice.toStringAsFixed(1);
-          final String currencySymbol = isArabic ? 'د.ل' : 'LYD';
-
           return Column(
             children: [
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 24.0),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Page Title & Subtitle Header
                       Text(
-                        'choose_your_plan'.tr,
-                        style: GoogleFonts.cairo(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          color: const Color(0xFF0F172A),
-                          height: 1.2,
-                        ),
+                        _title(isArabic),
+                        style: webText(21, webInk, FontWeight.w900, 1.2),
                       ),
                       const SizedBox(height: 5),
-                      Text(
-                        isArabic
-                            ? 'اختر بين خدمات البحث المباشر في شبكة المتاجر أو باقات شحن المحفظة بالنقاط لإظهار بيانات التواصل.'
-                            : 'choose_plan_desc'.tr,
-                        style: GoogleFonts.cairo(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF64748B),
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Category Selector Toggle (Search Services vs Points Packages)
-                      _buildCategoryToggle(controller, isArabic),
-                      const SizedBox(height: 14),
-
-                      // Compact Selectable Plan Cards List
-                      Column(
-                        children: visiblePlans.map((plan) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10.0),
-                            child: _buildStablePlanCard(
-                              controller: controller,
-                              plan: plan,
-                              isArabic: isArabic,
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 2),
-
-                      // Selected Plan Feature Details Box (directly under the card it describes)
-                      if (selectedFeatures.isNotEmpty) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981).withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Icon(
-                                      Icons.verified_rounded,
-                                      color: Color(0xFF10B981),
-                                      size: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'included_features'.tr,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF0F172A),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF7ED),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFFFEDD5)),
-                                    ),
-                                    child: Text(
-                                      isArabic
-                                          ? (selectedPlan['nameAr'] ?? selectedPlan['nameEn'] ?? '').toString()
-                                          : (selectedPlan['nameEn'] ?? selectedPlan['nameAr'] ?? '').toString(),
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFFFF7A00),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // Clean structured feature rows
-                              Column(
-                                children: selectedFeatures.map((feat) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 8.0),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: 18,
-                                          height: 18,
-                                          margin: const EdgeInsets.only(top: 2),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFECFDF5),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                                          ),
-                                          child: const Center(
-                                            child: Icon(
-                                              Icons.check,
-                                              size: 11,
-                                              color: Color(0xFF059669),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 9),
-                                        Expanded(
-                                          child: Text(
-                                            feat,
-                                            style: GoogleFonts.cairo(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: const Color(0xFF334155),
-                                              height: 1.4,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-
-                              const SizedBox(height: 2),
-                              const Divider(height: 16, thickness: 1, color: Color(0xFFF1F5F9)),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 2),
-                                    child: Icon(Icons.shield_outlined, size: 14, color: Color(0xFF94A3B8)),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      isArabic
-                                          ? 'حماية بيانات المتاجر • تظهر بيانات المتجر المختار للتواصل فور استيفاء الدفع أو النقاط'
-                                          : 'Store contact details unlock instantly after payment or point redemption',
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 11,
-                                        color: const Color(0xFF64748B),
-                                        fontWeight: FontWeight.w500,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-
-                      if (controller.selectedCategory.value == 'points')
-                        _buildPointsPolicyCard(isArabic),
-                      const SizedBox(height: 8),
+                      Text(_subtitle(controller, isArabic), style: webText(12.5, webMuted, FontWeight.w600, 1.5)),
+                      const SizedBox(height: 16),
+                      _box(_offer(controller, isArabic)),
+                      const SizedBox(height: 12),
+                      _box(_steps(controller, isArabic)),
                     ],
                   ),
                 ),
@@ -437,9 +220,7 @@ class ChoosePlanScreen extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                isArabic
-                                    ? (selectedPlan['nameAr'] ?? selectedPlan['nameEn'] ?? '').toString()
-                                    : (selectedPlan['nameEn'] ?? selectedPlan['nameAr'] ?? '').toString(),
+                                controller.name(isArabic),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.cairo(
@@ -450,7 +231,7 @@ class ChoosePlanScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '$priceFormatted $currencySymbol',
+                              '${controller.priceLabel} ${_lyd(isArabic)}',
                               style: GoogleFonts.cairo(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -464,7 +245,7 @@ class ChoosePlanScreen extends StatelessWidget {
                           width: double.infinity,
                           height: 44,
                           child: ElevatedButton(
-                            onPressed: () => controller.openCheckout(context, selectedPlan),
+                            onPressed: () => controller.openCheckout(context),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFF7A00),
                               foregroundColor: Colors.white,
@@ -523,441 +304,180 @@ class ChoosePlanScreen extends StatelessWidget {
 );
 }
 
-  // Category Selector Toggle (Search Services vs Points Top-Up Packages)
-  Widget _buildCategoryToggle(ChoosePlanController controller, bool isArabic) {
-    final isSearch = controller.selectedCategory.value == 'search';
+  static String _title(bool ar) => ar ? 'اكشف بيانات العرض' : 'See the store behind the offer';
 
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-      ),
-      child: Row(
+  static String _lyd(bool ar) => ar ? 'د.ل' : 'LYD';
+
+  static String _subtitle(ChoosePlanController c, bool ar) => ar
+      ? 'ادفع ${c.priceLabel} د.ل لإظهار اسم المتجر ورقم هاتفه والتواصل معه مباشرة.'
+      : 'Pay ${c.priceLabel} LYD to see the store name and phone number and contact it directly.';
+
+  static Widget _box(Widget child) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: webBox(radius: 6),
+        child: child,
+      );
+
+  /// What is being bought: name, price, and the lines the admin wrote.
+  Widget _offer(ChoosePlanController c, bool ar) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Search Services Tab
-          Expanded(
-            child: GestureDetector(
-              onTap: () => controller.setCategory('search'),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSearch ? const Color(0xFFFF7A00) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      size: 15,
-                      color: isSearch ? Colors.white : const Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        'search_services'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.cairo(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: isSearch ? Colors.white : const Color(0xFF64748B),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-
-          // Points Packages Tab
-          Expanded(
-            child: GestureDetector(
-              onTap: () => controller.setCategory('points'),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: !isSearch ? const Color(0xFFFF7A00) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet_rounded,
-                      size: 15,
-                      color: !isSearch ? Colors.white : const Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        'points_packages'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.cairo(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: !isSearch ? Colors.white : const Color(0xFF64748B),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Stable Plan Card Widget (Supports Search Services and Points Packages in Libyan Dinars)
-  Widget _buildStablePlanCard({
-    required ChoosePlanController controller,
-    required Map<String, dynamic> plan,
-    required bool isArabic,
-  }) {
-    final planId = (plan['planId'] ?? 'basic').toString();
-    final bool isSelected = controller.selectedPlanId.value == planId;
-    final bool isSearchPlan = planId.startsWith('search_');
-    final bool isPopular = plan['isPopular'] == true || planId == 'pro';
-    final bool isElite = planId == 'elite';
-
-    final String name = isArabic
-        ? (plan['nameAr'] ?? plan['nameEn'] ?? 'basic_plan'.tr).toString()
-        : (plan['nameEn'] ?? 'basic_plan'.tr).toString();
-
-    final double rawPrice = (plan['price'] is num) ? (plan['price'] as num).toDouble() : 10.0;
-    final int rawPoints = (plan['points'] is num) ? (plan['points'] as num).toInt() : 0;
-
-    final Color themeColor = isPopular
-        ? const Color(0xFFFF7A00)
-        : (isElite ? const Color(0xFF1E293B) : const Color(0xFF0284C7));
-
-    final IconData tierIcon = isSearchPlan
-        ? Icons.search_rounded
-        : (isElite ? Icons.diamond_rounded : (isPopular ? Icons.stars_rounded : Icons.bolt_rounded));
-
-    final Color borderColor = isSelected
-        ? const Color(0xFFFF7A00)
-        : const Color(0xFFE2E8F0);
-
-    final String currencySymbol = isArabic ? 'د.ل' : 'LYD';
-    final String priceFormatted = (rawPrice % 1 == 0) ? rawPrice.toInt().toString() : rawPrice.toStringAsFixed(1);
-    final String priceSubLabel = isSearchPlan
-        ? (isArabic ? 'لكل بحث' : 'per search')
-        : 'one_time_payment'.tr;
-
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(
-          color: borderColor,
-          width: isSelected ? 1.6 : 1.2,
-        ),
-      ),
-      child: InkWell(
-        onTap: () => controller.selectPlanId(planId),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 13.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          Row(
             children: [
-              // Radio selection indicator
               Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected ? const Color(0xFFFF7A00) : Colors.transparent,
-                  border: isSelected
-                      ? null
-                      : Border.all(
-                          color: const Color(0xFFCBD5E1),
-                          width: 1.8,
-                        ),
-                ),
-                child: isSelected
-                    ? const Icon(Icons.check, size: 12, color: Colors.white)
-                    : null,
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: const Color(0xFFFF7A00), borderRadius: BorderRadius.circular(6)),
+                child: const Icon(Icons.lock_open_rounded, color: Colors.white, size: 21),
               ),
-              const SizedBox(width: 10),
-
-              // Fixed-size Icon Container
-              Container(
-                width: 38,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFFFEDD5),
-                    width: 1,
-                  ),
-                ),
-                child: Icon(
-                  tierIcon,
-                  color: isSelected ? Colors.white : const Color(0xFFFF7A00),
-                  size: 19,
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Title & Badges Section
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.cairo(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0F172A),
-                              height: 1.25,
-                            ),
-                          ),
-                        ),
-                        if (isPopular) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
-                              ),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'most_popular'.tr,
-                              style: GoogleFonts.cairo(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.15,
-                              ),
-                            ),
-                          ),
-                        ] else if (isElite) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF0F172A), Color(0xFF334155)],
-                              ),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'best_value'.tr,
-                              style: GoogleFonts.cairo(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.15,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Secondary Subtitle / Points Badge
-                    if (isSearchPlan)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.lock_open_rounded,
-                            color: themeColor,
-                            size: 13,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              isArabic ? 'كشف بيانات العرض المختار' : 'Unlock Selected Store Offer',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.cairo(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: themeColor,
-                                height: 1.25,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.stars_rounded, color: themeColor, size: 13),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              '+$rawPoints ${'points_credited_badge'.tr}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.cairo(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: themeColor,
-                                height: 1.25,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    Text(c.name(ar), style: webText(15, webInk, FontWeight.w800, 1.3)),
+                    Text(ar ? 'كشف بيانات العرض المختار' : 'Unlocks the offer you choose', style: webText(11.5, webMuted)),
                   ],
                 ),
               ),
-
               const SizedBox(width: 8),
-
-              // Price Block with dark background
               Container(
-                width: 84,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(color: webInk, borderRadius: BorderRadius.circular(6)),
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: c.priceLabel, style: webText(18, Colors.white, FontWeight.w800, 1.2)),
+                    TextSpan(text: ' ${_lyd(ar)}', style: webText(12, const Color(0xFFFF7A00), FontWeight.w800, 1.2)),
+                  ]),
                 ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+              ),
+            ],
+          ),
+          const Divider(height: 29, color: webSoft),
+          for (final line in c.features(ar))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.check_circle_outline_rounded, size: 17, color: Color(0xFF059669)),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(line, style: webText(12.5, const Color(0xFF334155)))),
+                ],
+              ),
+            ),
+        ],
+      );
+
+  Widget _steps(ChoosePlanController c, bool ar) {
+    final steps = ar
+        ? [
+            ('أرسل طلبك مجاناً', 'تصلك عروض المتاجر بأسعارها.'),
+            ('اختر العرض المناسب', 'قارن السعر والحالة والمدينة قبل الدفع.'),
+            ('ادفع ${c.priceLabel} د.ل', 'يظهر اسم المتجر ورقم هاتفه فوراً.'),
+          ]
+        : [
+            ('Send your request for free', 'Stores reply with their prices.'),
+            ('Pick the offer you like', 'Compare price, condition and city before paying.'),
+            ('Pay ${c.priceLabel} LYD', 'The store name and phone number appear at once.'),
+          ];
+    Widget step(int i) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: Color(0xFFFFF7ED), shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: webText(12.5, const Color(0xFFFF7A00), FontWeight.w800, 1.2)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            priceFormatted,
-                            style: GoogleFonts.cairo(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            currencySymbol,
-                            style: GoogleFonts.cairo(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFFFF7A00),
-                              height: 1.1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        priceSubLabel,
-                        style: GoogleFonts.cairo(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                          height: 1.2,
-                        ),
-                      ),
+                      Text(steps[i].$1, style: webText(13, webInk, FontWeight.w700)),
+                      Text(steps[i].$2, style: webText(12, webMuted)),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(ar ? 'كيف يعمل؟' : 'How it works', style: webText(13.5, webInk, FontWeight.w800)),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (_, box) => box.maxWidth >= 640
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [for (var i = 0; i < steps.length; i++) Expanded(child: step(i))],
+                )
+              : Column(children: [
+                  for (var i = 0; i < steps.length; i++)
+                    Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 14), child: step(i)),
+                ]),
         ),
-      ),
+      ],
     );
   }
 
-  // Requirement #8: Points Rules and Redemption Policy Card
-  Widget _buildPointsPolicyCard(bool isArabic) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.stars_rounded, color: Color(0xFFFF7A00), size: 16),
-              const SizedBox(width: 6),
-              Text(
-                isArabic ? 'قواعد نقاط العميل' : 'Customer Points Rules',
-                style: GoogleFonts.cairo(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'customer_points_rule'.tr,
-            style: GoogleFonts.cairo(
-              fontSize: 11.5,
-              color: const Color(0xFF475569),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Divider(height: 12, thickness: 1, color: Color(0xFFF1F5F9)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline, size: 13, color: Color(0xFF64748B)),
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  'points_redeem_policy'.tr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 10.5,
-                    color: const Color(0xFF64748B),
-                    height: 1.35,
+  /// Desktop: the offer and the steps on one side, the price and the pay button on the other.
+  Widget _web(BuildContext context, ChoosePlanController c, bool ar) => Obx(() {
+        if (c.isLoading.value) {
+          return const Scaffold(
+            backgroundColor: Color(0xFFF8FAFC),
+            body: Center(child: CircularProgressIndicator(color: Color(0xFFFF7A00))),
+          );
+        }
+        return WebPage(
+          title: _title(ar),
+          main: [WebSection(child: _offer(c, ar)), WebSection(child: _steps(c, ar))],
+          side: [
+            WebSection(
+              title: ar ? 'ملخص الدفع' : 'Payment summary',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(_subtitle(c, ar), style: webText(13, webMuted, FontWeight.w600, 1.6)),
+                  const Divider(height: 33, color: webSoft),
+                  Row(children: [
+                    Expanded(child: Text(ar ? 'الإجمالي' : 'Total', style: webText(14, webInk, FontWeight.w700))),
+                    Text('${c.priceLabel} ${_lyd(ar)}', style: webText(24, const Color(0xFFFF7A00), FontWeight.w900, 1.2)),
+                  ]),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () => c.openCheckout(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF7A00),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      child: Text(ar ? 'تأكيد ومتابعة الدفع' : 'Proceed to Payment',
+                          style: webText(14.5, Colors.white, FontWeight.w800)),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.canPop(context) ? Navigator.pop(context) : c.skip(),
+                    child: Text('skip'.tr, style: webText(13, webMuted, FontWeight.w700)),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    ar ? 'دفع آمن بالدينار الليبي عبر إدفع لي، سداد، وتداول' : 'Secure payment in LYD via Edfaly, Sadad and Tadawul',
+                    textAlign: TextAlign.center,
+                    style: webText(11.5, webMuted),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        );
+      });
 }

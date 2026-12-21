@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../controllers/admin_controller.dart';
@@ -146,14 +147,13 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-                itemCount: filteredUsers.length + 1,
-                itemBuilder: (context, index) {
+                itemCount: CardRows(context, filteredUsers.length + 1, footer: 1).length,
+                itemBuilder: CardRows(context, filteredUsers.length + 1, footer: 1).builder((context, index) {
                   if (index < filteredUsers.length) {
                     final user = filteredUsers[index];
                     final String name = user['fullName'] ?? 'مستخدم';
                     final String email = user['email'] ?? '';
                     final String role = user['role'] ?? 'customer';
-                    final int points = user['points'] ?? 0;
                     final String rawPhone = user['phoneNumber'] ?? '';
                     final String formattedPhone = rawPhone.replaceAll('+', '').trim();
 
@@ -287,37 +287,11 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              // Trailing Column: Points & Arrow (Left side in RTL)
+                              // Trailing arrow (left side in RTL)
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  if (role == 'customer') ...[
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFFF7ED),
-                                        border: Border.all(color: const Color(0xFFFFEDD5)),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(Icons.stars_rounded, color: Color(0xFFFF7A00), size: 12),
-                                          const SizedBox(width: 3),
-                                          Text(
-                                            '$points نقطة',
-                                            style: GoogleFonts.cairo(
-                                              fontWeight: FontWeight.bold,
-                                              color: const Color(0xFFFF7A00),
-                                              fontSize: 10,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                  ],
                                   const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFCBD5E1), size: 12),
                                 ],
                               ),
@@ -388,7 +362,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                       );
                     });
                   }
-                },
+                }),
               );
             }),
           ),
@@ -485,7 +459,6 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     final String email = user['email'] ?? '';
     final String phone = user['phoneNumber'] ?? '';
     final String role = user['role'] ?? 'customer';
-    final int points = user['points'] ?? 0;
     final String userId = user['id'] ?? '';
 
     final bool isActive = user['isActive'] != false;
@@ -737,20 +710,6 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                     },
                   ),
 
-                if (role == 'customer') ...[
-                  const SizedBox(height: 8),
-                  _buildActionTile(
-                    icon: Icons.stars_rounded,
-                    title: 'تعديل رصيد النقاط',
-                    subtitle: 'الرصيد الحالي: $points نقطة',
-                    iconColor: const Color(0xFFFF7A00),
-                    onTap: () {
-                      Get.back();
-                      _showPointsAdjustDialog(context, userId, name, points);
-                    },
-                  ),
-                ],
-
                 if (isAdmin) ...[
                   const SizedBox(height: 12),
                   const Divider(height: 1, color: Color(0xFFE2E8F0)),
@@ -849,86 +808,6 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
           ),
         ),
       ),
-    );
-  }
-
-  void _showPointsAdjustDialog(BuildContext context, String userId, String userName, int currentPoints) {
-    final textController = TextEditingController(text: currentPoints.toString());
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          title: Row(
-            children: [
-              const Icon(Icons.stars_rounded, color: Color(0xFFFF7A00), size: 24),
-              const SizedBox(width: 8),
-              Text(
-                'تعديل رصيد النقاط',
-                style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 16, color: const Color(0xFF0F172A)),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'حدد رصيد النقاط الجديد للمستخدم ($userName):',
-                style: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF64748B)),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: textController,
-                keyboardType: TextInputType.number,
-                style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                decoration: InputDecoration(
-                  labelText: 'عدد النقاط',
-                  labelStyle: GoogleFonts.cairo(color: const Color(0xFFFF7A00)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'إلغاء',
-                style: GoogleFonts.cairo(color: const Color(0xFF64748B), fontWeight: FontWeight.bold),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final pointsVal = int.tryParse(textController.text);
-                if (pointsVal != null && pointsVal >= 0) {
-                  Navigator.pop(context);
-                  widget.controller.updatePoints(userId, pointsVal);
-                } else {
-                  Get.snackbar('خطأ', 'يرجى إدخال عدد نقاط صحيح');
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF7A00),
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
-              child: Text(
-                'حفظ التغييرات',
-                style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

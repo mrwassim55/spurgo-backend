@@ -11,14 +11,12 @@ class PaymentCheckoutDialog extends StatefulWidget {
   final String planId;
   final String planName;
   final double amountLYD;
-  final int points;
 
   const PaymentCheckoutDialog({
     super.key,
     required this.planId,
     required this.planName,
     required this.amountLYD,
-    required this.points,
   });
 
   /// Resolves to true once the payment is confirmed COMPLETED.
@@ -27,7 +25,6 @@ class PaymentCheckoutDialog extends StatefulWidget {
     required String planId,
     required String planName,
     required double amountLYD,
-    required int points,
   }) async {
     final paid = await showDialog<bool>(
       context: context,
@@ -36,7 +33,6 @@ class PaymentCheckoutDialog extends StatefulWidget {
         planId: planId,
         planName: planName,
         amountLYD: amountLYD,
-        points: points,
       ),
     );
     return paid ?? false;
@@ -96,7 +92,6 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
     final result = await authApiService.initiatePayment(
       planId: widget.planId,
       amountLYD: widget.amountLYD,
-      points: widget.points,
       phone: cleanedPhone,
       paymentMethod: _selectedMethod,
     );
@@ -159,9 +154,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
       if (status == 'COMPLETED') {
         await authController.checkAuthStatus();
         Get.back(result: true);
-        AppSnackbar.showSuccess(widget.points > 0
-            ? 'تم استكمال الدفع بنجاح! تم إضافة ${widget.points} نقطة لرصيدك.'
-            : 'تم استكمال عملية الدفع وتفعيل الاشتراك بنجاح.');
+        AppSnackbar.showSuccess('تم استكمال عملية الدفع وتفعيل الاشتراك بنجاح.');
       } else if (status == 'FAILED' || status == 'CANCELLED') {
         AppSnackbar.showError('لم تكتمل عملية الدفع أو تم إلغاؤها.');
       } else if (!quiet) {
@@ -198,9 +191,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
     if (result.isSuccess && result.data != null && result.data!['success'] == true) {
       await authController.checkAuthStatus();
       Get.back(result: true);
-      AppSnackbar.showSuccess(widget.points > 0
-          ? 'تم الدفع بنجاح عبر إدفع لي! تم إضافة ${widget.points} نقطة لرصيدك.'
-          : 'تم تفعيل الاشتراك بنجاح عبر بطاقة إدفع لي!');
+      AppSnackbar.showSuccess('تم تفعيل الاشتراك بنجاح عبر بطاقة إدفع لي!');
     } else {
       AppSnackbar.showError(result.error ?? 'فشل التحقق من بطاقة الاختبار');
     }

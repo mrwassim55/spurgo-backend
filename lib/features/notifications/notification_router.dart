@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../../routes/app_routes.dart';
 import '../auth/controllers/auth_controller.dart';
 import '../home/controllers/dashboard_controller.dart';
-import '../points/screens/points_history_screen.dart';
 
 /// How a notice looks in the list.
 class NotificationStyle {
@@ -60,7 +59,7 @@ class NotificationRouter {
       case 'new_rating':
         return NotificationStyle(Icons.star_rounded, amber, _t('تقييم جديد', 'New rating'), _t('عروضي', 'My offers'));
       case 'payment_success':
-        return NotificationStyle(Icons.payments_rounded, green, _t('دفع ناجح', 'Payment received'), _t('المحفظة', 'Wallet'));
+        return NotificationStyle(Icons.payments_rounded, green, _t('دفع ناجح', 'Payment received'), _t('الطلبات', 'Requests'));
       case 'store_verified':
         return NotificationStyle(Icons.verified_rounded, green, _t('متجر موثّق', 'Store verified'));
       case 'store_not_verified':
@@ -107,9 +106,6 @@ class NotificationRouter {
     switch (type) {
       case 'marketplace_product':
         itemId != null ? Get.toNamed(AppRoutes.marketplaceDetails, arguments: itemId) : Get.toNamed(AppRoutes.marketplace);
-        return;
-      case 'payment_success':
-        Get.to(() => const PointsHistoryScreen());
         return;
       case 'match_request':
       case 'match_accepted':

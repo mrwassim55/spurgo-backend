@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_card.dart';
+import 'package:spurgo/core/web/web_shell.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../../core/widgets/common_widgets.dart';
@@ -8,6 +10,8 @@ import '../../../core/widgets/spurgo_top_bar.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/marketplace_controller.dart';
 import '../models/marketplace_item_model.dart';
+
+part 'marketplace_web.dart';
 
 class MarketplaceScreen extends StatelessWidget {
   const MarketplaceScreen({super.key});
@@ -71,23 +75,34 @@ class MarketplaceScreen extends StatelessWidget {
     bool isArabic,
   ) async {
     HapticFeedback.selectionClick();
-    final result = await showModalBottomSheet<_MarketplaceFilterResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _MarketplaceFilterSheet(
-        isArabic: isArabic,
-        initialSort: controller.selectedSort.value,
-        initialCondition: controller.selectedCondition.value,
-        initialMake: controller.selectedMake.value,
-        initialCity: controller.selectedCity.value,
-        initialDiscountOnly: controller.discountOnly.value,
-        initialMinPrice: controller.minPrice.value,
-        initialMaxPrice: controller.maxPrice.value,
-        makes: controller.makes.toList(),
-        cities: controller.availableCities.toList(),
-      ),
+    final sheet = _MarketplaceFilterSheet(
+      isArabic: isArabic,
+      initialSort: controller.selectedSort.value,
+      initialCondition: controller.selectedCondition.value,
+      initialMake: controller.selectedMake.value,
+      initialCity: controller.selectedCity.value,
+      initialDiscountOnly: controller.discountOnly.value,
+      initialMinPrice: controller.minPrice.value,
+      initialMaxPrice: controller.maxPrice.value,
+      makes: controller.makes.toList(),
+      cities: controller.availableCities.toList(),
     );
+    final result = isDesktopWeb(context)
+        ? await showDialog<_MarketplaceFilterResult>(
+            context: context,
+            builder: (_) => Dialog(
+              clipBehavior: Clip.antiAlias,
+              constraints: const BoxConstraints.tightFor(width: 620),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              child: sheet,
+            ),
+          )
+        : await showModalBottomSheet<_MarketplaceFilterResult>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => sheet,
+          );
 
     if (result != null) {
       controller.applyFilters(
@@ -109,6 +124,7 @@ class MarketplaceScreen extends StatelessWidget {
         : Get.put(MarketplaceController());
 
     final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
+    final web = isDesktopWeb(context);
 
     return Scaffold(
       backgroundColor: _canvasBg,
@@ -138,7 +154,7 @@ class MarketplaceScreen extends StatelessWidget {
                       backgroundColor: _brandOrangeSoft,
                     );
                   }
-                  return const SizedBox.shrink();
+                  return SizedBox(height: web ? 2.5 : 0);
                 }),
               ),
 
@@ -146,7 +162,9 @@ class MarketplaceScreen extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  child: Column(
+                  child: web
+                      ? _webHeader(context, controller, isArabic)
+                      : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildOilsBanner(controller, isArabic),
@@ -169,6 +187,24 @@ class MarketplaceScreen extends StatelessWidget {
                     controller.items.isEmpty &&
                     !controller.hasError.value;
 
+                if (web && (isInitialLoading || visible.isNotEmpty)) {
+                  final grid = controller.isGridView.value;
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+                    sliver: SliverGrid(
+                      gridDelegate: _webGrid(context, rows: !grid),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => isInitialLoading
+                            ? const WebCard()
+                            : grid
+                                ? _webGridCard(visible[i], controller, isArabic)
+                                : _webRowCard(visible[i], controller, isArabic),
+                        childCount: isInitialLoading ? _webColumns(context) : visible.length,
+                      ),
+                    ),
+                  );
+                }
+
                 if (isInitialLoading) {
                   return _buildSkeletonGrid();
                 }
@@ -176,14 +212,24 @@ class MarketplaceScreen extends StatelessWidget {
                 if (controller.hasError.value && visible.isEmpty) {
                   return SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _buildErrorState(controller, isArabic),
+                    child: Center(
+                      child: SizedBox(
+                        width: web ? 520 : null,
+                        child: _buildErrorState(controller, isArabic),
+                      ),
+                    ),
                   );
                 }
 
                 if (visible.isEmpty) {
                   return SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _buildEmptyState(controller, isArabic),
+                    child: Center(
+                      child: SizedBox(
+                        width: web ? 520 : null,
+                        child: _buildEmptyState(controller, isArabic),
+                      ),
+                    ),
                   );
                 }
 
@@ -803,6 +849,8 @@ class MarketplaceScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          Expanded(
+            child: Row(children: [
           Flexible(
             child: Text(
               isArabic ? 'قطع الغيار المتوفرة بالمخزن' : 'In-Stock Spare Parts',
@@ -832,7 +880,8 @@ class MarketplaceScreen extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
+            ]),
+          ),
           Material(
             color: Colors.white,
             shape: RoundedRectangleBorder(

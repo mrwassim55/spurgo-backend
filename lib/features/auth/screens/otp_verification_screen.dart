@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/auth_controller.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -107,15 +109,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     FocusScope.of(context).unfocus();
     final code = _getOtpCode();
     if (code.length < 6) {
-      Get.snackbar(
-        'error'.tr,
-        'otp_incomplete_error'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFFEF4444),
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(14),
-        borderRadius: 8,
-      );
+      AppSnackbar.error('otp_incomplete_error'.tr, title: 'error'.tr);
       return;
     }
 
@@ -209,13 +203,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final look = AuthLook.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: AppBar(
+        backgroundColor: look.page,
+        appBar: look.minimal ? null : AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -243,24 +238,24 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            padding: look.padding(const EdgeInsets.fromLTRB(16, 20, 16, 28), width: 500),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Main Verification Card
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(18, 24, 18, 22),
-                  decoration: BoxDecoration(
+                  padding: look.cardPadding(const EdgeInsets.fromLTRB(18, 24, 18, 22)),
+                  decoration: look.card(BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
+                  )),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: look.column,
                     children: [
                       // Solid Orange Brand Icon Tile
-                      Container(
+                      if (!look.minimal) ...[Container(
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
@@ -273,14 +268,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 16)],
 
                       // Title
                       Text(
                         'otp_verify_title'.tr,
-                        textAlign: TextAlign.center,
+                        textAlign: look.titleAlign,
                         style: GoogleFonts.cairo(
-                          fontSize: 21,
+                          fontSize: look.minimal ? 28 : 21,
                           fontWeight: FontWeight.w900,
                           color: const Color(0xFF0F172A),
                           height: 1.25,
@@ -291,7 +286,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       // Subtitle
                       Text(
                         'otp_sent_whatsapp'.tr,
-                        textAlign: TextAlign.center,
+                        textAlign: look.titleAlign,
                         style: GoogleFonts.cairo(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -308,7 +303,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: look.fill,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
@@ -370,7 +365,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               decoration: BoxDecoration(
                                 color: _hasAnyDigit
                                     ? const Color(0xFFF1F5F9)
-                                    : const Color(0xFFFF7A00),
+                                    : look.accent,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                               child: Row(
@@ -423,13 +418,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             final Color bgColor = isFocused
                                 ? Colors.white
                                 : isFilled
-                                    ? const Color(0xFFFFF7ED)
-                                    : const Color(0xFFF8FAFC);
+                                    ? look.tint
+                                    : look.fill;
 
                             final Color borderColor = isFocused
-                                ? const Color(0xFFFF7A00)
+                                ? look.accent
                                 : isFilled
-                                    ? const Color(0xFFFDBA74)
+                                    ? look.minimal ? look.line : const Color(0xFFFDBA74)
                                     : const Color(0xFFE2E8F0);
 
                             return Expanded(
@@ -457,7 +452,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     textAlign: TextAlign.center,
                                     textAlignVertical: TextAlignVertical.center,
                                     autofillHints: const [AutofillHints.oneTimeCode],
-                                    cursorColor: const Color(0xFFFF7A00),
+                                    cursorColor: look.accent,
                                     cursorHeight: 22,
                                     inputFormatters: [
                                       FilteringTextInputFormatter.digitsOnly,
@@ -502,7 +497,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         height: 42,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: look.fill,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
@@ -532,10 +527,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.refresh_rounded,
                                         size: 14,
-                                        color: Color(0xFFFF7A00),
+                                        color: look.accent,
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
@@ -543,7 +538,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                         style: GoogleFonts.cairo(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
-                                          color: const Color(0xFFFF7A00),
+                                          color: look.accent,
                                           height: 1.2,
                                         ),
                                       ),
@@ -559,7 +554,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                 style: GoogleFonts.cairo(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFFF7A00),
+                                  color: look.accent,
                                   height: 1.2,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
@@ -587,7 +582,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(look.minimal ? 28 : 8),
                               ),
                             ),
                             child: isVerifying
@@ -634,7 +629,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 const SizedBox(height: 16),
 
                 // Centered Reassurance Card (matches Spurgo registration screens)
-                Container(
+                if (!look.minimal) Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,

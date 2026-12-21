@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide MultipartFile, FormData;
 import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
 import '../../../core/utils/token_storage.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 /// HTTP layer for auth.
 /// Pure data fetching/sending — zero business logic, zero state.
@@ -174,15 +174,6 @@ class AuthApiService {
   }
 
 
-  Future<ApiResult<List<dynamic>>> getPointsHistory() async {
-    try {
-      final response = await _dio.get(ApiEndpoints.pointsHistory);
-      return ApiResult.success(response.data as List<dynamic>, statusCode: response.statusCode);
-    } on DioException catch (e) {
-      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
-    }
-  }
-
   Future<ApiResult<Map<String, dynamic>>> getAdminUsers({int page = 1, int limit = 10, String? search}) async {
     try {
       final response = await _dio.get(
@@ -205,21 +196,6 @@ class AuthApiService {
   Future<ApiResult<Map<String, dynamic>>> getAdminStats() async {
     try {
       final response = await _dio.get(ApiEndpoints.adminStats);
-      return ApiResult.success(
-        response.data as Map<String, dynamic>,
-        statusCode: response.statusCode,
-      );
-    } on DioException catch (e) {
-      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
-    }
-  }
-
-  Future<ApiResult<Map<String, dynamic>>> adminUpdatePoints(String userId, int points) async {
-    try {
-      final response = await _dio.post(
-        ApiEndpoints.adminUpdatePoints(userId),
-        data: {'points': points},
-      );
       return ApiResult.success(
         response.data as Map<String, dynamic>,
         statusCode: response.statusCode,
@@ -345,7 +321,6 @@ class AuthApiService {
   Future<ApiResult<Map<String, dynamic>>> initiatePayment({
     required String planId,
     double? amountLYD,
-    int? points,
     String? phone,
     String? paymentMethod,
   }) async {
@@ -355,7 +330,6 @@ class AuthApiService {
         data: {
           'planId': planId,
           if (amountLYD != null) 'amountLYD': amountLYD,
-          if (points != null) 'points': points,
           if (phone != null) 'phone': phone,
           if (paymentMethod != null) 'paymentMethod': paymentMethod,
         },
@@ -480,39 +454,6 @@ class AuthApiService {
     }
   }
 
-  Future<ApiResult<Map<String, dynamic>>> getPointsConfig() async {
-    try {
-      final response = await _dio.get(ApiEndpoints.adminPointsConfig);
-      return ApiResult.success(
-        response.data as Map<String, dynamic>,
-        statusCode: response.statusCode,
-      );
-    } on DioException catch (e) {
-      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
-    }
-  }
-
-  Future<ApiResult<Map<String, dynamic>>> updatePointsConfig({
-    required int signupPoints,
-    required int consumptionRate,
-  }) async {
-    try {
-      final response = await _dio.post(
-        ApiEndpoints.adminPointsConfig,
-        data: {
-          'signupPoints': signupPoints,
-          'consumptionRate': consumptionRate,
-        },
-      );
-      return ApiResult.success(
-        response.data as Map<String, dynamic>,
-        statusCode: response.statusCode,
-      );
-    } on DioException catch (e) {
-      return ApiResult.failure(dioErrorMessage(e), statusCode: e.response?.statusCode);
-    }
-  }
-
   Future<ApiResult<Map<String, dynamic>>> toggleUserActive(String userId, bool isActive) async {
     try {
       final response = await _dio.patch(
@@ -558,18 +499,12 @@ class AuthApiService {
     }
   }
 
-  Future<ApiResult<Map<String, dynamic>>> uploadSupplierDocuments(List<File> files) async {
+  Future<ApiResult<Map<String, dynamic>>> uploadSupplierDocuments(List<String> photoPaths) async {
     try {
       final documentUrls = <String>[];
 
-      for (final f in files) {
-        final filename = f.path.split(RegExp(r'[/\\]')).last;
-        final fileFormData = FormData.fromMap({
-          'file': await MultipartFile.fromFile(
-            f.path,
-            filename: filename,
-          ),
-        });
+      for (final path in photoPaths) {
+        final fileFormData = FormData.fromMap({'file': await photoPart(path)});
 
         final uploadResponse = await _dio.post(
           ApiEndpoints.upload,

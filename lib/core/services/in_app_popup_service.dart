@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/api_endpoints.dart';
 import '../network/dio_client.dart';
+import '../utils/app_storage.dart';
 import '../../features/auth/controllers/auth_controller.dart';
 
 class InAppPopupService extends GetxService {
@@ -41,6 +43,12 @@ class InAppPopupService extends GetxService {
         return;
       }
       _shownPopupIdsInSession.add(popupId);
+      if (kIsWeb) {
+        // Every browser refresh is a new session: show each popup once a day instead.
+        final today = DateTime.now().toIso8601String().substring(0, 10);
+        if (await AppStorage.getString('popup_$popupId') == today) return;
+        await AppStorage.setString('popup_$popupId', today);
+      }
 
       _displayPopupDialog(data);
     } catch (_) {

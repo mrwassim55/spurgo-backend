@@ -46,6 +46,11 @@ import '../features/profile/screens/privacy_policy_screen.dart';
 import '../features/profile/screens/support_screen.dart';
 import '../features/marketplace/screens/marketplace_screen.dart';
 import '../features/marketplace/screens/marketplace_item_details_screen.dart';
+import '../features/home/screens/workshops_directory_screen.dart';
+import '../features/home/screens/scrapyards_directory_screen.dart';
+import '../features/home/screens/supplier_workspace_setup_screen.dart';
+import '../features/home/screens/workshop_share_screen.dart';
+import '../features/home/screens/workshop_messages_screen.dart';
 import 'app_routes.dart';
 
 /// Maps every route name to its screen + binding.
@@ -238,5 +243,22 @@ class AppPages {
       name: AppRoutes.marketplaceDetails,
       page: () => const MarketplaceItemDetailsScreen(),
     ),
+    GetPage(name: AppRoutes.workshops, page: () => const WorkshopsDirectoryScreen()),
+    GetPage(
+      name: AppRoutes.workshopDetails,
+      page: () => WorkshopDetailsScreen(workshop: Get.arguments as Map<String, dynamic>),
+    ),
+    GetPage(name: AppRoutes.scrapyards, page: () => const ScrapyardsDirectoryScreen()),
+    GetPage(
+      name: AppRoutes.scrapyardDetails,
+      page: () => ScrapyardDetailsScreen(yard: Get.arguments as ScrapyardListing),
+    ),
+    GetPage(
+      name: AppRoutes.scrapyardCar,
+      page: () => ScrapyardCarDetailsScreen(yard: Get.arguments['yard'], car: Get.arguments['car']),
+    ),
+    GetPage(name: AppRoutes.workspaceSetup, page: () => const SupplierWorkspaceSetupScreen()),
+    GetPage(name: AppRoutes.workshopShare, page: () => const WorkshopShareScreen()),
+    GetPage(name: AppRoutes.workshopMessages, page: () => const WorkshopMessagesScreen()),
   ];
 }

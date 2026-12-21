@@ -7,6 +7,7 @@ import '../../../core/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/utils/contact_unlock.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -475,6 +476,8 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                 .id
             : null;
 
+        final rows = CardRows(context, filteredOffers.length);
+
         return Column(
           children: [
             _buildFilterHeader(baseOffers, filteredOffers.length),
@@ -495,8 +498,8 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                           parent: BouncingScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                        itemCount: filteredOffers.length,
-                        itemBuilder: (context, index) {
+                        itemCount: rows.length,
+                        itemBuilder: rows.builder((context, index) {
                           final offer = filteredOffers[index];
                           final isBestPrice = offer.id == bestOfferId;
 
@@ -508,7 +511,7 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
                               isBestPrice: isBestPrice,
                             ),
                           );
-                        },
+                        }),
                       ),
               ),
             ),
@@ -1570,7 +1573,7 @@ class _RecommendedOffersScreenState extends State<RecommendedOffersScreen> {
     );
   }
 
-  // After unlocking: confirm the purchase, then rate (client doc §8 points).
+  // After unlocking: confirm the purchase, then rate (client doc §8).
   Widget _buildDealActions(Offer offer) {
     final api = Get.find<OfferApiService>();
     final isBusy = _processingOfferIds.contains(offer.id);

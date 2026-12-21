@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/web/web_shell.dart';
 import '../../auth/services/auth_api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 
@@ -9,7 +10,7 @@ class AdminController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
 
   // UI state navigation (Sidebar/Drawer selection index)
-  final RxInt selectedViewIndex = 0.obs;
+  final RxInt selectedViewIndex = initialTab(6).obs;
 
   // Overview / Stats State
   final RxMap<String, dynamic> stats = <String, dynamic>{}.obs;
@@ -30,12 +31,6 @@ class AdminController extends GetxController {
   final nameController = TextEditingController();
   final RxString selectedRole = 'moderator'.obs; // 'moderator' or 'staff'
   final RxBool isCreatingUser = false.obs;
-
-  // Points Config State
-  final signupPointsController = TextEditingController();
-  final consumptionRateController = TextEditingController();
-  final RxBool isPointsConfigLoading = false.obs;
-  final RxBool isPointsConfigSaving = false.obs;
 
   // Matches Tracking State
   final RxList<dynamic> matches = <dynamic>[].obs;
@@ -65,8 +60,6 @@ class AdminController extends GetxController {
     super.onInit();
     // Fetch initial admin overview stats
     fetchStats();
-    // Fetch points configuration settings
-    fetchPointsConfig();
     // Load first page of users
     loadUsers(refresh: true);
     // Load matches
@@ -143,33 +136,6 @@ class AdminController extends GetxController {
     _debounceTimer = Timer(const Duration(milliseconds: 400), () {
       loadUsers(refresh: true);
     });
-  }
-
-  Future<void> updatePoints(String userId, int points) async {
-    isUsersLoading.value = true;
-    try {
-      final result = await _apiService.adminUpdatePoints(userId, points);
-      if (result.isSuccess) {
-        Get.snackbar(
-          'Success',
-          'Updated user points successfully!',
-          backgroundColor: const Color(0xFFFF7A00),
-          colorText: Colors.white,
-        );
-        // Refresh the first page and fetch stats again
-        loadUsers(refresh: true);
-        fetchStats();
-      } else {
-        Get.snackbar(
-          'Error',
-          result.error ?? 'Failed to update user points',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } finally {
-      isUsersLoading.value = false;
-    }
   }
 
   Future<void> updateUserRole(String userId, String role) async {
@@ -416,76 +382,6 @@ class AdminController extends GetxController {
     }
   }
 
-  Future<void> fetchPointsConfig() async {
-    isPointsConfigLoading.value = true;
-    try {
-      final result = await _apiService.getPointsConfig();
-      if (result.isSuccess) {
-        final data = result.data!;
-        signupPointsController.text = (data['signupPoints'] ?? 100).toString();
-        consumptionRateController.text = (data['consumptionRate'] ?? 25).toString();
-      }
-    } finally {
-      isPointsConfigLoading.value = false;
-    }
-  }
-
-  Future<void> updatePointsConfig() async {
-    final signupPointsText = signupPointsController.text.trim();
-    final consumptionRateText = consumptionRateController.text.trim();
-
-    if (signupPointsText.isEmpty || consumptionRateText.isEmpty) {
-      Get.snackbar(
-        'Required Fields',
-        'Please fill in all setting fields',
-        backgroundColor: Colors.amber.shade800,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
-    final signupPoints = int.tryParse(signupPointsText);
-    final consumptionRate = int.tryParse(consumptionRateText);
-
-    if (signupPoints == null || consumptionRate == null || signupPoints < 0 || consumptionRate < 0) {
-      Get.snackbar(
-        'Invalid Value',
-        'Please enter valid non-negative integers',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
-    isPointsConfigSaving.value = true;
-    try {
-      final result = await _apiService.updatePointsConfig(
-        signupPoints: signupPoints,
-        consumptionRate: consumptionRate,
-      );
-
-      if (result.isSuccess) {
-        Get.snackbar(
-          'Success',
-          'System settings updated successfully!',
-          backgroundColor: const Color(0xFFFF7A00),
-          colorText: Colors.white,
-        );
-        fetchPointsConfig();
-        fetchStats();
-      } else {
-        Get.snackbar(
-          'Error',
-          result.error ?? 'Failed to update settings',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } finally {
-      isPointsConfigSaving.value = false;
-    }
-  }
-
   Future<void> loadAdminNotifications() async {
     isAdminNotificationsLoading.value = true;
     try {
@@ -639,8 +535,6 @@ class AdminController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     userSearchController.dispose();
-    signupPointsController.dispose();
-    consumptionRateController.dispose();
     _debounceTimer?.cancel();
     super.onClose();
   }

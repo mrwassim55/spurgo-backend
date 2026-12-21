@@ -136,7 +136,7 @@ class AdminSidebar extends StatelessWidget {
                   _buildSidebarTile(
                     icon: Icons.verified_user_rounded,
                     label: 'التحقق من الموردين',
-                    index: 6,
+                    index: 5,
                   ),
                   Obx(() {
                     final isAdmin = controller.authController.currentUser.value?.role == 'admin';
@@ -147,11 +147,6 @@ class AdminSidebar extends StatelessWidget {
                           icon: Icons.person_add_alt_1_rounded,
                           label: 'add_staff_moderator'.tr,
                           index: 2,
-                        ),
-                        _buildSidebarTile(
-                          icon: Icons.settings_rounded,
-                          label: 'system_settings'.tr,
-                          index: 5,
                         ),
                       ],
                     );

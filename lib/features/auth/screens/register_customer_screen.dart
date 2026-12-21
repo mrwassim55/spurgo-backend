@@ -10,6 +10,8 @@ import '../../../core/utils/phone_validator.dart';
 import '../../../core/models/libya_location_model.dart';
 import '../../../core/widgets/libya_location_picker.dart';
 import '../../../core/widgets/country_code_picker_dialog.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 
 class RegisterCustomerScreen extends StatefulWidget {
@@ -127,14 +129,15 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
       textDirection: TextDirection.ltr,
       child: Obx(() {
         final isFocused = rxFocused.value;
+        final look = AuthLook.of(context);
         return AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(6),
+            color: look.fill,
+            borderRadius: BorderRadius.circular(look.radius),
             border: Border.all(
-              color: isFocused ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+              color: isFocused ? look.accent : look.line,
               width: isFocused ? 1.5 : 1,
             ),
           ),
@@ -150,9 +153,9 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                   child: Container(
                     height: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.horizontal(left: Radius.circular(5)),
+                    decoration: BoxDecoration(
+                      color: look.minimal ? const Color(0xFFF6F2EB) : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.horizontal(left: Radius.circular(look.radius - 1)),
                     ),
                     child: Obx(() {
                       final selectedCountry = countriesList.firstWhere(
@@ -199,15 +202,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
   }
 
   void _showError(String title, String message) {
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFFEF4444),
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 8,
-    );
+    AppSnackbar.error(message, title: title);
   }
 
   void _handleSubmit() {
@@ -280,13 +275,14 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final look = AuthLook.of(context);
     final isRtl = Get.locale?.languageCode == 'ar';
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: AppBar(
+        backgroundColor: look.page,
+        appBar: look.minimal ? null : AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -311,18 +307,18 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
           ),
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
+          child: look.withPhoto('signup_customer.jpg', SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+            padding: look.formPadding(const EdgeInsets.fromLTRB(16, 18, 16, 28)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header Summary Card
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+                  padding: look.minimal ? const EdgeInsets.only(bottom: 10) : const EdgeInsets.all(16),
+                  decoration: look.minimal ? null : BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -330,7 +326,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
+                      if (!look.minimal) Container(
                         height: 28,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
@@ -356,11 +352,11 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      if (!look.minimal) const SizedBox(height: 10),
                       Text(
                         'create_your_account'.tr,
                         style: GoogleFonts.cairo(
-                          fontSize: 21,
+                          fontSize: look.minimal ? 32 : 21,
                           fontWeight: FontWeight.w900,
                           color: const Color(0xFF0F172A),
                           height: 1.2,
@@ -370,7 +366,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                       Text(
                         'join_community_desc'.tr,
                         style: GoogleFonts.cairo(
-                          fontSize: 12.5,
+                          fontSize: look.minimal ? 15 : 12.5,
                           color: const Color(0xFF64748B),
                           height: 1.45,
                         ),
@@ -431,21 +427,22 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                               height: 26,
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF7A00),
+                                color: look.minimal ? Colors.white : const Color(0xFFFF7A00),
+                                border: look.minimal ? Border.all(color: look.line) : null,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.copy_rounded, size: 11, color: Colors.white),
+                                  Icon(Icons.copy_rounded, size: 11, color: look.minimal ? look.accent : Colors.white),
                                   const SizedBox(width: 4),
                                   Text(
                                     'same_as_phone'.tr,
                                     strutStyle: const StrutStyle(fontSize: 10.5, height: 1.0, forceStrutHeight: true),
                                     style: GoogleFonts.cairo(
                                       fontSize: 10.5,
-                                      color: Colors.white,
+                                      color: look.minimal ? look.accent : Colors.white,
                                       fontWeight: FontWeight.bold,
                                       height: 1.0,
                                     ),
@@ -536,7 +533,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(look.minimal ? 28 : 8),
                           ),
                         ),
                         child: controller.isLoading.value
@@ -589,7 +586,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                           child: Text(
                             'sign_in'.tr,
                             style: GoogleFonts.cairo(
-                              color: const Color(0xFFFF7A00),
+                              color: look.accent,
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
                             ),
@@ -603,7 +600,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                 const SizedBox(height: 18),
 
                 // Trust Guarantee Card
-                Container(
+                if (!look.minimal) Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
@@ -664,7 +661,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                     child: Text.rich(
                       TextSpan(
                         style: GoogleFonts.cairo(
-                          fontSize: 10.5,
+                          fontSize: look.minimal ? 12 : 10.5,
                           color: const Color(0xFF64748B),
                           height: 1.5,
                         ),
@@ -674,7 +671,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                             text: 'terms_of_service'.tr,
                             recognizer: _termsTap,
                             style: GoogleFonts.cairo(
-                              fontSize: 10.5,
+                              fontSize: look.minimal ? 12 : 10.5,
                               color: const Color(0xFF0F172A),
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
@@ -686,7 +683,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                             text: 'privacy_policy'.tr,
                             recognizer: _privacyTap,
                             style: GoogleFonts.cairo(
-                              fontSize: 10.5,
+                              fontSize: look.minimal ? 12 : 10.5,
                               color: const Color(0xFF0F172A),
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
@@ -701,7 +698,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                 ),
               ],
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -713,10 +710,11 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
     required IconData icon,
     required List<Widget> children,
   }) {
+    final look = AuthLook.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      padding: look.minimal ? const EdgeInsets.all(28) : const EdgeInsets.all(16),
+      decoration: look.minimal ? AuthLook.webCard : BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -733,7 +731,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
         children: [
           Row(
             children: [
-              Container(
+              if (!look.minimal) ...[Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF7A00),
@@ -741,7 +739,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                 ),
                 child: Icon(icon, color: Colors.white, size: 16),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 10)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,7 +747,7 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
                     Text(
                       title,
                       style: GoogleFonts.cairo(
-                        fontSize: 14,
+                        fontSize: look.minimal ? 17 : 14,
                         fontWeight: FontWeight.w800,
                         color: const Color(0xFF0F172A),
                         height: 1.2,
@@ -771,9 +769,8 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 14),
+          SizedBox(height: look.minimal ? 18 : 12),
+          if (!look.minimal) ...const [Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)), SizedBox(height: 14)],
           ...children,
         ],
       ),
@@ -817,27 +814,29 @@ class _RegisterCustomerScreenState extends State<RegisterCustomerScreen> {
     Widget? prefixIcon,
     Widget? suffixIcon,
   }) {
+    final look = AuthLook.of(context);
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12.5),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: look.fill,
+      hoverColor: look.minimal ? Colors.transparent : null,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: look.minimal ? 17 : 13),
       prefixIcon: prefixIcon,
       prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(look.radius),
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(look.radius),
+        borderSide: BorderSide(color: look.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+        borderRadius: BorderRadius.circular(look.radius),
+        borderSide: BorderSide(color: look.accent, width: 1.5),
       ),
     );
   }

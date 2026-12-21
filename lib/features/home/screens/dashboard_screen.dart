@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/dashboard_controller.dart';
@@ -25,11 +26,17 @@ class DashboardScreen extends GetView<DashboardController> {
           return const ModeratorDashboardScreen();
         } else if (role == 'staff') {
           return const StaffDashboardScreen();
-        } else if (role == 'supplier') {
-          return const SupplierDashboardScreen();
-        } else {
-          return const CustomerDashboardScreen();
         }
+        final dashboard = role == 'supplier' ? const SupplierDashboardScreen() : const CustomerDashboardScreen();
+        if (!kIsWeb) return dashboard;
+        // The browser's Back button returns to the Home tab before it leaves the app.
+        return PopScope(
+          canPop: controller.currentIndex == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) controller.changeIndex(0);
+          },
+          child: dashboard,
+        );
       }),
     );
   }

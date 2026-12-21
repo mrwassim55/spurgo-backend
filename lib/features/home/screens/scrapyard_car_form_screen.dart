@@ -12,6 +12,7 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../../auth/models/user_model.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 const _orange = Color(0xFFFF7A00);
 const _orangeSoft = Color(0xFFFFF7ED);
@@ -105,7 +106,7 @@ class _ScrapyardCarFormScreenState extends State<ScrapyardCarFormScreen> {
     final urls = <String>[];
     for (final file in _photos) {
       final form = dio.FormData.fromMap({
-        'file': await dio.MultipartFile.fromFile(file.path, filename: file.path.split('/').last),
+        'file': await photoPart(file.path),
       });
       final res = await client.post(ApiEndpoints.upload, data: form);
       final url = res.data is Map ? res.data['url']?.toString() : null;

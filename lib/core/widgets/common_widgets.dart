@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../config/app_config.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 /// Shows a centered circular indicator or Lottie animation while content is loading.
 class LoadingWidget extends StatelessWidget {
@@ -120,7 +120,7 @@ class SafeNetworkAvatar extends StatelessWidget {
     }
     // A photo just picked on the phone is an absolute file path (iOS: /Users/… or /private/var/…,
     // Android: /data/…). Only treat a leading '/' as a server path when no such file exists.
-    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && File(trimmed).existsSync()) {
+    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && isLocalPhoto(trimmed)) {
       return 'file://$trimmed';
     }
     if (trimmed.startsWith('/uploads/') || (trimmed.startsWith('/') && !trimmed.startsWith('/data/'))) {
@@ -140,7 +140,7 @@ class SafeNetworkAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final double size = radius * 2;
     final resolved = _resolvedUrl();
-    final isLocalFile = resolved.startsWith('file://') || resolved.startsWith('/data/') || resolved.contains(':\\');
+    final isLocalFile = resolved.startsWith('file://') || resolved.startsWith('/data/') || resolved.startsWith('blob:') || resolved.contains(':\\');
 
     Widget imageWidget;
     if (resolved.isEmpty) {
@@ -149,10 +149,9 @@ class SafeNetworkAvatar extends StatelessWidget {
       );
     } else if (isLocalFile && !resolved.startsWith('http')) {
       final cleanPath = resolved.replaceFirst('file://', '');
-      final file = File(cleanPath);
-      if (file.existsSync()) {
-        imageWidget = Image.file(
-          file,
+      if (isLocalPhoto(cleanPath)) {
+        imageWidget = Image(
+          image: localPhoto(cleanPath),
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) => Center(
             child: Icon(fallbackIcon, color: iconColor, size: iconSize),
@@ -236,7 +235,7 @@ class SafeNetworkImage extends StatelessWidget {
     }
     // A photo just picked on the phone is an absolute file path (iOS: /Users/… or /private/var/…,
     // Android: /data/…). Only treat a leading '/' as a server path when no such file exists.
-    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && File(trimmed).existsSync()) {
+    if (trimmed.startsWith('/') && !trimmed.startsWith('/uploads/') && isLocalPhoto(trimmed)) {
       return 'file://$trimmed';
     }
     if (trimmed.startsWith('/uploads/') || (trimmed.startsWith('/') && !trimmed.startsWith('/data/'))) {
@@ -257,7 +256,7 @@ class SafeNetworkImage extends StatelessWidget {
     final effectiveIconColor = iconColor ?? const Color(0xFF3B82F6);
     final effectiveBgColor = backgroundColor ?? (iconColor != null ? iconColor!.withOpacity(0.08) : const Color(0xFFF1F5F9));
     final resolved = _resolvedUrl();
-    final isLocalFile = resolved.startsWith('file://') || resolved.startsWith('/data/') || resolved.contains(':\\');
+    final isLocalFile = resolved.startsWith('file://') || resolved.startsWith('/data/') || resolved.startsWith('blob:') || resolved.contains(':\\');
 
     Widget imageWidget;
     if (resolved.isEmpty) {
@@ -266,10 +265,9 @@ class SafeNetworkImage extends StatelessWidget {
       );
     } else if (isLocalFile && !resolved.startsWith('http')) {
       final cleanPath = resolved.replaceFirst('file://', '');
-      final file = File(cleanPath);
-      if (file.existsSync()) {
-        imageWidget = Image.file(
-          file,
+      if (isLocalPhoto(cleanPath)) {
+        imageWidget = Image(
+          image: localPhoto(cleanPath),
           fit: fit,
           errorBuilder: (context, error, stackTrace) => Center(
             child: Icon(fallbackIcon, color: effectiveIconColor, size: iconSize),

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../controllers/create_offer_controller.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../../requests/models/accessory_request_model.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class CreateOfferStep4Screen extends GetView<CreateOfferController> {
   const CreateOfferStep4Screen({super.key});
@@ -50,7 +50,7 @@ class CreateOfferStep4Screen extends GetView<CreateOfferController> {
                           borderRadius: BorderRadius.circular(4),
                           image: hasImg
                               ? DecorationImage(
-                                  image: FileImage(File(controller.selectedImages.first)),
+                                  image: localPhoto(controller.selectedImages.first),
                                   fit: BoxFit.cover,
                                 )
                               : null,
@@ -308,7 +308,7 @@ class CreateOfferStep4Screen extends GetView<CreateOfferController> {
                     children: [
                       path.startsWith('http') || path.startsWith('/uploads/')
                           ? Image.network(path, fit: BoxFit.cover)
-                          : Image.file(File(path), fit: BoxFit.cover),
+                          : Image(image: localPhoto(path), fit: BoxFit.cover),
                       PositionedDirectional(
                         top: 8,
                         end: 8,

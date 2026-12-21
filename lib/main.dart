@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,6 +11,8 @@ import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 import 'core/utils/app_storage.dart';
 import 'core/localization/app_translations.dart';
+import 'core/services/libya_location_repository.dart';
+import 'core/web/web_shell.dart';
 
 /// ── Environment switching ────────────────────────────────────────────────────
 /// To change environment, update the --dart-define flag in your run config:
@@ -40,6 +43,11 @@ Future<void> main() async {
   debugPrint('STARTUP: Base URL from Config: ${AppConfig.apiBaseUrl}');
   debugPrint('STARTUP: Loaded Locale: $savedLang');
 
+  // Ready before any page: the pickers look it up as they are built, and a web link can open one first.
+  Get.put(await LibyaLocationRepository().init(), permanent: true);
+
+  if (kIsWeb) await preloadFirstPage();
+  await WebLink.capture();
   runApp(SpurgoApp(locale: locale));
 }
 
@@ -72,9 +80,18 @@ class SpurgoApp extends StatelessWidget {
         final isRtl = currentLocale.languageCode == 'ar';
         return Directionality(
           textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-          child: child!,
+          child: kIsWeb ? WebShell(child: child!) : child!,
         );
       },
+
+      // ── Browser: see core/web/web_shell.dart ─────────────────
+      navigatorObservers: [if (kIsWeb) WebShellObserver.instance],
+      customTransition: kIsWeb ? WebPageTransition() : null,
+      transitionDuration: kIsWeb ? const Duration(milliseconds: 140) : null,
+      // Chip rows and pull-to-refresh can be dragged with the mouse.
+      scrollBehavior: kIsWeb
+          ? const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet())
+          : null,
 
       // ── Routing ──────────────────────────────────────────────
       initialBinding: InitialBinding(),
@@ -106,10 +123,12 @@ class SpurgoApp extends StatelessWidget {
         ),
         fontFamily: GoogleFonts.cairo().fontFamily,
         textTheme: GoogleFonts.cairoTextTheme(),
-        dialogTheme: const DialogTheme(
+        dialogTheme: const DialogThemeData(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(4)),
           ),
+          // Most dialogs ask for the full width, which is only right on a phone.
+          constraints: kIsWeb ? BoxConstraints(minWidth: 280, maxWidth: 460) : null,
         ),
       ),
     );

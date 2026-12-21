@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../points/screens/points_history_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:spurgo/core/web/web_card.dart';
+import 'package:spurgo/core/web/web_shell.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../auth/models/user_model.dart';
 import '../controllers/profile_controller.dart';
 import '../../../routes/app_routes.dart';
-import 'support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../../core/services/libya_location_repository.dart';
@@ -13,6 +14,8 @@ import '../../../core/services/libya_location_repository.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
 import '../../home/screens/supplier_menu_screen.dart';
+
+part 'profile_web.dart';
 
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
@@ -33,6 +36,8 @@ class ProfileScreen extends GetView<ProfileController> {
     if (isSupplier) {
       return SupplierMenuScreen(showBackButton: Navigator.canPop(context));
     }
+
+    if (isDesktopWeb(context)) return _web();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -67,9 +72,9 @@ class ProfileScreen extends GetView<ProfileController> {
                 return _buildSettingsGroup(_tr('account_settings', 'Account Settings', 'إعدادات الحساب'), [
                   if (role == 'customer' && AppConfig.allowInAppCheckout)
                     _buildSettingsTile(
-                      icon: Icons.stars_rounded,
-                      title: _tr('points_plans', 'Points & Plans', 'النقاط والخطط'),
-                      subtitle: _tr('manage_subscription', 'Manage plans and buy points', 'إدارة الاشتراك وشراء النقاط'),
+                      icon: Icons.lock_open_rounded,
+                      title: 'unlock_offer'.tr,
+                      subtitle: 'unlock_offer_desc'.tr,
                       iconColor: const Color(0xFFFF7A00),
                       iconBgColor: const Color(0xFFFFF7ED),
                       onTap: () => Get.toNamed(AppRoutes.choosePlan),
@@ -83,14 +88,6 @@ class ProfileScreen extends GetView<ProfileController> {
                       iconBgColor: const Color(0xFFEFF6FF),
                       onTap: () => Get.toNamed(AppRoutes.requestHistory),
                     ),
-                  _buildSettingsTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: 'wallet_points'.tr,
-                    subtitle: 'wallet_points_desc'.tr,
-                    iconColor: const Color(0xFF10B981),
-                    iconBgColor: const Color(0xFFECFDF5),
-                    onTap: () => Get.to(() => const PointsHistoryScreen()),
-                  ),
                   // App Store 5.1.1(v): account deletion must be reachable in the app.
                   if (role != 'admin')
                     _buildSettingsTile(
@@ -100,22 +97,7 @@ class ProfileScreen extends GetView<ProfileController> {
                           'حذف حسابك وبياناتك نهائياً'),
                       iconColor: const Color(0xFFEF4444),
                       iconBgColor: const Color(0xFFFEF2F2),
-                      onTap: () async {
-                        final confirm = await CustomConfirmDialog.show(
-                          title: _tr('delete_account', 'Delete My Account', 'حذف حسابي'),
-                          message: _tr(
-                              'delete_account_confirm',
-                              'Your account, requests, offers and points will be permanently deleted. This cannot be undone.',
-                              'سيتم حذف حسابك وطلباتك وعروضك ونقاطك نهائياً، ولا يمكن التراجع عن ذلك.'),
-                          confirmText: _tr('delete', 'Delete', 'حذف'),
-                          cancelText: _tr('cancel', 'Cancel', 'إلغاء'),
-                          icon: Icons.delete_forever_rounded,
-                          iconColor: const Color(0xFFEF4444),
-                          iconBgColor: const Color(0xFFFEF2F2),
-                          confirmButtonColor: const Color(0xFFEF4444),
-                        );
-                        if (confirm == true) await controller.deleteAccount();
-                      },
+                      onTap: _confirmDelete,
                     ),
                 ]);
               }),
@@ -128,7 +110,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   title: _tr('contact_support', 'Contact Support', 'التواصل مع الدعم'),
                   iconColor: const Color(0xFF0F172A),
                   iconBgColor: const Color(0xFF0F172A),
-                  onTap: () => Get.to(() => const SupportScreen()),
+                  onTap: () => Get.toNamed(AppRoutes.support),
                 ),
                 _buildSettingsTile(
                   icon: Icons.description_outlined,
@@ -164,6 +146,42 @@ class ProfileScreen extends GetView<ProfileController> {
     );
   }
 
+  Future<void> _confirmDelete() async {
+    final confirm = await CustomConfirmDialog.show(
+      title: _tr('delete_account', 'Delete My Account', 'حذف حسابي'),
+      message: _tr(
+          'delete_account_confirm',
+          'Your account, requests and offers will be permanently deleted. This cannot be undone.',
+          'سيتم حذف حسابك وطلباتك وعروضك نهائياً، ولا يمكن التراجع عن ذلك.'),
+      confirmText: _tr('delete', 'Delete', 'حذف'),
+      cancelText: _tr('cancel', 'Cancel', 'إلغاء'),
+      icon: Icons.delete_forever_rounded,
+      iconColor: const Color(0xFFEF4444),
+      iconBgColor: const Color(0xFFFEF2F2),
+      confirmButtonColor: const Color(0xFFEF4444),
+    );
+    if (confirm == true) await controller.deleteAccount();
+  }
+
+  Future<void> _confirmLogout() async {
+    final logoutLabel = _tr('log_out', 'Log Out', 'تسجيل الخروج');
+    final confirmMsg = _tr('are_you_sure_logout', 'Are you sure you want to log out?', 'هل أنت متأكد من رغبتك في تسجيل الخروج؟');
+    final cancelLabel = _tr('cancel', 'Cancel', 'إلغاء');
+    final confirm = await CustomConfirmDialog.show(
+      title: logoutLabel,
+      message: confirmMsg,
+      confirmText: logoutLabel,
+      cancelText: cancelLabel,
+      icon: Icons.logout_rounded,
+      iconColor: const Color(0xFFEF4444),
+      iconBgColor: const Color(0xFFFEF2F2),
+      confirmButtonColor: const Color(0xFFEF4444),
+    );
+    if (confirm == true) {
+      await controller.logout();
+    }
+  }
+
   Widget _buildQuickShortcutsBar(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(10),
@@ -195,7 +213,7 @@ class ProfileScreen extends GetView<ProfileController> {
             color: const Color(0xFF10B981),
             bgColor: const Color(0xFFECFDF5),
             title: _tr('support', 'Support', 'الدعم الفوري'),
-            onTap: () => Get.to(() => const SupportScreen()),
+            onTap: () => Get.toNamed(AppRoutes.support),
           ),
         ],
       ),
@@ -273,7 +291,6 @@ class ProfileScreen extends GetView<ProfileController> {
               final currentUser = controller.currentUser.value;
               final role = currentUser?.role;
               final avatarUrl = currentUser?.avatar;
-              final isSupplierOrAdmin = role == 'admin' || role == 'supplier';
 
               return Padding(
                 padding: const EdgeInsets.all(20.0),
@@ -381,39 +398,10 @@ class ProfileScreen extends GetView<ProfileController> {
                         ),
                       ),
                     ],
-                    if (role == 'customer') ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFFFEDD5)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.stars_rounded, color: Color(0xFFFF7A00), size: 16),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${currentUser?.points ?? 0} ${_tr('points_label', 'Points', 'نقاط')}',
-                              style: GoogleFonts.cairo(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFFFF7A00),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                    ] else ...[
-                      const SizedBox(height: 18),
-                    ],
+                    const SizedBox(height: 18),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (isSupplierOrAdmin)
                           Expanded(
                             child: SizedBox(
                               height: 40,
@@ -431,53 +419,6 @@ class ProfileScreen extends GetView<ProfileController> {
                               ),
                             ),
                           )
-                        else ...[
-                          Expanded(
-                            child: SizedBox(
-                              height: 40,
-                              child: OutlinedButton.icon(
-                                onPressed: () => Get.toNamed(AppRoutes.editProfile),
-                                icon: const Icon(Icons.edit_rounded, size: 16, color: Color(0xFFFF7A00)),
-                                label: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _tr('edit_profile', 'Edit Profile', 'تعديل الملف الشخصي'),
-                                    style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFFFF7A00)),
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Color(0xFFFF7A00), width: 1.2),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (AppConfig.allowInAppCheckout) ...[
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: SizedBox(
-                                height: 40,
-                                child: ElevatedButton.icon(
-                                  onPressed: () => Get.toNamed(AppRoutes.choosePlan),
-                                  icon: const Icon(Icons.stars_rounded, size: 16, color: Colors.white),
-                                  label: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      _tr('buy_more_points', 'Buy Points', 'شراء المزيد من النقاط'),
-                                      style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFF7A00),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
                       ],
                     ),
                   ],
@@ -616,8 +557,6 @@ class ProfileScreen extends GetView<ProfileController> {
 
   Widget _buildLogoutButton(BuildContext context) {
     final logoutLabel = _tr('log_out', 'Log Out', 'تسجيل الخروج');
-    final confirmMsg = _tr('are_you_sure_logout', 'Are you sure you want to log out?', 'هل أنت متأكد من رغبتك في تسجيل الخروج؟');
-    final cancelLabel = _tr('cancel', 'Cancel', 'إلغاء');
 
     return Container(
       width: double.infinity,
@@ -628,21 +567,7 @@ class ProfileScreen extends GetView<ProfileController> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () async {
-            final confirm = await CustomConfirmDialog.show(
-              title: logoutLabel,
-              message: confirmMsg,
-              confirmText: logoutLabel,
-              cancelText: cancelLabel,
-              icon: Icons.logout_rounded,
-              iconColor: const Color(0xFFEF4444),
-              iconBgColor: const Color(0xFFFEF2F2),
-              confirmButtonColor: const Color(0xFFEF4444),
-            );
-            if (confirm == true) {
-              await controller.logout();
-            }
-          },
+          onTap: _confirmLogout,
           borderRadius: BorderRadius.circular(6),
           splashColor: Colors.white.withOpacity(0.15),
           child: Padding(

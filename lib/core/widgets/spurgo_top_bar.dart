@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
 import '../config/app_config.dart';
+import '../web/web_shell.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/home/controllers/dashboard_controller.dart';
@@ -18,6 +19,17 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBottomBorder;
   final EdgeInsetsGeometry padding;
 
+  /// The web sidebar holds the logo and the main action, so this header shows a greeting instead.
+  final bool _desktopHeader;
+
+  const SpurgoTopBar.desktopHeader({super.key})
+      : _desktopHeader = true,
+        showBackButton = false,
+        onBack = null,
+        backgroundColor = Colors.white,
+        showBottomBorder = true,
+        padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 12);
+
   const SpurgoTopBar({
     super.key,
     this.showBackButton = false,
@@ -25,7 +37,7 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.backgroundColor = Colors.transparent,
     this.showBottomBorder = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-  });
+  }) : _desktopHeader = false;
 
   static const double _h = 40;
   static const _orange = Color(0xFFFF7A00);
@@ -60,6 +72,10 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
     final isArabic = (Get.locale?.languageCode ?? 'ar').startsWith('ar');
     final canPop = showBackButton || Navigator.canPop(context);
 
+    if (!_desktopHeader && isDesktopWeb(context)) {
+      return showBackButton ? _desktopBackRow(context, isArabic) : const SizedBox.shrink();
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -80,7 +96,9 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 children: [
                   // 1. Logo, or back on pushed screens
-                  if (showBackButton && canPop)
+                  if (_desktopHeader)
+                    const SizedBox.shrink()
+                  else if (showBackButton && canPop)
                     _square(
                       onTap: onBack ?? () => Navigator.pop(context),
                       color: Colors.white,
@@ -107,6 +125,16 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
                   // 2. Call to action: customers request a part, suppliers answer customer demands
                   Obx(() {
                     final user = authController.currentUser.value;
+                    if (_desktopHeader) {
+                      return Expanded(
+                        child: Text(
+                          '${isArabic ? 'أهلاً' : 'Hello'} ${user?.fullName ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: _ink),
+                        ),
+                      );
+                    }
                     return Expanded(
                       child: user?.role == 'supplier'
                           ? _ctaButton(
@@ -223,6 +251,33 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
+  Widget _desktopBackRow(BuildContext context, bool isArabic) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: TextButton.icon(
+          onPressed: onBack ?? () => Navigator.pop(context),
+          style: TextButton.styleFrom(
+            foregroundColor: _ink,
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: _radius,
+              side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+            ),
+          ),
+          icon: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Icon(isArabic ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, size: 20),
+          ),
+          label: Text(_tr('back', 'Back', 'رجوع'),
+              style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700)),
+        ),
+      ),
+    );
+  }
+
   Widget _square(
       {required VoidCallback onTap,
       required Color color,
@@ -301,7 +356,9 @@ class SpurgoTopBar extends StatelessWidget implements PreferredSizeWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _tr('packages_btn', 'Plans', 'الباقات'),
+                  Get.find<AuthController>().currentUser.value?.role == 'customer'
+                      ? _tr('prices_btn', 'Prices', 'الأسعار')
+                      : _tr('packages_btn', 'Plans', 'الباقات'),
                   style: GoogleFonts.cairo(
                       fontSize: 12.5, fontWeight: FontWeight.w700, color: _ink),
                 ),

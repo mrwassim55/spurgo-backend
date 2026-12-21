@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../routes/app_routes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../services/workshop_api_service.dart';
-import 'workshop_share_screen.dart';
 
 class WorkshopMessagesScreen extends StatefulWidget {
   const WorkshopMessagesScreen({super.key});
@@ -188,7 +188,7 @@ class _WorkshopMessagesScreenState extends State<WorkshopMessagesScreen> {
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: IconButton(
               tooltip: _t('مشاركة الورشة', 'Share Workshop'),
-              onPressed: () => Get.to(() => const WorkshopShareScreen()),
+              onPressed: () => Get.toNamed(AppRoutes.workshopShare),
               icon: const Icon(Icons.share_rounded, color: _orange),
             ),
           ),
@@ -256,7 +256,7 @@ class _WorkshopMessagesScreenState extends State<WorkshopMessagesScreen> {
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-                onPressed: () => Get.to(() => const WorkshopShareScreen()),
+                onPressed: () => Get.toNamed(AppRoutes.workshopShare),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _orange,
                   foregroundColor: Colors.white,

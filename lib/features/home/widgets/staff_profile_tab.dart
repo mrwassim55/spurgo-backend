@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../../routes/app_routes.dart';
-import '../../profile/screens/support_screen.dart';
 import '../controllers/staff_controller.dart';
 
 /// Dedicated Profile tab for Spurgo Mandoub (مندوب سبورغو) accounts.
@@ -278,7 +277,7 @@ class StaffProfileTab extends StatelessWidget {
                       icon: Icons.support_agent_rounded,
                       iconBg: _ink,
                       title: _isAr ? 'الاتصال بالدعم' : 'Contact Support',
-                      onTap: () => Get.to(() => const SupportScreen()),
+                      onTap: () => Get.toNamed(AppRoutes.support),
                     ),
                     const Divider(height: 1, color: Color(0xFFF1F5F9)),
                     _menuTile(

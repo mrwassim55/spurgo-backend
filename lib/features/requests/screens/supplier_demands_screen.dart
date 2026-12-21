@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/requests_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -369,19 +370,20 @@ class SupplierDemandsScreen extends StatelessWidget {
                 );
               }
 
+              final rows = CardRows(context, matched.length);
               return RefreshIndicator(
                 color: const Color(0xFFFF7A00),
                 onRefresh: () => requestsController.fetchAllRequests(),
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  itemCount: matched.length,
-                  itemBuilder: (context, index) {
+                  itemCount: rows.length,
+                  itemBuilder: rows.builder((context, index) {
                     final request = matched[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _buildRequestItem(context, request),
                     );
-                  },
+                  }),
                 ),
               );
             }),

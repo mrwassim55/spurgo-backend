@@ -3,7 +3,7 @@ import 'package:spurgo/features/auth/models/user_model.dart';
 import 'package:spurgo/features/notifications/models/notification_model.dart';
 import 'package:spurgo/features/notifications/notification_router.dart';
 
-UserModel _u(String id) => UserModel(id: id, email: '$id@x', fullName: id, role: 'customer', points: 0, createdAt: DateTime(2026), updatedAt: DateTime(2026));
+UserModel _u(String id) => UserModel(id: id, email: '$id@x', fullName: id, role: 'customer', createdAt: DateTime(2026), updatedAt: DateTime(2026));
 
 NotificationModel _n(String type, {String sender = 'a', String receiver = 'a', String? title}) => NotificationModel(
       id: '1', sender: _u(sender), receiver: _u(receiver), type: type, status: 'accepted', message: 'x', title: title, createdAt: DateTime(2026));

@@ -3,6 +3,7 @@ import 'package:get/get.dart' hide FormData, MultipartFile;
 import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class ProfileApiService {
   final Dio _dio = Get.find<DioClient>().dio;
@@ -25,7 +26,7 @@ class ProfileApiService {
   Future<ApiResult<Map<String, dynamic>>> uploadImage(String filePath) async {
     try {
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath),
+        'file': await photoPart(filePath),
       });
 
       final response = await _dio.post(

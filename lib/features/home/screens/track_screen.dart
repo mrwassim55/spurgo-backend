@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
 import '../../notifications/controllers/notifications_controller.dart';
@@ -453,11 +454,11 @@ class _TrackScreenState extends State<TrackScreen> {
                                     ),
                                     padding: const EdgeInsets.fromLTRB(
                                         16, 12, 16, 24),
-                                    itemCount: visibleItems.length,
+                                    itemCount: CardRows(context, visibleItems.length).length,
                                     separatorBuilder: (_, __) =>
                                         const SizedBox(height: 10),
-                                    itemBuilder: (context, index) =>
-                                        _buildTrackingCard(visibleItems[index]),
+                                    itemBuilder: CardRows(context, visibleItems.length).builder(
+                                        (context, index) => _buildTrackingCard(visibleItems[index])),
                                   ),
                                 ),
                 ),

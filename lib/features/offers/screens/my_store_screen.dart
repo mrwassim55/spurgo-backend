@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../controllers/offers_controller.dart';
@@ -150,13 +151,17 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                   ),
                 )
               else
-                ...filteredInventory.map((offer) {
-                  return OfferCard(
-                    offer: offer,
-                    onTap: () => Get.toNamed(AppRoutes.offerDetails, arguments: offer),
-                    footer: _buildStockControlFooter(controller, offer),
-                  );
-                }),
+                ...List.generate(
+                  CardRows(context, filteredInventory.length).length,
+                  (row) => CardRows(context, filteredInventory.length).builder((context, i) {
+                    final offer = filteredInventory[i];
+                    return OfferCard(
+                      offer: offer,
+                      onTap: () => Get.toNamed(AppRoutes.offerDetails, arguments: offer),
+                      footer: _buildStockControlFooter(controller, offer),
+                    );
+                  })(context, row),
+                ),
             ],
           ),
         );

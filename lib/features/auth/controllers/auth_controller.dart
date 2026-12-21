@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/auth_api_service.dart';
@@ -11,6 +12,7 @@ import '../../offers/controllers/offers_controller.dart';
 import '../../../core/utils/token_storage.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../core/services/fcm_service.dart';
+import '../../../core/web/web_shell.dart';
 
 /// Manages auth state and orchestrates UI ↔ API flow.
 class AuthController extends GetxController {
@@ -147,6 +149,11 @@ class AuthController extends GetxController {
     final token = await TokenStorage.getAccessToken();
     
     if (token == null) {
+      if (kIsWeb) {
+        // No intro slides in the browser: the landing page did that. Sign-up still asks for the role.
+        Get.offAllNamed(WebLink.take(signedIn: false) ?? AppRoutes.login);
+        return;
+      }
       final onboardingCompleted = await AppStorage.getBool('onboarding_completed', defaultValue: false);
       if (onboardingCompleted) {
         Get.offAllNamed(AppRoutes.login);
@@ -174,6 +181,12 @@ class AuthController extends GetxController {
         await logout();
       } else {
         print('AUTH: Temporary network failure during session check (Code: ${result.statusCode}). Retaining session.');
+        if (kIsWeb) {
+          // A refresh during a server restart: the role is still unknown, so wait on the splash instead of
+          // opening the wrong dashboard.
+          await Future.delayed(const Duration(seconds: 3));
+          return checkSession();
+        }
         await _routeUserAfterAuth();
       }
     }
@@ -221,7 +234,7 @@ class AuthController extends GetxController {
       
       // 4. Nuclear Redirect
       final onboardingCompleted = await AppStorage.getBool('onboarding_completed', defaultValue: false);
-      if (onboardingCompleted) {
+      if (onboardingCompleted || kIsWeb) {
         Get.offAllNamed(AppRoutes.login);
       } else {
         Get.offAllNamed(AppRoutes.onboarding);
@@ -240,7 +253,7 @@ class AuthController extends GetxController {
     final user = currentUser.value;
     final role = user?.role;
     if (role == 'admin' || role == 'moderator' || role == 'staff' || role == 'supplier') {
-      Get.offAllNamed(AppRoutes.dashboard);
+      _openDashboard();
       return;
     }
 
@@ -248,17 +261,26 @@ class AuthController extends GetxController {
     if (userId != null) {
       final hasSeenPlans = await AppStorage.getBool('has_seen_plans_$userId', defaultValue: false);
       if (hasSeenPlans) {
-        Get.offAllNamed(AppRoutes.dashboard);
+        _openDashboard();
         return;
       }
     }
 
     if (!AppConfig.allowInAppCheckout) {
-      Get.offAllNamed(AppRoutes.dashboard);
+      _openDashboard();
       return;
     }
 
     Get.offAllNamed(AppRoutes.choosePlan);
+  }
+
+  void _openDashboard() {
+    final tab = WebLink.tab;
+    final page = WebLink.take(signedIn: true); // the page a browser refresh was on; null on phones
+    Get.offAllNamed(AppRoutes.dashboard, arguments: tab > 0 ? {'initialIndex': tab} : null);
+    if (page != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => Get.toNamed(page));
+    }
   }
 
   Future<void> markPlansAsSeen() async {

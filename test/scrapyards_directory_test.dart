@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:spurgo/core/network/api_result.dart';
 import 'package:spurgo/features/home/screens/scrapyards_directory_screen.dart';
 import 'package:spurgo/features/home/services/workshop_api_service.dart';
+import 'package:spurgo/routes/app_pages.dart';
+import 'package:spurgo/routes/app_routes.dart';
 
 class FakeApi implements WorkshopApiService {
   FakeApi(this.data);
@@ -51,7 +53,11 @@ void main() {
     addTearDown(t.view.reset);
     Get.reset();
     Get.put<WorkshopApiService>(FakeApi(yardsJson));
-    await t.pumpWidget(const GetMaterialApp(locale: Locale('ar'), home: ScrapyardsDirectoryScreen()));
+    await t.pumpWidget(GetMaterialApp(
+      locale: const Locale('ar'),
+      home: const ScrapyardsDirectoryScreen(),
+      getPages: AppPages.pages.where((p) => p.name == AppRoutes.scrapyardCar).toList(),
+    ));
     await t.pump();
     t.takeException(); // font asset noise
     await t.pump();

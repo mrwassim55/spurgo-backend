@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_shell.dart';
 import '../controllers/dashboard_controller.dart';
 import 'supplier_home_screen.dart';
 import '../../requests/screens/supplier_demands_screen.dart';
@@ -32,7 +33,7 @@ class SupplierDashboardScreen extends GetView<DashboardController> {
           children: _screens,
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: isDesktopWeb(context) ? null : Obx(() {
         final currentIndex =
             controller.currentIndex.clamp(0, _screens.length - 1);
         return Container(

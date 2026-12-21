@@ -42,6 +42,11 @@ class OnboardingController extends GetxController {
     }
   }
 
+  void previous() => pageController.previousPage(
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+
   void skip() async {
     await AppStorage.setBool('onboarding_completed', true);
     Get.offAllNamed(AppRoutes.login);

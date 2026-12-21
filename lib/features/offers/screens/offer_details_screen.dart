@@ -1828,22 +1828,6 @@ class _OfferDetailsScreenState extends State<OfferDetailsScreen> {
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(_radiusBadge),
-                      border: Border.all(color: _amberBorder),
-                    ),
-                    child: Text(
-                      _isAr ? '+5 نقاط' : '+5 pts',
-                      style: GoogleFonts.cairo(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFFD97706),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -2129,8 +2113,8 @@ class _OfferDetailsScreenState extends State<OfferDetailsScreen> {
             children: [
               Text(
                 _isAr
-                    ? 'تم تأكيد إتمام البيع! يمكنك الآن طلب تقييم رضا العميل لكسب نقاط إضافية.'
-                    : 'Sale confirmed! You can now invite the customer to rate your store and earn bonus points.',
+                    ? 'تم تأكيد إتمام البيع! يمكنك الآن طلب تقييم من العميل.'
+                    : 'Sale confirmed! You can now invite the customer to rate your store.',
                 style: GoogleFonts.cairo(
                   fontSize: 12.5,
                   color: const Color(0xFF1E40AF),
@@ -3278,23 +3262,6 @@ class _RatingDialogState extends State<_RatingDialog> {
                 fontWeight: FontWeight.w800,
                 fontSize: 17,
                 color: const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Text(
-                widget.isAr ? '+5 نقاط مكافأة' : '+5 bonus points',
-                style: GoogleFonts.cairo(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF92400E),
-                ),
               ),
             ),
             const SizedBox(height: 16),

@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:dio/dio.dart' as dio_client;
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import '../network/dio_client.dart';
 import '../config/api_endpoints.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 // Calls the backend (/ai/analyze-part), which holds the Gemini key. The key must never ship in the app.
 class GeminiApiService extends GetxService {
@@ -11,10 +12,9 @@ class GeminiApiService extends GetxService {
 
   Future<Map<String, dynamic>?> analyzePartImage(String filePath) async {
     try {
-      final file = File(filePath);
-      if (!await file.exists()) return null;
+      if (!isLocalPhoto(filePath)) return null;
 
-      final bytes = await file.readAsBytes();
+      final bytes = await XFile(filePath).readAsBytes();
       final base64Image = base64Encode(bytes);
 
       final response = await _dio.post(

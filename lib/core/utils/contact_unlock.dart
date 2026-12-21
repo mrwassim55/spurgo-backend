@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/app_config.dart';
 import '../network/api_result.dart';
 import 'app_snackbar.dart';
-import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/offers/models/offer_model.dart';
 import '../../features/offers/services/offer_api_service.dart';
 import '../../features/points/widgets/payment_checkout_dialog.dart';
@@ -16,7 +15,7 @@ import '../../features/notifications/widgets/match_contact_dialog.dart';
 import '../../features/requests/controllers/requests_controller.dart';
 
 /// Reveals the store behind an offer (client doc §3). The server decides:
-/// free trial → unused paid search → points → 402 with the search plans.
+/// free trial → unused paid search → 402 with the price to pay.
 /// Returns the offer with its store visible, or null if the user backed out.
 class ContactUnlock {
   ContactUnlock._();
@@ -31,25 +30,18 @@ class ContactUnlock {
         return null;
       }
       final paywall = Map<String, dynamic>.from(e.response!.data as Map);
-      final choice = await _showPaywall(paywall);
-      if (choice == null) return null;
+      final plan = await _showPaywall(paywall);
+      if (plan == null) return null;
 
       try {
-        if (choice == 'points') {
-          final res = await api.unlockOffer(offerId, usePoints: true);
-          await Get.find<AuthController>().refreshProfile();
-          return Offer.fromJson(res.data);
-        }
         if (!AppConfig.allowInAppCheckout) {
           return null;
         }
-        final plan = choice as Map<String, dynamic>;
         final paid = await PaymentCheckoutDialog.show(
           Get.context!,
           planId: plan['planId'].toString(),
           planName: _isAr ? plan['nameAr'].toString() : plan['nameEn'].toString(),
           amountLYD: double.tryParse('${plan['price']}') ?? 0,
-          points: int.tryParse('${plan['points']}') ?? 0,
         );
         if (!paid) return null;
         return Offer.fromJson((await api.unlockOffer(offerId)).data);
@@ -186,18 +178,15 @@ class ContactUnlock {
 
   static bool get _isAr => (Get.locale?.languageCode ?? 'ar') == 'ar';
 
-  /// Returns 'points', a plan map, or null. Shows what each search type gives BEFORE paying (§2).
-  static Future<Object?> _showPaywall(Map<String, dynamic> data) {
+  /// Returns the plan to pay for, or null. Shows what it gives BEFORE paying (§2).
+  static Future<Map<String, dynamic>?> _showPaywall(Map<String, dynamic> data) {
     final plans = (data['plans'] as List? ?? []).cast<Map>().map((p) => Map<String, dynamic>.from(p)).toList();
-    final cost = int.tryParse('${data['pointsCost']}') ?? 0;
-    final balance = int.tryParse('${data['points']}') ?? 0;
     final open = data['shopOpenHour'] ?? 10;
     final close = data['shopCloseHour'] ?? 16;
     final trialEnds = data['trialEndsAt'] != null ? DateTime.tryParse(data['trialEndsAt'].toString())?.toLocal() : null;
     final trialStillValid = trialEnds != null && DateTime.now().isBefore(trialEnds);
-    final canUsePoints = balance >= cost && cost > 0;
 
-    return Get.bottomSheet<Object>(
+    return Get.bottomSheet<Map<String, dynamic>>(
       MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.1,
         child: Container(
@@ -316,7 +305,7 @@ class ContactUnlock {
                         if (AppConfig.allowInAppCheckout)
                           for (final plan in plans) _planTile(plan),
 
-                        if (!AppConfig.allowInAppCheckout && !canUsePoints) ...[
+                        if (!AppConfig.allowInAppCheckout) ...[
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -331,8 +320,8 @@ class ContactUnlock {
                                 Expanded(
                                   child: Text(
                                     _isAr
-                                        ? 'رصيد النقاط غير كافٍ لفتح بيانات هذا المتجر.'
-                                        : 'Insufficient points balance to unlock this store.',
+                                        ? 'بيانات هذا المتجر غير متاحة في هذا الإصدار من التطبيق.'
+                                        : 'This store\'s details are not available in this version of the app.',
                                     style: GoogleFonts.cairo(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
@@ -345,68 +334,6 @@ class ContactUnlock {
                             ),
                           ),
                           const SizedBox(height: 10),
-                        ],
-
-                        // Points Option
-                        if (cost > 0) ...[
-                          const SizedBox(height: 2),
-                          SizedBox(
-                            height: 48,
-                            child: Material(
-                              color: canUsePoints ? const Color(0xFF059669) : const Color(0xFFF1F5F9),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
-                                side: BorderSide(
-                                  color: canUsePoints ? const Color(0xFF059669) : const Color(0xFFE2E8F0),
-                                  width: 1.2,
-                                ),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                onTap: canUsePoints
-                                    ? () {
-                                        HapticFeedback.lightImpact();
-                                        Get.back(result: 'points');
-                                      }
-                                    : null,
-                                borderRadius: BorderRadius.circular(6),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 24,
-                                        height: 24,
-                                        decoration: BoxDecoration(
-                                          color: canUsePoints ? Colors.white : const Color(0xFFE2E8F0),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Icon(
-                                          Icons.stars_rounded,
-                                          size: 16,
-                                          color: canUsePoints ? const Color(0xFFF59E0B) : const Color(0xFF94A3B8),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Flexible(
-                                        child: Text(
-                                          'unlock_with_points'.trParams({'cost': '$cost', 'balance': '$balance'}),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.cairo(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            color: canUsePoints ? Colors.white : const Color(0xFF94A3B8),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       ],
                     ),
@@ -453,11 +380,8 @@ class ContactUnlock {
   }
 
   static Widget _planTile(Map<String, dynamic> plan) {
-    final planId = (plan['planId'] ?? '').toString().toLowerCase();
-    final isSmart = planId.contains('smart');
-    final accent = isSmart ? const Color(0xFF2563EB) : const Color(0xFFFF7A00);
-    final softBorder = isSmart ? const Color(0xFFBFDBFE) : const Color(0xFFFED7AA);
-    final icon = isSmart ? Icons.auto_fix_high_rounded : Icons.search_rounded;
+    const accent = Color(0xFFFF7A00);
+    const softBorder = Color(0xFFFED7AA);
 
     final name = (_isAr ? (plan['nameAr'] ?? plan['nameEn']) : (plan['nameEn'] ?? plan['nameAr']))?.toString() ??
         plan['planId'].toString();
@@ -504,7 +428,7 @@ class ContactUnlock {
                             color: accent,
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Icon(icon, size: 16, color: Colors.white),
+                          child: const Icon(Icons.lock_open_rounded, size: 16, color: Colors.white),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

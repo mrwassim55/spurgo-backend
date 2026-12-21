@@ -15,7 +15,7 @@ class FakeAuth extends GetxController implements AuthController {
 }
 
 UserModel user({List<ScrapyardCarPost> cars = const [], String? address}) => UserModel(
-      id: 'u', email: 'e', fullName: 'f', role: 'supplier', supplierType: 'scrapyard', points: 0,
+      id: 'u', email: 'e', fullName: 'f', role: 'supplier', supplierType: 'scrapyard',
       address: address, createdAt: DateTime(2026), updatedAt: DateTime(2026), scrapyardCars: cars);
 
 void main() {

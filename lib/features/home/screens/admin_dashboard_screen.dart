@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_shell.dart';
 import '../controllers/admin_controller.dart';
 import '../widgets/admin_sidebar.dart';
 import '../widgets/admin_overview_tab.dart';
@@ -9,7 +10,6 @@ import '../widgets/admin_users_tab.dart';
 import '../widgets/admin_add_staff_tab.dart';
 import '../widgets/admin_matches_tab.dart';
 import '../widgets/admin_flags_tab.dart';
-import '../widgets/admin_settings_tab.dart';
 import '../widgets/admin_verify_suppliers_tab.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
@@ -47,9 +47,6 @@ class AdminDashboardScreen extends StatelessWidget {
               titleText = 'البلاغات والانتهاكات';
               break;
             case 5:
-              titleText = 'إعدادات النظام';
-              break;
-            case 6:
               titleText = 'التحقق من الموردين';
               break;
             default:
@@ -123,7 +120,7 @@ class AdminDashboardScreen extends StatelessWidget {
           ),
         ),
       ),
-      drawer: AdminSidebar(controller: controller),
+      drawer: isDesktopWeb(context) ? null : AdminSidebar(controller: controller),
       body: Obx(() {
         return IndexedStack(
           index: controller.selectedViewIndex.value,
@@ -133,12 +130,11 @@ class AdminDashboardScreen extends StatelessWidget {
             AdminAddStaffTab(controller: controller),
             AdminMatchesTab(controller: controller),
             AdminFlagsTab(controller: controller),
-            AdminSettingsTab(controller: controller),
             const AdminVerifySuppliersTab(),
           ],
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: isDesktopWeb(context) ? null : Obx(() {
         final currentIndex = controller.selectedViewIndex.value;
         return Container(
           decoration: BoxDecoration(
@@ -187,12 +183,12 @@ class AdminDashboardScreen extends StatelessWidget {
                     onTap: () => controller.selectedViewIndex.value = 3,
                   ),
                   _buildNavItem(
-                    index: 6,
+                    index: 5,
                     currentIndex: currentIndex,
                     icon: Icons.verified_user_rounded,
                     unselectedIcon: Icons.verified_user_outlined,
                     label: 'bottom_verify'.tr,
-                    onTap: () => controller.selectedViewIndex.value = 6,
+                    onTap: () => controller.selectedViewIndex.value = 5,
                   ),
                   _buildNavItem(
                     index: -1,

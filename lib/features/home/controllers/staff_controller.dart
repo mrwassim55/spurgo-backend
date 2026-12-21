@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:get/get.dart';
+import '../../../core/web/web_shell.dart';
 import '../../auth/services/auth_api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../requests/services/request_api_service.dart';
@@ -9,6 +10,9 @@ class StaffController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
 
   final RequestApiService _requestsApi = Get.find<RequestApiService>();
+
+  // Selected dashboard tab (also driven by the web sidebar).
+  final tabIndex = initialTab(3).obs;
 
   // Agent (مندوب) requests: every new request with its target stores, offers and follow-up log.
   final RxList<Map<String, dynamic>> requests = <Map<String, dynamic>>[].obs;

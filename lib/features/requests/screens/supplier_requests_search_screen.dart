@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/requests_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -382,9 +383,9 @@ class SupplierRequestsSearchScreen extends StatelessWidget {
                         parent: BouncingScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                      itemCount: filteredList.length,
+                      itemCount: CardRows(context, filteredList.length).length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
+                      itemBuilder: CardRows(context, filteredList.length).builder((context, index) {
                         final request = filteredList[index];
                         return _buildRequestItem(
                           context,
@@ -392,7 +393,7 @@ class SupplierRequestsSearchScreen extends StatelessWidget {
                           specsList,
                           supplierCity,
                         );
-                      },
+                      }),
                     ),
                   ),
                 ),

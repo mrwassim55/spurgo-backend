@@ -1,8 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_request_controller.dart';
+import '../../../core/web/web_card.dart';
+import '../../../core/web/web_shell.dart';
+import 'create_request_web.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class CreateRequestStep1Screen extends GetView<CreateRequestController> {
   const CreateRequestStep1Screen({super.key});
@@ -18,6 +21,7 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopWeb(context)) return _web();
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: _buildAppBar(),
@@ -95,6 +99,75 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
             ),
           ),
           _buildBottomActions(),
+        ],
+      ),
+    );
+  }
+
+  Widget _web() => RequestStepWeb(
+        step: 1,
+        title: 'scan_upload_part'.tr,
+        subtitle: 'scan_upload_desc'.tr,
+        main: [
+          // One height for the three states, so nothing below moves while the photo is checked.
+          SizedBox(height: 360, child: Obx(_webPhoto)),
+          Obx(() => controller.aiResults.isEmpty ? const SizedBox.shrink() : _buildAiVerificationCard()),
+        ],
+        side: [_buildProTipBannerCard(), _buildManualPromptBox()],
+        backLabel: _tr('cancel', 'Cancel', 'إلغاء'),
+        onBack: () => Get.back(),
+        nextLabel: _tr('continue', 'Continue', 'متابعة'),
+        onNext: controller.nextStep,
+      );
+
+  Widget _webPhoto() {
+    if (controller.isScanning.value) return _buildScanningState();
+    final photo = controller.selectedImages.firstOrNull;
+    return WebCard(
+      onTap: () => controller.pickImageAndScan(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (photo != null)
+            Expanded(
+              child: ColoredBox(
+                color: webSoft,
+                child: Image(image: localPhoto(photo), width: double.infinity, fit: BoxFit.contain),
+              ),
+            )
+          else ...[
+            const CircleAvatar(
+              radius: 38,
+              backgroundColor: Color(0xFFFFF7ED),
+              child: Icon(Icons.add_a_photo_rounded, size: 34, color: Color(0xFFFF7A00)),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _tr('capture_upload_photo', 'Capture or Upload Photo', 'التقاط أو تحميل صورة القطعة'),
+              style: webText(17, webInk, FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _tr('smart_search_photo_hint', 'Attaching a photo enables fast visual matching by stores',
+                  'إرفاق الصورة يتيح للمتاجر ومندوب السوق مطابقة القطعة بدقة'),
+              textAlign: TextAlign.center,
+              style: webText(13, webMuted),
+            ),
+          ],
+          Container(
+            margin: EdgeInsets.only(top: photo == null ? 20 : 12, bottom: photo == null ? 0 : 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFFF7A00)),
+            ),
+            child: Text(
+              photo == null
+                  ? _tr('choose_photo', 'Choose a photo', 'اختر صورة')
+                  : _tr('change_photo', 'Change Photo', 'تغيير الصورة'),
+              style: webText(13, const Color(0xFFFF7A00), FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );
@@ -217,12 +290,14 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
       color: const Color(0xFFE2E8F0),
       child: Stack(
         children: [
-          Container(
-            width: Get.width * 0.33,
-            height: 3.5,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+          FractionallySizedBox(
+            widthFactor: 0.33,
+            child: Container(
+              height: 3.5,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+                ),
               ),
             ),
           ),
@@ -265,7 +340,8 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
                 onTap: () => controller.pickImageAndScan(),
                 borderRadius: BorderRadius.circular(6),
                 splashColor: const Color(0xFFFF7A00).withOpacity(0.08),
-                child: Padding(
+                child: Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
                   child: Column(
                     children: [
@@ -350,8 +426,8 @@ class CreateRequestStep1Screen extends GetView<CreateRequestController> {
         borderRadius: BorderRadius.circular(6),
         child: Stack(
           children: [
-            Image.file(
-              File(controller.selectedImages.first),
+            Image(
+              image: localPhoto(controller.selectedImages.first),
               width: double.infinity,
               height: 200,
               fit: BoxFit.cover,

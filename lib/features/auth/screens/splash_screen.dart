@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,7 +43,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   void _startInitialization() async {
-    await Future.delayed(const Duration(milliseconds: 2400));
+    // A browser refresh shouldn't wait for the intro animation.
+    await Future.delayed(kIsWeb ? Duration.zero : const Duration(milliseconds: 2400));
     if (mounted) {
       Get.find<AuthController>().checkSession();
     }
@@ -56,6 +58,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   String _getLocalizedStatus(double progress) {
     final isAr = Get.locale?.languageCode == 'ar';
+    if (kIsWeb) return isAr ? 'جاري الاتصال بالخدمات...' : 'CONNECTING TO SERVICES...';
     if (progress < 0.4) {
       return isAr ? 'جاري تهيئة النظام...' : 'INITIALIZING SYSTEM...';
     } else if (progress < 0.8) {
@@ -107,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       ClipRRect(
                         borderRadius: BorderRadius.circular(2),
                         child: LinearProgressIndicator(
-                          value: progress,
+                          value: kIsWeb ? null : progress,
                           minHeight: 3.5,
                           backgroundColor: const Color(0xFFF1F5F9),
                           valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFF7A00)),
@@ -128,7 +131,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          if (!kIsWeb) Text(
                             '($percentage%)',
                             style: GoogleFonts.cairo(
                               fontSize: 12,

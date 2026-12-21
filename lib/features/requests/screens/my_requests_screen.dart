@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:url_launcher/url_launcher.dart';
@@ -10,6 +12,7 @@ import '../../../core/widgets/promo_banner.dart';
 import '../../../core/widgets/spurgo_top_bar.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../home/controllers/home_controller.dart';
 import '../../notifications/match_party.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../offers/models/offer_model.dart';
@@ -75,7 +78,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      bottomNavigationBar: _newRequestButton(),
+      // The web sidebar already has this button.
+      bottomNavigationBar: isDesktopWeb(context) ? null : _newRequestButton(),
       body: RefreshIndicator(
         color: _orange,
         onRefresh: () async {
@@ -103,9 +107,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SpurgoTopBar(padding: EdgeInsets.zero),
-                  const SizedBox(height: 14),
-                  const PromoBanner(),
-                  const SizedBox(height: 16),
+                  if (!isDesktopWeb(context)) ...const [
+                    SizedBox(height: 14),
+                    PromoBanner(),
+                    SizedBox(height: 16),
+                  ],
                   _header(),
                   const SizedBox(height: 14),
                   _tabs(activeCount: active.length),
@@ -129,12 +135,12 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                         : _empty('no_previous_requests_title'.tr, '',
                             Icons.history_rounded)
                   else
-                    for (final r in list) ...[
-                      _RequestCard(
-                          request: r,
+                    for (var row = 0; row < CardRows(context, list.length, max: 2).length; row++) ...[
+                      CardRows(context, list.length, max: 2).builder((context, i) => _RequestCard(
+                          request: list[i],
                           offers: offers
-                              .where((o) => o.requestId == r.id)
-                              .toList()),
+                              .where((o) => o.requestId == list[i].id)
+                              .toList()))(context, row),
                       const SizedBox(height: 10),
                     ],
                 ],
@@ -860,12 +866,15 @@ class _OfferCard extends StatelessWidget {
 
   // Before paying: no name, phone or location — only the way to unlock.
   Widget _hiddenStore() {
-    final trialNow =
-        Get.find<AuthController>().currentUser.value?.trialActiveNow ?? false;
+    final user = Get.find<AuthController>().currentUser.value;
+    final trialNow = user?.trialActiveNow ?? false;
+    final price = Get.find<HomeController>().searchPrices['search_normal'] ?? 10;
     final ctaText = trialNow
         ? 'show_supplier_free'.tr
         : (AppConfig.allowInAppCheckout
-            ? 'subscribe_to_see_supplier'.tr
+            ? ((user?.searchCredits ?? 0) > 0
+                ? 'unlock_offer'.tr // already paid for
+                : 'pay_to_see_supplier'.trParams({'price': '${price % 1 == 0 ? price.toInt() : price}'}))
             : (_isArabic ? 'كشف بيانات المتجر' : 'Unlock Store'));
     return Row(
       children: [
@@ -893,7 +902,7 @@ class _OfferCard extends StatelessWidget {
                       color: _ink,
                       height: 1.3)),
               if (AppConfig.allowInAppCheckout)
-                Text('supplier_for_subscribers'.tr,
+                Text('supplier_after_payment'.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.cairo(

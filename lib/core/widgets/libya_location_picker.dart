@@ -40,6 +40,8 @@ class _LibyaLocationPickerState extends State<LibyaLocationPicker> {
   @override
   void didUpdateWidget(covariant LibyaLocationPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Picking a new region reports null until a city is picked too: that is our own change coming back, keep the region.
+    if (widget.initialValue == null && _selectedCityId == null) return;
     if (widget.initialValue?.regionId != oldWidget.initialValue?.regionId ||
         widget.initialValue?.cityId != oldWidget.initialValue?.cityId) {
       _initializeValues();
@@ -182,7 +184,7 @@ class _LibyaLocationPickerState extends State<LibyaLocationPicker> {
                             color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
                           ),
                         ),
-                        child: ListTile(
+                        child: Material(type: MaterialType.transparency, child: ListTile(
                           dense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
                           title: Text(
@@ -208,7 +210,7 @@ class _LibyaLocationPickerState extends State<LibyaLocationPicker> {
                             widget.onChanged(null);
                             Get.back();
                           },
-                        ),
+                        )),
                       );
                     },
                   );
@@ -340,7 +342,7 @@ class _LibyaLocationPickerState extends State<LibyaLocationPicker> {
                             color: isSelected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
                           ),
                         ),
-                        child: ListTile(
+                        child: Material(type: MaterialType.transparency, child: ListTile(
                           dense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
                           title: Text(
@@ -365,7 +367,7 @@ class _LibyaLocationPickerState extends State<LibyaLocationPicker> {
                             ));
                             Get.back();
                           },
-                        ),
+                        )),
                       );
                     },
                   );

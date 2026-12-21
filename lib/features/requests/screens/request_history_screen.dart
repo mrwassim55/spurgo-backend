@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../controllers/requests_controller.dart';
@@ -154,22 +156,22 @@ class RequestHistoryScreen extends GetView<RequestsController> {
                         physics: const AlwaysScrollableScrollPhysics(
                           parent: BouncingScrollPhysics(),
                         ),
-                        itemCount: filteredRequests.length,
+                        itemCount: CardRows(context, filteredRequests.length).length,
                         separatorBuilder: (context, index) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
+                        itemBuilder: CardRows(context, filteredRequests.length).builder((context, index) {
                           final request = filteredRequests[index];
                           return _buildRequestCard(
                             request,
                             hasIncomingOffers: offerRequestIds.contains(request.id),
                           );
-                        },
+                        }),
                       ),
               ),
             ],
           ),
         );
       }),
-      bottomNavigationBar: _buildBottomCreateBar(),
+      bottomNavigationBar: isDesktopWeb(context) ? null : _buildBottomCreateBar(),
     );
   }
 

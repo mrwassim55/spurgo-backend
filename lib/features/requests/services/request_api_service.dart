@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class RequestApiService {
   final DioClient _dioClient;
@@ -44,9 +45,8 @@ class RequestApiService {
 
   Future<Response> uploadImage(String filePath) async {
     try {
-      final fileName = filePath.split('/').last;
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'file': await photoPart(filePath),
       });
       return await _dioClient.post(
         ApiEndpoints.upload,

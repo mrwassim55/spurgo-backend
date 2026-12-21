@@ -122,14 +122,16 @@ class CreateOfferStep2Screen extends GetView<CreateOfferController> {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              width: Get.width * 0.5,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFF7A00),
-                borderRadius: BorderRadius.only(
-                  topRight: Radius.circular(2),
-                  bottomRight: Radius.circular(2),
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: Container(
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF7A00),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(2),
+                    bottomRight: Radius.circular(2),
+                  ),
                 ),
               ),
             ),

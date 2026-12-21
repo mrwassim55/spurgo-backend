@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../controllers/admin_controller.dart';
@@ -99,7 +101,7 @@ class AdminOverviewTab extends StatelessWidget {
                   _buildQuickActionChip(
                     label: 'التحقق والتوثيق',
                     icon: Icons.verified_user_rounded,
-                    onTap: () => controller.selectedViewIndex.value = 6,
+                    onTap: () => controller.selectedViewIndex.value = 5,
                   ),
                   const SizedBox(width: 8),
                   _buildQuickActionChip(
@@ -112,12 +114,6 @@ class AdminOverviewTab extends StatelessWidget {
                     label: 'البلاغات والشكاوى',
                     icon: Icons.flag_rounded,
                     onTap: () => controller.selectedViewIndex.value = 4,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildQuickActionChip(
-                    label: 'إعدادات النظام',
-                    icon: Icons.settings_rounded,
-                    onTap: () => controller.selectedViewIndex.value = 5,
                   ),
                 ],
               ),
@@ -135,7 +131,6 @@ class AdminOverviewTab extends StatelessWidget {
               final customers = stats['customers'] ?? 0;
               final suppliers = stats['suppliers'] ?? 0;
               final admins = stats['admins'] ?? 0;
-              final totalPoints = stats['totalPoints'] ?? 0;
               final totalRequests = stats['totalRequests'] ?? 0;
               final totalOffers = stats['totalOffers'] ?? 0;
 
@@ -144,7 +139,7 @@ class AdminOverviewTab extends StatelessWidget {
                 children: [
                   // Verify Suppliers Highlight Card Banner (Inverted arrow direction)
                   InkWell(
-                    onTap: () => controller.selectedViewIndex.value = 6,
+                    onTap: () => controller.selectedViewIndex.value = 5,
                     borderRadius: BorderRadius.circular(6),
                     child: Container(
                       width: double.infinity,
@@ -211,13 +206,16 @@ class AdminOverviewTab extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // Enhanced 4 Metrics Stats Grid
-                  GridView.count(
-                    crossAxisCount: 2,
+                  GridView(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cardColumns(context) > 2 ? 4 : 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.45,
+                      mainAxisExtent: isDesktopWeb(context) ? 122 : null,
+                    ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.45,
                     children: [
                       _buildOverviewCard(
                         'total_users'.tr,
@@ -228,12 +226,12 @@ class AdminOverviewTab extends StatelessWidget {
                         trend: '+8% هذا الشهر',
                       ),
                       _buildOverviewCard(
-                        'circulating_points'.tr,
-                        totalPoints.toString(),
-                        Icons.stars_rounded,
+                        'المتاجر',
+                        suppliers.toString(),
+                        Icons.storefront_rounded,
                         const Color(0xFFFF7A00),
                         const Color(0xFFFFF7ED),
-                        trend: 'متاح للخصم',
+                        trend: 'موردون مسجلون',
                       ),
                       _buildOverviewCard(
                         'طلبات القطع',

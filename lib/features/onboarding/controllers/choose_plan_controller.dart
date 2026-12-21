@@ -1,30 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/network/api_result.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/services/auth_api_service.dart';
 import '../../points/widgets/payment_checkout_dialog.dart';
 import '../../../core/services/in_app_popup_service.dart';
 
+/// Customers buy one thing: showing the store behind an offer ('search_normal'; price and text come from the admin).
 class ChoosePlanController extends GetxController {
   final isLoading = true.obs;
-  final errorMessage = RxnString();
-  final isYearly = false.obs;
-  final plans = <Map<String, dynamic>>[].obs;
-  final selectedPlanId = 'search_normal'.obs; // Default selected plan
-  final selectedCategory = 'search'.obs; // 'search' or 'points'
+  final plan = Rx<Map<String, dynamic>>(_defaultPlan);
 
   @override
   void onInit() {
     super.onInit();
-    final preselect = Get.arguments is Map ? Get.arguments['planId'] : null;
-    if (preselect is String) {
-      selectedPlanId.value = preselect == 'search_smart' ? 'search_normal' : preselect;
-      selectedCategory.value = preselect.startsWith('search_') ? 'search' : 'points';
-    }
-    fetchPlans();
+    fetchPlan();
   }
 
   @override
@@ -35,134 +26,26 @@ class ChoosePlanController extends GetxController {
     }
   }
 
-  void setCategory(String category) {
-    selectedCategory.value = category;
-    if (category == 'search' && !selectedPlanId.value.startsWith('search_')) {
-      selectedPlanId.value = 'search_normal';
-    } else if (category == 'points' && selectedPlanId.value.startsWith('search_')) {
-      selectedPlanId.value = 'pro';
+  String name(bool isArabic) => '${plan.value[isArabic ? 'nameAr' : 'nameEn'] ?? ''}';
+
+  List<String> features(bool isArabic) {
+    final raw = plan.value[isArabic ? 'featuresAr' : 'featuresEn'];
+    final lines = raw is List ? raw : '${raw ?? ''}'.split('\n');
+    return lines.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+  }
+
+  double get price => (plan.value['price'] as num?)?.toDouble() ?? 10;
+
+  /// "10" rather than "10.0".
+  String get priceLabel => price % 1 == 0 ? '${price.toInt()}' : price.toStringAsFixed(1);
+
+  Future<void> fetchPlan() async {
+    final result = await Get.find<AuthApiService>().getPaymentPlans();
+    final found = (result.data ?? const []).whereType<Map>().where((p) => p['planId'] == 'search_normal').firstOrNull;
+    if (found != null) {
+      plan.value = {..._defaultPlan, ...Map<String, dynamic>.from(found)..removeWhere((_, v) => v == null)};
     }
-  }
-
-  List<Map<String, dynamic>> get currentCategoryPlans {
-    if (selectedCategory.value == 'search') {
-      return plans
-          .where((p) =>
-              (p['planId'] ?? '').toString().startsWith('search_'))
-          .toList();
-    } else {
-      return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
-    }
-  }
-
-  List<Map<String, dynamic>> get searchPlans {
-    return plans
-        .where((p) =>
-            (p['planId'] ?? '').toString().startsWith('search_'))
-        .toList();
-  }
-
-  List<Map<String, dynamic>> get pointsPlans {
-    return plans.where((p) => !(p['planId'] ?? '').toString().startsWith('search_')).toList();
-  }
-
-  static List<String> parseFeatures(dynamic raw) {
-    if (raw == null) return [];
-    if (raw is List) {
-      return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
-    }
-    if (raw is String) {
-      return raw.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-    }
-    return [];
-  }
-
-  List<String> getPlanFeatures(Map<String, dynamic>? plan, bool isArabic) {
-    if (plan == null) return [];
-    final ar = parseFeatures(plan['featuresAr']);
-    final en = parseFeatures(plan['featuresEn']);
-    if (isArabic) {
-      return ar.isNotEmpty ? ar : en;
-    } else {
-      return en.isNotEmpty ? en : ar;
-    }
-  }
-
-  Future<void> fetchPlans() async {
-    isLoading.value = true;
-    errorMessage.value = null;
-
-    try {
-      final AuthApiService authApiService = Get.find<AuthApiService>();
-      final ApiResult<List<dynamic>> result = await authApiService.getPaymentPlans();
-
-      final defaultPlans = _getDefaultPlans();
-      if (result.isSuccess && result.data != null && result.data!.isNotEmpty) {
-        final serverPlans = result.data!.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        
-        final Map<String, Map<String, dynamic>> planMap = {};
-        for (final def in defaultPlans) {
-          planMap[def['planId'].toString()] = Map<String, dynamic>.from(def);
-        }
-
-        for (final sp in serverPlans) {
-          final pid = (sp['planId'] ?? '').toString();
-          if (pid.isEmpty) continue;
-
-          final curr = (sp['currency'] ?? '').toString();
-          final rawPrice = (sp['price'] is num) ? (sp['price'] as num).toDouble() : 0.0;
-          if (curr == 'USD' || rawPrice == 9.99 || rawPrice == 19.99 || rawPrice == 39.99) {
-            continue;
-          }
-
-          final base = planMap[pid] ?? {};
-          final double price = (sp['price'] is num) ? (sp['price'] as num).toDouble() : ((base['price'] as num?)?.toDouble() ?? 10.0);
-          final int points = (sp['points'] is num) ? (sp['points'] as num).toInt() : ((base['points'] as num?)?.toInt() ?? 0);
-          final List<String> fAr = parseFeatures(sp['featuresAr']);
-          final List<String> fEn = parseFeatures(sp['featuresEn']);
-
-          planMap[pid] = {
-            ...base,
-            ...sp,
-            'price': price,
-            'points': points,
-            'featuresAr': fAr.isNotEmpty ? fAr : (base['featuresAr'] ?? <String>[]),
-            'featuresEn': fEn.isNotEmpty ? fEn : (base['featuresEn'] ?? <String>[]),
-          };
-        }
-
-        planMap.remove('search_smart'); // smart search retired: ignore it even if the server still sends it
-        final orderedKeys = ['search_normal', 'basic', 'pro', 'elite'];
-        final List<Map<String, dynamic>> resolved = [];
-        for (final k in orderedKeys) {
-          if (planMap.containsKey(k)) resolved.add(planMap[k]!);
-        }
-        for (final entry in planMap.entries) {
-          if (!orderedKeys.contains(entry.key)) resolved.add(entry.value);
-        }
-
-        plans.value = resolved;
-      } else {
-        plans.value = defaultPlans;
-      }
-    } catch (e) {
-      plans.value = _getDefaultPlans();
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  void toggleBillingCycle(bool value) {
-    isYearly.value = value;
-  }
-
-  void selectPlanId(String planId) {
-    selectedPlanId.value = planId;
-    if (planId.startsWith('search_')) {
-      selectedCategory.value = 'search';
-    } else {
-      selectedCategory.value = 'points';
-    }
+    isLoading.value = false;
   }
 
   Future<void> skip() async {
@@ -173,112 +56,30 @@ class ChoosePlanController extends GetxController {
     Get.offAllNamed(AppRoutes.dashboard);
   }
 
-  void openCheckout(BuildContext context, Map<String, dynamic> plan) {
+  void openCheckout(BuildContext context) {
     if (!AppConfig.allowInAppCheckout) return;
-    final planId = (plan['planId'] ?? 'search_normal').toString();
-    final isArabic = Get.locale?.languageCode == 'ar';
-    final name = isArabic
-        ? (plan['nameAr'] ?? plan['nameEn'] ?? 'search_normal'.tr).toString()
-        : (plan['nameEn'] ?? 'search_normal'.tr).toString();
-
-    double basePrice = (plan['price'] is num) ? (plan['price'] as num).toDouble() : 10.0;
-    final int points = (plan['points'] is num) ? (plan['points'] as num).toInt() : 0;
-
     PaymentCheckoutDialog.show(
       context,
-      planId: planId,
-      planName: name,
-      amountLYD: basePrice,
-      points: points,
+      planId: 'search_normal',
+      planName: name(Get.locale?.languageCode == 'ar'),
+      amountLYD: price,
     );
   }
 
-  List<Map<String, dynamic>> _getDefaultPlans() {
-    return [
-      {
-        'planId': 'search_normal',
-        'nameEn': 'Normal Search',
-        'nameAr': 'البحث العادي',
-        'price': 10.0,
-        'currency': 'LYD',
-        'points': 0,
-        'isPopular': false,
-        'tagEn': 'STANDARD',
-        'tagAr': 'الأساسي',
-        'featuresEn': [
-          'Unlock the store details of one offer',
-          'Search direct marketplace listings',
-          'Suitable for common and readily available parts',
-        ],
-        'featuresAr': [
-          'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
-          'البحث في العروض المباشرة والمخزون المتاح',
-          'مناسب للقطع الشائعة والمتوفرة بكثرة في السوق',
-        ],
-      },
-      {
-        'planId': 'basic',
-        'nameEn': '50 Points Package',
-        'nameAr': 'باقة 50 نقطة',
-        'price': 25.0,
-        'currency': 'LYD',
-        'points': 50,
-        'isPopular': false,
-        'tagEn': 'POINTS',
-        'tagAr': 'نقاط إضافية',
-        'featuresEn': [
-          '50 instant reward points added to wallet',
-          'Enables unlocking 2 store contacts',
-          'Valid for all services with no expiry',
-        ],
-        'featuresAr': [
-          'إضافة 50 نقطة فورية لرصيد المحفظة',
-          'تتيح فتح بيانات التواصل لمتجرين إضافيين',
-          'صالحة لجميع الخدمات وبدون تاريخ انتهاء',
-        ],
-      },
-      {
-        'planId': 'pro',
-        'nameEn': '120 Points Package',
-        'nameAr': 'باقة 120 نقطة',
-        'price': 50.0,
-        'currency': 'LYD',
-        'points': 120,
-        'isPopular': false,
-        'tagEn': 'VALUE PACK',
-        'tagAr': 'توفير أكبر',
-        'featuresEn': [
-          '120 points added (includes 20 bonus points)',
-          'Enables unlocking 5 store contacts',
-          'Priority support and store alerts',
-        ],
-        'featuresAr': [
-          'إضافة 120 نقطة (شاملة 20 نقطة مكافأة)',
-          'تتيح فتح بيانات التواصل لـ 5 متاجر',
-          'أولوية الدعم الفني وتنبيهات المتاجر',
-        ],
-      },
-      {
-        'planId': 'elite',
-        'nameEn': '300 Points Package',
-        'nameAr': 'باقة 300 نقطة',
-        'price': 100.0,
-        'currency': 'LYD',
-        'points': 300,
-        'isPopular': false,
-        'tagEn': 'MAX POINTS',
-        'tagAr': 'أعلى رصيد',
-        'featuresEn': [
-          '300 points added (includes 50 bonus points)',
-          'Enables unlocking 12 store contacts',
-          'Best value for businesses and workshops',
-        ],
-        'featuresAr': [
-          'إضافة 300 نقطة (شاملة 50 نقطة مكافأة)',
-          'تتيح فتح بيانات التواصل لـ 12 متجراً',
-          'أفضل قيمة للورش والمستخدمين المتكررين',
-        ],
-      },
-    ];
-  }
+  static const _defaultPlan = <String, dynamic>{
+    'planId': 'search_normal',
+    'nameEn': 'Normal Search',
+    'nameAr': 'البحث العادي',
+    'price': 10.0,
+    'featuresEn': [
+      'Unlock the store details of one offer',
+      'Search direct marketplace listings',
+      'Suitable for common and readily available parts',
+    ],
+    'featuresAr': [
+      'إظهار بيانات المتجر والتواصل المباشر لعرض واحد',
+      'البحث في العروض المباشرة والمخزون المتاح',
+      'مناسب للقطع الشائعة والمتوفرة بكثرة في السوق',
+    ],
+  };
 }

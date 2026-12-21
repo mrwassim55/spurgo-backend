@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/auth_controller.dart';
 import '../../../routes/app_routes.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 
 class ForgotPasswordOtpScreen extends StatefulWidget {
@@ -70,13 +72,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
   Future<void> _verifyOtp() async {
     final code = _getOtpCode();
     if (code.length < 6) {
-      Get.snackbar(
-        'خطأ',
-        'يرجى إدخال الرمز المكون من 6 أرقام كلياً',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFFEF4444),
-        colorText: Colors.white,
-      );
+      AppSnackbar.error('يرجى إدخال الرمز المكون من 6 أرقام كلياً', title: 'خطأ');
       return;
     }
 
@@ -126,9 +122,10 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final look = AuthLook.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
+      backgroundColor: look.page,
+      appBar: look.minimal ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -153,15 +150,15 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
         centerTitle: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: look.padding(const EdgeInsets.all(16), width: 480),
         child: Column(
           children: [
             const SizedBox(height: 8),
             // Card Container
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
+              padding: look.cardPadding(const EdgeInsets.all(20)),
+              decoration: look.card(BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -172,12 +169,12 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                     offset: const Offset(0, 3),
                   ),
                 ],
-              ),
+              )),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: look.column,
                 children: [
                   // Visual Icon
-                  Container(
+                  if (!look.minimal) ...[Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF7ED),
@@ -190,13 +187,13 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                       color: Color(0xFFFF7A00),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16)],
 
                   Text(
                     'التحقق من رمز المرور',
-                    textAlign: TextAlign.center,
+                    textAlign: look.titleAlign,
                     style: GoogleFonts.cairo(
-                      fontSize: 20,
+                      fontSize: look.minimal ? 28 : 20,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF0F172A),
                     ),
@@ -204,9 +201,9 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'قمنا بإرسال رمز إعادة تعيين كلمة المرور المكون من 6 أرقام إلى بريدك الإلكتروني.',
-                    textAlign: TextAlign.center,
+                    textAlign: look.titleAlign,
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: look.minimal ? 14 : 11,
                       color: const Color(0xFF64748B),
                       height: 1.4,
                     ),
@@ -220,8 +217,8 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: List.generate(6, (index) {
                         return SizedBox(
-                          width: 44,
-                          height: 50,
+                          width: look.minimal ? 56 : 44,
+                          height: look.minimal ? 56 : 50,
                           child: TextField(
                             controller: _controllers[index],
                             focusNode: _focusNodes[index],
@@ -239,12 +236,12 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                             decoration: InputDecoration(
                               contentPadding: EdgeInsets.zero,
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(6),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderRadius: BorderRadius.circular(look.radius),
+                                borderSide: BorderSide(color: look.line),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(6),
-                                borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+                                borderRadius: BorderRadius.circular(look.radius),
+                                borderSide: BorderSide(color: look.accent, width: 1.5),
                               ),
                             ),
                             onChanged: (value) {
@@ -276,7 +273,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                           ? TextButton(
                               onPressed: _resendOtp,
                               style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFFFF7A00),
+                                foregroundColor: look.accent,
                                 padding: EdgeInsets.zero,
                                 minimumSize: const Size(0, 0),
                               ),
@@ -288,7 +285,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                           : Text(
                               'إعادة الإرسال خلال ${_secondsRemaining} ثانية',
                               style: GoogleFonts.cairo(
-                                color: const Color(0xFFFF7A00),
+                                color: look.accent,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -303,14 +300,14 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                     final isVerifying = _authController.isLoading.value;
                     return SizedBox(
                       width: double.infinity,
-                      height: 44,
+                      height: look.minimal ? 54 : 44,
                       child: ElevatedButton(
                         onPressed: isVerifying ? null : _verifyOtp,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF7A00),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(look.minimal ? 28 : 6),
                           ),
                           elevation: 0,
                         ),

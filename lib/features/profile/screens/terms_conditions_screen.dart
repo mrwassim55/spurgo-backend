@@ -165,13 +165,8 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
       ]),
       const SizedBox(height: 12),
       _buildLegalCard([
-        _buildSectionHeader(_tr('terms_sec3_title', '3. Wallet Points System', '3. نظام نقاط المحفظة والاشتراكات')),
-        _buildParagraph(_tr('terms_sec3_p1', '', 'لضمان جودة القوائم ومنع البريد العشوائي، تستخدم Spurgo نظام تداول نقاط المحفظة:')),
-        _buildBulletPoint(_tr('terms_sec3_b1', '', 'يتلقى المستخدمون الجدد المسجلون في الخطة المجانية مكافأة رصيد نقاط لمرة واحدة عند التسجيل.')),
-        _buildBulletPoint(_tr('terms_sec3_b2', '', 'إنشاء طلب ملحقات أو تقديم مقترح عرض يستهلك نقاطاً بمعدل يحدد المسؤولون.')),
-        _buildBulletPoint(_tr('terms_sec3_b3', '', 'لا تمتلك نقاط المحفظة أي قيمة نقدية، ولا يمكن استبدالها بعملات قانونية، وهي غير قابلة للتحويل.')),
-        _buildBulletPoint(_tr('terms_sec3_b4', '', 'يمكن شراء نقاط إضافية أو الحصول عليها من خلال خطط الاشتراك المتاحة داخل التطبيق.')),
-        _buildBulletPoint(_tr('terms_sec3_b5', '', 'جميع عمليات شراء النقاط والاشتراكات نهائية وغير قابلة للاسترداد.')),
+        _buildSectionHeader(_tr('terms_sec3_title', '3. Payment', '3. الدفع')),
+        _buildParagraph(_tr('terms_sec3_p1', '', 'يدفع العميل السعر المعروض في التطبيق لإظهار بيانات المتجر صاحب العرض.')),
       ]),
       const SizedBox(height: 12),
       _buildLegalCard([
@@ -179,7 +174,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
         _buildParagraph(_tr('terms_sec4_p1', '', 'أنت توافق على عدم استخدام المنصة لأي غرض غير قانوني أو غير مصرح به. ويُحظر صراحة ما يلي:')),
         _buildBulletPoint(_tr('terms_sec4_b1', '', 'إدراج أو طلب سلع غير قانونية أو مسروقة أو غير صالحة للاستخدام.')),
         _buildBulletPoint(_tr('terms_sec4_b2', '', 'تقديم معلومات كاذبة أو مضللة حول قطع الغيار أو حالتها أو أسعارها.')),
-        _buildBulletPoint(_tr('terms_sec4_b3', '', 'الاحتيال أو إساءة استخدام نظام تداول النقاط بأي طريقة.')),
+        _buildBulletPoint(_tr('terms_sec4_b3', '', 'الاحتيال أو إساءة استخدام المنصة بأي طريقة.')),
       ]),
       const SizedBox(height: 12),
       _buildLegalCard([

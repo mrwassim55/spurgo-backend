@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../controllers/moderator_controller.dart';
@@ -182,13 +184,16 @@ class ModeratorOverviewTab extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // 2x2 Responsive Stat Metrics Grid
-                  GridView.count(
-                    crossAxisCount: 2,
+                  GridView(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cardColumns(context) > 2 ? 4 : 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.3,
+                      mainAxisExtent: isDesktopWeb(context) ? 126 : null,
+                    ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.3,
                     children: [
                       _buildMetricCard(
                         label: 'this_weeks_flags'.tr,

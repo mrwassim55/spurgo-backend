@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:url_launcher/url_launcher.dart';
@@ -396,14 +397,14 @@ class _AgentRequestsTabState extends State<AgentRequestsTab> {
                   ),
                 )
               else
-                for (final r in list)
-                  _RequestCard(
-                    r: r,
+                for (var row = 0; row < CardRows(context, list.length).length; row++)
+                  CardRows(context, list.length).builder((context, i) => _RequestCard(
+                    r: list[i],
                     onTap: () => Get.to(
                       () =>
-                          AgentRequestDetail(requestId: r['id'], controller: c),
+                          AgentRequestDetail(requestId: list[i]['id'], controller: c),
                     ),
-                  ),
+                  ))(context, row),
             ],
           ),
         );

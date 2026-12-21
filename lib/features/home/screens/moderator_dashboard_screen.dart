@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_shell.dart';
 import '../controllers/moderator_controller.dart';
 import '../widgets/moderator_sidebar.dart';
 import '../widgets/moderator_overview_tab.dart';
@@ -58,7 +59,7 @@ class ModeratorDashboardScreen extends StatelessWidget {
         }),
         centerTitle: true,
       ),
-      drawer: ModeratorSidebar(controller: controller),
+      drawer: isDesktopWeb(context) ? null : ModeratorSidebar(controller: controller),
       body: Obx(() {
         return IndexedStack(
           index: controller.selectedViewIndex.value,
@@ -71,7 +72,7 @@ class ModeratorDashboardScreen extends StatelessWidget {
           ],
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: isDesktopWeb(context) ? null : Obx(() {
         final currentIndex = controller.selectedViewIndex.value;
         return Container(
           decoration: BoxDecoration(

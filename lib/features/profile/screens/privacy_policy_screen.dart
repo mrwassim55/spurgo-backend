@@ -162,7 +162,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
         _buildSectionHeader(_tr('privacy_sec2_title', '2. How We Use Your Information', '2. كيف نستخدم معلوماتك')),
         _buildParagraph(_tr('privacy_sec2_p1', '', 'نستخدم المعلومات لتقديم وتسهيل خدمات المنصة، بما في ذلك:')),
         _buildBulletPoint(_tr('privacy_sec2_b1', '', 'ربط طلبيات العملاء مع الموردين المناسبين.')),
-        _buildBulletPoint(_tr('privacy_sec2_b2', '', 'إدارة وتتبع رصيد نقاط المحفظة والاشتراكات.')),
+        _buildBulletPoint(_tr('privacy_sec2_b2', '', 'إدارة المدفوعات والاشتراكات.')),
         _buildBulletPoint(_tr('privacy_sec2_b3', '', 'إرسال التنبيهات والإشعارات الهامة حول طلباتك وعروضك.')),
         _buildBulletPoint(_tr('privacy_sec2_b4', '', 'تحسين أمن وجودة الخدمة ومنع الاحتيال.')),
       ]),

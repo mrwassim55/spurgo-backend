@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/libya_location_repository.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_card.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
+import '../../../routes/app_routes.dart';
 import '../../auth/models/user_model.dart';
 import '../services/workshop_api_service.dart';
 import 'scrapyard_car_form_screen.dart' show scrapyardParts, scrapyardPartLabel;
@@ -157,6 +161,15 @@ List<Widget> _contactButtons(ScrapyardListing y) => [
         ),
     ];
 
+Widget _detailsButton(VoidCallback onTap) => _actionBtn(
+      icon: Icons.info_outline_rounded,
+      label: _t('التفاصيل', 'Details'),
+      bg: _orangeSoft,
+      fg: const Color(0xFFC2410C),
+      border: _orangeBorder,
+      onTap: onTap,
+    );
+
 Widget _verifiedBadge() => Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(color: _green.withOpacity(0.1), borderRadius: BorderRadius.circular(5)),
@@ -298,9 +311,9 @@ class _ScrapyardsDirectoryScreenState extends State<ScrapyardsDirectoryScreen> {
                       : ListView.separated(
                           padding: const EdgeInsets.all(16),
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          itemCount: visible.length,
+                          itemCount: CardRows(context, visible.length, max: 2).length,
                           separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemBuilder: (_, i) => _yardCard(visible[i]),
+                          itemBuilder: CardRows(context, visible.length, max: 2).builder((_, i) => _yardCard(visible[i])),
                         ),
             ),
           ),
@@ -376,13 +389,19 @@ class _ScrapyardsDirectoryScreenState extends State<ScrapyardsDirectoryScreen> {
 
   Widget _yardCard(ScrapyardListing y) {
     final location = y.location;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    // A search may have hidden some of its cars; the details show them all.
+    void open() => Get.toNamed(AppRoutes.scrapyardDetails,
+        arguments: _yards.firstWhere((o) => identical(o.info, y.info), orElse: () => y));
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _line, width: 1.2),
+        side: const BorderSide(color: _line, width: 1.2),
       ),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: open,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -432,7 +451,7 @@ class _ScrapyardsDirectoryScreenState extends State<ScrapyardsDirectoryScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: y.cars.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => _carTile(y, y.cars[i]),
+                itemBuilder: (_, i) => SizedBox(width: 160, child: _carTile(y, y.cars[i])),
               ),
             )
           else
@@ -443,66 +462,9 @@ class _ScrapyardsDirectoryScreenState extends State<ScrapyardsDirectoryScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-            child: Wrap(spacing: 8, runSpacing: 8, children: _contactButtons(y)),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [..._contactButtons(y), _detailsButton(open)]),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _carTile(ScrapyardListing y, ScrapyardCarPost car) {
-    final sub = [
-      if (car.year != null) '${car.year}',
-      if (car.parts.isNotEmpty) '${car.parts.length} ${_t('قطعة متوفرة', 'parts')}',
-    ].join(' • ');
-    return SizedBox(
-      width: 160,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () => Get.to(() => ScrapyardCarDetailsScreen(yard: y, car: car)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                SafeNetworkImage(
-                  url: car.images.isEmpty ? null : car.images.first,
-                  width: 160,
-                  height: 100,
-                  borderRadius: BorderRadius.circular(6),
-                  fallbackIcon: Icons.directions_car_rounded,
-                  backgroundColor: _bg,
-                ),
-                if (car.images.length > 1)
-                  PositionedDirectional(
-                    bottom: 6,
-                    start: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(
-                          color: _ink.withOpacity(0.7), borderRadius: BorderRadius.circular(20)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.photo_library_outlined, size: 11, color: Colors.white),
-                        const SizedBox(width: 3),
-                        Text('${car.images.length}',
-                            style: GoogleFonts.cairo(
-                                fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3)),
-                      ]),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(car.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.cairo(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink, height: 1.3)),
-            if (sub.isNotEmpty)
-              Text(sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(fontSize: 10.5, color: _muted, height: 1.3)),
-          ],
         ),
       ),
     );
@@ -510,6 +472,173 @@ class _ScrapyardsDirectoryScreenState extends State<ScrapyardsDirectoryScreen> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+
+Widget _carTile(ScrapyardListing y, ScrapyardCarPost car) {
+  final sub = [
+    if (car.year != null) '${car.year}',
+    if (car.parts.isNotEmpty) '${car.parts.length} ${_t('قطعة متوفرة', 'parts')}',
+  ].join(' • ');
+  return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => Get.toNamed(AppRoutes.scrapyardCar, arguments: {'yard': y, 'car': car}),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: 1.6,
+                child: SafeNetworkImage(
+                  url: car.images.isEmpty ? null : car.images.first,
+                  borderRadius: BorderRadius.circular(6),
+                  fallbackIcon: Icons.directions_car_rounded,
+                  backgroundColor: _bg,
+                ),
+              ),
+              if (car.images.length > 1)
+                PositionedDirectional(
+                  bottom: 6,
+                  start: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(
+                        color: _ink.withOpacity(0.7), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.photo_library_outlined, size: 11, color: Colors.white),
+                      const SizedBox(width: 3),
+                      Text('${car.images.length}',
+                          style: GoogleFonts.cairo(
+                              fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3)),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(car.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cairo(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink, height: 1.3)),
+          if (sub.isNotEmpty)
+            Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.cairo(fontSize: 10.5, color: _muted, height: 1.3)),
+          Text(_t('عرض التفاصيل', 'View details'),
+              style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w800, color: _orange, height: 1.5)),
+        ],
+      ),
+    );
+}
+
+Widget _card({String? title, required Widget child}) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _line, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Text(title, style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.w800, color: _ink)),
+            const SizedBox(height: 8),
+          ],
+          child,
+        ],
+      ),
+    );
+
+/// Titled boxes in one column on phones; on desktop [side] sits beside [main].
+Widget _detailsPage(BuildContext context, String title, {required List<Widget> main, required List<Widget> side}) {
+  if (isDesktopWeb(context)) {
+    return WebPage(
+      title: title,
+      leading: const SpurgoBackButton(margin: EdgeInsets.zero),
+      main: main,
+      side: side,
+    );
+  }
+  return Scaffold(
+    backgroundColor: _bg,
+    appBar: _appBar(title),
+    body: ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: main.length + side.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, i) => [...main, ...side][i],
+    ),
+  );
+}
+
+Widget _section(BuildContext context, {String? title, required Widget child}) =>
+    isDesktopWeb(context) ? WebSection(title: title, child: child) : _card(title: title, child: child);
+
+/// One scrapyard: who and where it is, how to reach it, and all its cars.
+class ScrapyardDetailsScreen extends StatelessWidget {
+  const ScrapyardDetailsScreen({super.key, required this.yard});
+
+  final ScrapyardListing yard;
+
+  @override
+  Widget build(BuildContext context) {
+    final y = yard;
+    return _detailsPage(
+      context,
+      _t('تفاصيل الرابش', 'Scrapyard details'),
+      main: [
+        _section(
+          context,
+          title: '${_t('السيارات', 'Cars')} (${y.cars.length})',
+          child: y.cars.isEmpty
+              ? Text(_t('لم يضف هذا الرابش سيارات بعد.', 'This scrapyard has not added cars yet.'),
+                  style: GoogleFonts.cairo(fontSize: 12, color: _muted))
+              : LayoutBuilder(builder: (_, box) {
+                  final columns = (box.maxWidth / 240).floor().clamp(2, 4);
+                  final width = (box.maxWidth - 12 * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 16,
+                    children: [for (final car in y.cars) SizedBox(width: width, child: _carTile(y, car))],
+                  );
+                }),
+        ),
+      ],
+      side: [_section(context, title: _t('الرابش', 'Scrapyard'), child: _yardInfo(y))],
+    );
+  }
+}
+
+Widget _yardInfo(ScrapyardListing y) {
+  final contacts = _contactButtons(y);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          const Icon(Icons.car_repair_rounded, size: 18, color: _purple),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(y.name, style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.w800, color: _ink)),
+          ),
+          if (y.verified) _verifiedBadge(),
+        ],
+      ),
+      if (y.location.isNotEmpty)
+        Text(y.location, style: GoogleFonts.cairo(fontSize: 12, color: _muted, height: 1.4)),
+      if (y.phone.isNotEmpty)
+        SelectableText(y.phone,
+            textDirection: TextDirection.ltr,
+            style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700, color: _ink, height: 1.8)),
+      if (contacts.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: contacts),
+      ],
+    ],
+  );
+}
 
 /// One car post: photos, details, parts, notes, and how to reach the yard.
 class ScrapyardCarDetailsScreen extends StatefulWidget {
@@ -525,23 +654,46 @@ class ScrapyardCarDetailsScreen extends StatefulWidget {
 class _ScrapyardCarDetailsScreenState extends State<ScrapyardCarDetailsScreen> {
   int _page = 0;
 
-  Widget _card({required String title, required Widget child}) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: _line, width: 1.2),
+  /// One large photo; the small ones under it switch it.
+  Widget _webPhotos() {
+    final photos = widget.car.images;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SafeNetworkImage(
+          url: photos.isEmpty ? null : photos[_page],
+          width: double.infinity,
+          height: 460,
+          borderRadius: BorderRadius.circular(12),
+          fallbackIcon: Icons.directions_car_rounded,
+          backgroundColor: _line,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.w800, color: _ink)),
-            const SizedBox(height: 8),
-            child,
-          ],
-        ),
-      );
+        if (photos.length > 1) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (var i = 0; i < photos.length; i++)
+              InkWell(
+                onTap: () => setState(() => _page = i),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: i == _page ? _orange : _line, width: 2),
+                  ),
+                  child: SafeNetworkImage(
+                    url: photos[i],
+                    width: 104,
+                    height: 68,
+                    borderRadius: BorderRadius.circular(5),
+                    fallbackIcon: Icons.directions_car_rounded,
+                  ),
+                ),
+              ),
+          ]),
+        ],
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -553,7 +705,33 @@ class _ScrapyardCarDetailsScreenState extends State<ScrapyardCarDetailsScreen> {
       if (car.color.isNotEmpty) car.color,
       '${_t('نُشرت', 'Posted')} ${d.day}/${d.month}/${d.year}',
     ].join('  •  ');
-    final contacts = _contactButtons(y);
+    final info = [
+      if (car.parts.isNotEmpty)
+        _section(
+          context,
+          title: _t('القطع المتوفرة', 'Parts available'),
+          child: Wrap(spacing: 6, runSpacing: 6, children: car.parts.map(_partChip).toList()),
+        ),
+      if (car.notes.isNotEmpty)
+        _section(
+          context,
+          title: _t('ملاحظات', 'Notes'),
+          child: Text(car.notes,
+              style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF334155), height: 1.5)),
+        ),
+    ];
+    final yardBox = _section(context, title: _t('الرابش', 'Scrapyard'), child: _yardInfo(y));
+
+    if (isDesktopWeb(context)) {
+      return _detailsPage(context, car.title, main: [_webPhotos(), ...info], side: [
+        _section(
+          context,
+          title: car.title,
+          child: Text(meta, style: GoogleFonts.cairo(fontSize: 12.5, fontWeight: FontWeight.w600, color: _muted)),
+        ),
+        yardBox,
+      ]);
+    }
 
     return Scaffold(
       backgroundColor: _bg,
@@ -598,47 +776,9 @@ class _ScrapyardCarDetailsScreenState extends State<ScrapyardCarDetailsScreen> {
                 Text(car.title,
                     style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w900, color: _ink, height: 1.3)),
                 Text(meta, style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600, color: _muted)),
-                if (car.parts.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  _card(
-                    title: _t('القطع المتوفرة', 'Parts available'),
-                    child: Wrap(spacing: 6, runSpacing: 6, children: car.parts.map(_partChip).toList()),
-                  ),
-                ],
-                if (car.notes.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _card(
-                    title: _t('ملاحظات', 'Notes'),
-                    child: Text(car.notes,
-                        style: GoogleFonts.cairo(fontSize: 12.5, color: const Color(0xFF334155), height: 1.5)),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                _card(
-                  title: _t('الرابش', 'Scrapyard'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.car_repair_rounded, size: 18, color: _purple),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(y.name,
-                                style: GoogleFonts.cairo(fontSize: 13.5, fontWeight: FontWeight.w800, color: _ink)),
-                          ),
-                          if (y.verified) _verifiedBadge(),
-                        ],
-                      ),
-                      if (y.location.isNotEmpty)
-                        Text(y.location, style: GoogleFonts.cairo(fontSize: 12, color: _muted, height: 1.4)),
-                      if (contacts.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Wrap(spacing: 8, runSpacing: 8, children: contacts),
-                      ],
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 14),
+                for (final box in info) ...[box, const SizedBox(height: 12)],
+                yardBox,
               ],
             ),
           ),

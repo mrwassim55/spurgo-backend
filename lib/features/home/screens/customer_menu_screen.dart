@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../points/screens/points_history_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
-import '../../profile/bindings/profile_binding.dart';
-import '../../profile/screens/edit_profile_screen.dart';
-import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -17,10 +13,7 @@ class CustomerMenuScreen extends StatelessWidget {
   const CustomerMenuScreen({super.key});
 
   void _openEditProfile() {
-    Get.to(
-      () => const EditProfileScreen(),
-      binding: ProfileBinding(),
-    );
+    Get.toNamed(AppRoutes.editProfile);
   }
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
@@ -180,12 +173,12 @@ class CustomerMenuScreen extends StatelessWidget {
                 ),
                 _buildMenuGridCard(
                   context: context,
-                  title: 'wallet_points'.tr,
-                  subtitle: 'wallet_points_desc'.tr,
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: const Color(0xFF10B981),
-                  bgColor: const Color(0xFFECFDF5),
-                  onTap: () => Get.to(() => const PointsHistoryScreen()),
+                  title: _tr('tile_workshops', 'Workshops directory', 'قائمة الورش'),
+                  subtitle: _tr('tile_workshops_desc', 'Find and message nearby workshops', 'تصفح ورش الصيانة وتواصل معها'),
+                  icon: Icons.handyman_rounded,
+                  color: const Color(0xFF7C3AED),
+                  bgColor: const Color(0xFFF5F3FF),
+                  onTap: () => Get.toNamed(AppRoutes.workshops),
                 ),
                 _buildMenuGridCard(
                   context: context,
@@ -203,7 +196,7 @@ class CustomerMenuScreen extends StatelessWidget {
                   icon: Icons.support_agent_rounded,
                   color: const Color(0xFF10B981),
                   bgColor: const Color(0xFFECFDF5),
-                  onTap: () => Get.to(() => const SupportScreen()),
+                  onTap: () => Get.toNamed(AppRoutes.support),
                 ),
               ],
             ),
@@ -234,9 +227,9 @@ class CustomerMenuScreen extends StatelessWidget {
                     const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                     _buildListTileItem(
                       context: context,
-                      icon: Icons.workspace_premium_rounded,
+                      icon: Icons.lock_open_rounded,
                       iconColor: const Color(0xFFD97706),
-                      title: _tr('points_plans', 'Points & Plans (Upgrade)', 'النقاط والخطط (الترقية)'),
+                      title: 'unlock_offer'.tr,
                       onTap: () => Get.toNamed(AppRoutes.choosePlan),
                     ),
                   ],
@@ -332,7 +325,6 @@ class CustomerMenuScreen extends StatelessWidget {
       final user = authController.currentUser.value;
       final name = user?.fullName ?? 'Valued Customer';
       final email = user?.email ?? user?.phoneNumber ?? '';
-      final points = user?.points ?? 0;
       final avatarUrl = user?.avatar;
 
       return Container(
@@ -406,30 +398,6 @@ class CustomerMenuScreen extends StatelessWidget {
                                 color: const Color(0xFF64748B),
                               ),
                             ),
-                          const SizedBox(height: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: const Color(0xFFFFEDD5)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.stars_rounded, size: 13, color: Color(0xFFFF7A00)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '$points ${_tr('points_balance_label', 'Points Balance', 'رصيد النقاط')}',
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFFF7A00),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ),

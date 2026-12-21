@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class OfferApiService {
   final Dio _dio = Get.find<DioClient>().dio;
@@ -19,7 +20,7 @@ class OfferApiService {
 
   /// Uploads a local photo; returns the stored URL (Cloudinary or the server's /uploads/…).
   Future<String?> uploadPhoto(String filePath) async {
-    final form = FormData.fromMap({'file': await MultipartFile.fromFile(filePath, filename: filePath.split('/').last)});
+    final form = FormData.fromMap({'file': await photoPart(filePath)});
     final res = await _dio.post(ApiEndpoints.upload, data: form);
     final url = res.data is Map ? res.data['url'] : null;
     return url?.toString();
@@ -68,9 +69,9 @@ class OfferApiService {
     }
   }
 
-  /// 200 → offer with store visible. 402 (DioException) → data has { plans, pointsCost, points }.
-  Future<Response> unlockOffer(String id, {bool usePoints = false}) =>
-      _dio.post(ApiEndpoints.offerUnlock(id), data: {if (usePoints) 'method': 'points'});
+  /// 200 → offer with store visible. 402 (DioException) → data has { plans }.
+  Future<Response> unlockOffer(String id) =>
+      _dio.post(ApiEndpoints.offerUnlock(id));
 
   Future<Response> completeOffer(String id) => _dio.post(ApiEndpoints.offerComplete(id));
 

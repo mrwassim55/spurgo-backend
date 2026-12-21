@@ -28,7 +28,6 @@ abstract class ApiEndpoints {
   // ── Users ─────────────────────────────────────────────────
   static const String users = '/users';
   static String user(String id) => '/users/$id';
-  static const String pointsHistory = '/users/points/history';
   static const String supplierDocuments = '/users/supplier-documents';
   static const String adminPendingSuppliers = '/users/admin/pending-suppliers';
   static String adminApproveSupplier(String id) => '/users/admin/approve-supplier/$id';
@@ -83,8 +82,6 @@ abstract class ApiEndpoints {
   // ── Admin ─────────────────────────────────────────────────
   static const String adminUsers = '/users/admin/users';
   static const String adminStats = '/users/admin/stats';
-  static String adminUpdatePoints(String id) => '/users/admin/users/$id/points';
-  static const String adminPointsConfig = '/users/admin/points-config';
   static String adminToggleActive(String id) => '/users/admin/users/$id/active';
   static const String adminNotifications = '/users/admin/notifications';
   static const String adminNotificationsReadAll = '/users/admin/notifications/read-all';

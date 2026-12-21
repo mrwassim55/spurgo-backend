@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_shell.dart';
 import '../controllers/staff_controller.dart';
 import '../widgets/staff_matches_tab.dart';
 import '../widgets/staff_profile_tab.dart';
@@ -21,7 +22,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
   static const _line = Color(0xFFE2E8F0);
 
   late final StaffController _controller;
-  int _currentIndex = 0;
+  int get _currentIndex => _controller.tabIndex.value;
 
   @override
   void initState() {
@@ -29,11 +30,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
     _controller = Get.put(StaffController());
   }
 
-  void _setTab(int index) {
-    if (_currentIndex != index) {
-      setState(() => _currentIndex = index);
-    }
-  }
+  void _setTab(int index) => _controller.tabIndex.value = index;
 
   @override
   Widget build(BuildContext context) {
@@ -145,15 +142,15 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
             ),
           ),
         ),
-        body: IndexedStack(
+        body: Obx(() => IndexedStack(
           index: _currentIndex,
           children: [
             AgentRequestsTab(controller: _controller),
             StaffMatchesTab(controller: _controller),
             StaffProfileTab(controller: _controller, onSelectTab: _setTab),
           ],
-        ),
-        bottomNavigationBar: Obx(() {
+        )),
+        bottomNavigationBar: isDesktopWeb(context) ? null : Obx(() {
           final reqCount = _controller.requests.length;
           final matchCount = _controller.matches.length;
           return Container(

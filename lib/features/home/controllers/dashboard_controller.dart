@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,7 +7,6 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../../core/utils/app_storage.dart';
 import '../../../routes/app_routes.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/services/in_app_popup_service.dart';
 
 class DashboardController extends GetxController {
@@ -26,7 +26,7 @@ class DashboardController extends GetxController {
     // Trigger initial tab data load after current build frame!
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshCurrentTabData(_currentIndex.value);
-      _checkAndShowWelcomePopup();
+      _remindAboutLocation();
       if (Get.isRegistered<InAppPopupService>()) {
         InAppPopupService.to.checkAndShowPopup(page: 'home');
       }
@@ -81,187 +81,14 @@ class DashboardController extends GetxController {
     }
   }
 
-  Future<void> _checkAndShowWelcomePopup() async {
-    final authController = Get.find<AuthController>();
-    final user = authController.currentUser.value;
-    
-    // Points popup should ONLY ever show for signed-in 'customer' users!
-    // Never show for supplier, admin, moderator, staff, or logged-out state (user == null)
-    if (user == null || user.role != 'customer') {
-      return;
-    }
-    final hasShown = await AppStorage.getBool('has_shown_points_congrats', defaultValue: false);
-    final points = user.points;
-
-    if (!hasShown) {
-      await AppStorage.setBool('has_shown_points_congrats', true);
-      _showWelcomeDialog(
-        title: 'welcome_spurgo_title'.tr,
-        subtitle: 'welcome_spurgo_subtitle'.tr,
-        buttonText: 'awesome'.tr,
-        showBuyPoints: points == 0,
-      );
-    } else {
-      _showWelcomeDialog(
-        title: 'welcome_back_dialog_title'.tr,
-        subtitle: 'welcome_back_dialog_subtitle'.trParams({'points': points.toString()}),
-        buttonText: 'continue_btn'.tr,
-        showBuyPoints: points == 0,
-      );
-    }
-  }
-
-  void _showWelcomeDialog({
-    required String title,
-    required String subtitle,
-    required String buttonText,
-    bool showBuyPoints = false,
-  }) {
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.rectangle,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Icon Badge
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF7A00).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.stars_rounded,
-                  color: Color(0xFFFF7A00),
-                  size: 38,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Title
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 6),
-              // Message
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFFFF7A00),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'welcome_desc'.tr,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(
-                  fontSize: 12,
-                  color: const Color(0xFF64748B),
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 18),
-              
-              if (showBuyPoints && AppConfig.allowInAppCheckout) ...[
-                // Primary Buy More Points CTA
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      Get.toNamed(AppRoutes.choosePlan);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF7A00),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    child: Text(
-                      'buy_more_points'.tr,
-                      style: GoogleFonts.cairo(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Secondary Cancel/Continue TextButton
-                TextButton(
-                  onPressed: () {
-                    Get.back();
-                    _checkLocationAndShowPopup();
-                  },
-                  child: Text(
-                    buttonText,
-                    style: GoogleFonts.cairo(
-                      color: const Color(0xFF64748B),
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ] else
-                // Standard Single Action Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      _checkLocationAndShowPopup();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF7A00),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    child: Text(
-                      buttonText,
-                      style: GoogleFonts.cairo(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-      barrierDismissible: false,
-    );
+  /// Asks customers for a missing location. In the browser only once: a refresh would bring it back every time.
+  Future<void> _remindAboutLocation() async {
+    if (Get.find<AuthController>().currentUser.value?.role != 'customer') return;
+    const key = 'has_shown_points_congrats'; // old name, kept so nobody is asked again after updating
+    final asked = await AppStorage.getBool(key, defaultValue: false);
+    if (asked && kIsWeb) return;
+    await AppStorage.setBool(key, true);
+    _checkLocationAndShowPopup();
   }
 
   void _checkLocationAndShowPopup() {

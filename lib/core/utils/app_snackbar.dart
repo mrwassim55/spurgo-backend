@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../web/web_shell.dart';
 
 /// App-wide snackbars and dialogs with full Arabic/English translation support.
 class AppSnackbar {
@@ -154,7 +156,8 @@ class AppSnackbar {
       snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.transparent,
       padding: EdgeInsets.zero,
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      margin: EdgeInsets.fromLTRB(16, 10 + AuthLook.bannerSpace, 16, 0),
+      maxWidth: kIsWeb ? 480 : null,
       duration: duration,
       animationDuration: const Duration(milliseconds: 260),
       isDismissible: true,

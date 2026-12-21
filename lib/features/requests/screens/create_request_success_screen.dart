@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/web/web_card.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/controllers/auth_controller.dart';
 
@@ -21,6 +23,7 @@ class CreateRequestSuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSubscribed = _hasActiveSubscription;
+    if (isDesktopWeb(context)) return _web(isSubscribed);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -47,79 +50,7 @@ class CreateRequestSuccessScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 16),
 
-                    // Animated Success Icon with Glowing Rings
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0.0, end: 1.0),
-                      duration: const Duration(milliseconds: 700),
-                      curve: Curves.elasticOut,
-                      builder: (context, value, child) {
-                        return Transform.scale(
-                          scale: value,
-                          child: Container(
-                            width: 108,
-                            height: 108,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFFFEDD5),
-                                width: 4,
-                              ),
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 76,
-                                height: 76,
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Color(0xFFFF7A00),
-                                      Color(0xFFEA580C),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.check_rounded,
-                                  color: Colors.white,
-                                  size: 46,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    // Success Title
-                    Text(
-                      _txt('تم إرسال طلبك!', 'Your request has been sent!'),
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.cairo(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Subtitle Description
-                    Text(
-                      _txt(
-                        'تم إرسال طلبك إلى الموردين والمحلات في منطقتك. ستبدأ العروض بالوصول قريباً.',
-                        'Your request has been sent to suppliers and shops in your area. Offers will start arriving soon.',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.cairo(
-                        fontSize: 13,
-                        color: const Color(0xFF64748B),
-                        height: 1.5,
-                      ),
-                    ),
+                    ..._hero(),
 
                     const SizedBox(height: 24),
 
@@ -143,6 +74,172 @@ class CreateRequestSuccessScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _web(bool isSubscribed) => WebPage(
+        title: _txt('طلب جديد', 'New request'),
+        main: [
+          WebSection(child: Column(children: _hero())),
+          _buildNextStepsCard(isSubscribed),
+        ],
+        side: [WebSection(child: _buttons(isSubscribed)), _buildPrePurchaseNotice()],
+      );
+
+  List<Widget> _hero() => [
+        // Animated Success Icon with Glowing Rings
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.elasticOut,
+          builder: (context, value, child) {
+            return Transform.scale(
+              scale: value,
+              child: Container(
+                width: 108,
+                height: 108,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFFEDD5),
+                    width: 4,
+                  ),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0xFFFF7A00),
+                          Color(0xFFEA580C),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 46,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+
+        const SizedBox(height: 22),
+
+        // Success Title
+        Text(
+          _txt('تم إرسال طلبك!', 'Your request has been sent!'),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.cairo(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Subtitle Description
+        Text(
+          _txt(
+            'تم إرسال طلبك إلى الموردين والمحلات في منطقتك. ستبدأ العروض بالوصول قريباً.',
+            'Your request has been sent to suppliers and shops in your area. Offers will start arriving soon.',
+          ),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.cairo(
+            fontSize: 13,
+            color: const Color(0xFF64748B),
+            height: 1.5,
+          ),
+        ),
+      ];
+
+  Widget _buttons(bool isSubscribed) {
+    final primaryLabel = isSubscribed
+        ? _txt('متابعة طلباتي', 'Track my requests')
+        : _txt('عرض طلباتي', 'View my requests');
+    return Column(
+    children: [
+      SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton(
+          onPressed: () {
+            Get.offAllNamed(
+              AppRoutes.dashboard,
+              arguments: {'initialIndex': 3},
+            );
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFFF7A00),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                primaryLabel,
+                style: GoogleFonts.cairo(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Icon(
+                  _isAr
+                      ? Icons.arrow_back_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: OutlinedButton(
+          onPressed: () {
+            Get.offAllNamed(
+              AppRoutes.dashboard,
+              arguments: {'initialIndex': 0},
+            );
+          },
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          child: Text(
+            _txt('العودة للرئيسية', 'Return to Home'),
+            style: GoogleFonts.cairo(
+              fontSize: 13.5,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
   }
 
   Widget _buildNextStepsCard(bool isSubscribed) {
@@ -214,15 +311,15 @@ class CreateRequestSuccessScreen extends StatelessWidget {
             '3',
             isSubscribed
                 ? _txt('التواصل وإتمام الشراء', 'Contact & complete purchase')
-                : _txt('تفعيل الاشتراك', 'Activate subscription'),
+                : 'unlock_offer'.tr,
             isSubscribed
                 ? _txt(
                     'تواصل مباشرة مع التاجر للاستفسار والاتفاق على تفاصيل الشراء.',
                     'Contact the merchant directly to inquire and agree on purchase details.',
                   )
                 : _txt(
-                    'اشترك للاطلاع على بيانات المحل والتواصل المباشر مع التاجر.',
-                    'Subscribe to view shop details and contact the merchant directly.',
+                    'ادفع عندما يعجبك عرض، فيظهر اسم المحل ورقم هاتفه للتواصل المباشر.',
+                    'Pay when you like an offer, and the shop name and phone number appear.',
                   ),
           ),
         ],
@@ -339,91 +436,13 @@ class CreateRequestSuccessScreen extends StatelessWidget {
   }
 
   Widget _buildBottomActions(bool isSubscribed) {
-    final primaryLabel = isSubscribed
-        ? _txt('متابعة طلباتي', 'Track my requests')
-        : _txt('عرض طلباتي', 'View my requests');
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1.2)),
       ),
-      child: Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: ElevatedButton(
-              onPressed: () {
-                Get.offAllNamed(
-                  AppRoutes.dashboard,
-                  arguments: {'initialIndex': 3},
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF7A00),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    primaryLabel,
-                    style: GoogleFonts.cairo(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Icon(
-                      _isAr
-                          ? Icons.arrow_back_rounded
-                          : Icons.arrow_forward_rounded,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: OutlinedButton(
-              onPressed: () {
-                Get.offAllNamed(
-                  AppRoutes.dashboard,
-                  arguments: {'initialIndex': 0},
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              child: Text(
-                _txt('العودة للرئيسية', 'Return to Home'),
-                style: GoogleFonts.cairo(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: _buttons(isSubscribed),
     );
   }
 }

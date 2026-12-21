@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../points/screens/points_history_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../routes/app_routes.dart';
-import '../../profile/bindings/profile_binding.dart';
-import '../../profile/screens/edit_profile_screen.dart';
-import '../../profile/screens/support_screen.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/custom_confirm_dialog.dart';
 import '../../auth/controllers/auth_controller.dart';
 
 import '../../../core/widgets/spurgo_top_bar.dart';
-import 'supplier_workspace_setup_screen.dart';
-import 'workshop_share_screen.dart';
-import 'workshop_messages_screen.dart';
 
 class SupplierMenuScreen extends StatelessWidget {
   final bool showBackButton;
@@ -93,10 +86,7 @@ class SupplierMenuScreen extends StatelessWidget {
   }
 
   void _openEditProfile() {
-    Get.to(
-      () => const EditProfileScreen(),
-      binding: ProfileBinding(),
-    );
+    Get.toNamed(AppRoutes.editProfile);
   }
 
   String _tr(String key, String fallbackEn, String fallbackAr) {
@@ -137,7 +127,7 @@ class SupplierMenuScreen extends StatelessWidget {
             _buildSectionHeader(_tr('business_management', 'Business Management', 'إدارة الأعمال')),
             const SizedBox(height: 10),
 
-            // Business Management Cards (Wallet & Points + Support row)
+            // Business Management Cards (Notifications + Support row)
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,12 +135,12 @@ class SupplierMenuScreen extends StatelessWidget {
                   Expanded(
                     child: _buildMenuGridCard(
                       context: context,
-                      title: _tr('wallet_points', 'Wallet & Points', 'المحفظة والنقاط'),
-                      subtitle: _tr('tile_wallet_desc', 'Points balance and plans', 'رصيد النقاط والباقات'),
-                      icon: Icons.workspace_premium_rounded,
-                      color: const Color(0xFFD97706),
-                      bgColor: const Color(0xFFFFFBEB),
-                      onTap: () => Get.to(() => const PointsHistoryScreen()),
+                      title: _tr('notifications', 'Notifications', 'الإشعارات'),
+                      subtitle: _tr('alerts_status', 'Alerts and status updates', 'التنبيهات وتحديثات الحالة'),
+                      icon: Icons.notifications_active_rounded,
+                      color: const Color(0xFFFF7A00),
+                      bgColor: const Color(0xFFFFF7ED),
+                      onTap: () => Get.toNamed(AppRoutes.notifications),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -162,7 +152,7 @@ class SupplierMenuScreen extends StatelessWidget {
                       icon: Icons.support_agent_rounded,
                       color: const Color(0xFF10B981),
                       bgColor: const Color(0xFFECFDF5),
-                      onTap: () => Get.to(() => const SupportScreen()),
+                      onTap: () => Get.toNamed(AppRoutes.support),
                     ),
                   ),
                 ],
@@ -201,7 +191,7 @@ class SupplierMenuScreen extends StatelessWidget {
                             ? (isAr ? 'تحديد الموقع على الخريطة ومجال الصيانة' : 'Pin GPS position and workshop speciality')
                             : (isAr ? 'تحديد الموقع ورفع صور سيارات التشليح' : 'Add GPS location and upload car photos'),
                         isAr: isAr,
-                        onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
+                        onTap: () => Get.toNamed(AppRoutes.workspaceSetup),
                       ),
                       if (isWorkshop) ...[
                         const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
@@ -213,7 +203,7 @@ class SupplierMenuScreen extends StatelessWidget {
                               ? 'مشاركة الموقع والتخصصات ومعلومات التواصل'
                               : 'Share location, specialities & contact info',
                           isAr: isAr,
-                          onTap: () => Get.to(() => const WorkshopShareScreen()),
+                          onTap: () => Get.toNamed(AppRoutes.workshopShare),
                         ),
                         const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                         _buildBusinessActionRow(
@@ -224,7 +214,7 @@ class SupplierMenuScreen extends StatelessWidget {
                               ? 'استقبال رسائل واستفسارات العملاء'
                               : 'Receive customer messages & inquiries',
                           isAr: isAr,
-                          onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                          onTap: () => Get.toNamed(AppRoutes.workshopMessages),
                         ),
                       ],
                     ],

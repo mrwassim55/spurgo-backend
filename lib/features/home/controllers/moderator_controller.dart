@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/web/web_shell.dart';
 import '../../auth/services/auth_api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 
@@ -9,7 +10,7 @@ class ModeratorController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
 
   // UI state navigation (Sidebar/Drawer selection index)
-  final RxInt selectedViewIndex = 0.obs;
+  final RxInt selectedViewIndex = initialTab(5).obs;
 
   // Overview Metrics State
   final RxList<dynamic> reports = <dynamic>[].obs;
@@ -137,31 +138,6 @@ class ModeratorController extends GetxController {
     _debounceTimer = Timer(const Duration(milliseconds: 400), () {
       loadUsers(refresh: true);
     });
-  }
-
-  Future<void> updatePoints(String userId, int points) async {
-    isUsersLoading.value = true;
-    try {
-      final result = await _apiService.adminUpdatePoints(userId, points);
-      if (result.isSuccess) {
-        Get.snackbar(
-          'Success',
-          'Updated user points successfully!',
-          backgroundColor: const Color(0xFFFF7A00),
-          colorText: Colors.white,
-        );
-        loadUsers(refresh: true);
-      } else {
-        Get.snackbar(
-          'Error',
-          result.error ?? 'Failed to update user points',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } finally {
-      isUsersLoading.value = false;
-    }
   }
 
   Future<void> loadMatches() async {

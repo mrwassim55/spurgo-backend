@@ -72,7 +72,6 @@ class UserModel {
   final String? address;
   final double? latitude;
   final double? longitude;
-  final int points;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -110,7 +109,6 @@ class UserModel {
     this.latitude,
     this.longitude,
     this.avatar,
-    required this.points,
     required this.createdAt,
     required this.updatedAt,
     this.isActive = true,
@@ -187,7 +185,6 @@ class UserModel {
       latitude: json['latitude'] is num ? (json['latitude'] as num).toDouble() : double.tryParse('${json['latitude'] ?? ''}'),
       longitude: json['longitude'] is num ? (json['longitude'] as num).toDouble() : double.tryParse('${json['longitude'] ?? ''}'),
       avatar: json['avatar'],
-      points: json['points'] != null ? int.parse(json['points'].toString()) : 0,
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
       updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
       isActive: json['isActive'] != null ? (json['isActive'] == true || json['isActive'] == 1 || json['isActive'].toString() == 'true') : true,
@@ -219,7 +216,6 @@ class UserModel {
       'city': city,
       'address': address,
       'avatar': avatar,
-      'points': points,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'isActive': isActive,
@@ -250,7 +246,6 @@ class UserModel {
     String? city,
     String? address,
     String? avatar,
-    int? points,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isActive,
@@ -270,7 +265,6 @@ class UserModel {
       city: city ?? this.city,
       address: address ?? this.address,
       avatar: avatar ?? this.avatar,
-      points: points ?? this.points,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isActive: isActive ?? this.isActive,

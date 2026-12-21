@@ -7,7 +7,7 @@ UserModel _user({String role = 'customer', DateTime? trialEndsAt, int paid = 0, 
       email: 'c@spurgo.io',
       fullName: 'C',
       role: role,
-      points: 0,
+     
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),
       trialEndsAt: trialEndsAt,

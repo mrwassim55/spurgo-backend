@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../../routes/app_routes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/dio_client.dart';
@@ -8,10 +9,6 @@ import '../../../core/services/libya_location_repository.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 import '../../auth/controllers/auth_controller.dart';
-import '../../profile/bindings/profile_binding.dart';
-import '../../profile/screens/edit_profile_screen.dart';
-import 'supplier_workspace_setup_screen.dart';
-import 'workshop_messages_screen.dart';
 
 class WorkshopShareScreen extends StatelessWidget {
   const WorkshopShareScreen({super.key});
@@ -284,7 +281,7 @@ class WorkshopShareScreen extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: IconButton(
               tooltip: _t('رسائل الورشة', 'Workshop Messages'),
-              onPressed: () => Get.to(() => const WorkshopMessagesScreen()),
+              onPressed: () => Get.toNamed(AppRoutes.workshopMessages),
               icon: const Icon(Icons.mark_email_unread_outlined, color: _orange),
             ),
           ),
@@ -474,8 +471,7 @@ class WorkshopShareScreen extends StatelessWidget {
                       _sectionCard(
                         icon: Icons.build_circle_outlined,
                         title: _t('التخصصات', 'Specialities'),
-                        trailing: _editPill(() => Get.to(
-                            () => const SupplierWorkspaceSetupScreen())),
+                        trailing: _editPill(() => Get.toNamed(AppRoutes.workspaceSetup)),
                         child: specs.isEmpty
                             ? Text(
                                 _t('لم يتم تحديد التخصصات بعد',
@@ -516,8 +512,7 @@ class WorkshopShareScreen extends StatelessWidget {
                       _sectionCard(
                         icon: Icons.location_on_outlined,
                         title: _t('الموقع على الخريطة والعنوان', 'Location'),
-                        trailing: _editPill(() => Get.to(
-                            () => const SupplierWorkspaceSetupScreen())),
+                        trailing: _editPill(() => Get.toNamed(AppRoutes.workspaceSetup)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -569,10 +564,7 @@ class WorkshopShareScreen extends StatelessWidget {
                       _sectionCard(
                         icon: Icons.contact_phone_outlined,
                         title: _t('معلومات التواصل', 'Contact Information'),
-                        trailing: _editPill(() => Get.to(
-                              () => const EditProfileScreen(),
-                              binding: ProfileBinding(),
-                            )),
+                        trailing: _editPill(() => Get.toNamed(AppRoutes.editProfile)),
                         child: Column(
                           children: [
                             _infoRow(
@@ -641,7 +633,7 @@ class WorkshopShareScreen extends StatelessWidget {
                       height: 42,
                       child: OutlinedButton.icon(
                         onPressed: () =>
-                            Get.to(() => const WorkshopMessagesScreen()),
+                            Get.toNamed(AppRoutes.workshopMessages),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _ink,
                           backgroundColor: _bg,

@@ -121,14 +121,16 @@ class CreateOfferStep3Screen extends GetView<CreateOfferController> {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              width: Get.width * 0.75,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFF7A00),
-                borderRadius: BorderRadius.only(
-                  topRight: Radius.circular(2),
-                  bottomRight: Radius.circular(2),
+            child: FractionallySizedBox(
+              widthFactor: 0.75,
+              child: Container(
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF7A00),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(2),
+                    bottomRight: Radius.circular(2),
+                  ),
                 ),
               ),
             ),
@@ -225,7 +227,6 @@ class CreateOfferStep3Screen extends GetView<CreateOfferController> {
                   )
                 : null;
             return LibyaLocationPicker(
-              key: ValueKey('${controller.selectedRegion.value}_${controller.selectedCity.value}'),
               initialValue: initialLoc,
               isRequired: true,
               onChanged: (loc) {

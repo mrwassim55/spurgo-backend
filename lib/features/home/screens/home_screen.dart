@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../controllers/home_controller.dart';
@@ -10,11 +11,7 @@ import '../../requests/controllers/requests_controller.dart';
 import '../../requests/models/accessory_request_model.dart';
 import '../../offers/controllers/offers_controller.dart';
 import '../../offers/models/offer_model.dart';
-import '../../points/screens/points_history_screen.dart';
-import 'workshops_directory_screen.dart';
-import 'scrapyards_directory_screen.dart';
 import '../../../routes/app_routes.dart';
-import '../../profile/screens/support_screen.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../offers/screens/recommended_offers_screen.dart';
@@ -66,6 +63,16 @@ class HomeScreen extends GetView<HomeController> {
     final offersController = Get.isRegistered<OffersController>()
         ? Get.find<OffersController>()
         : Get.put(OffersController());
+    final activeRequest = Obx(() {
+      if (requestsController.myRequests.isEmpty) {
+        return _buildEmptyState(dashboardController);
+      }
+      final request = requestsController.myRequests.firstWhereOrNull(
+            (r) => r.status.toLowerCase() != 'completed',
+          ) ??
+          requestsController.myRequests.first;
+      return _buildActiveRequestCard(request);
+    });
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -81,7 +88,9 @@ class HomeScreen extends GetView<HomeController> {
         color: _orange,
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            padding: isDesktopWeb(context)
+                ? const EdgeInsets.fromLTRB(24, 16, 24, 28)
+                : const EdgeInsets.fromLTRB(16, 12, 16, 20),
             physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics()),
             child: Column(
@@ -89,35 +98,44 @@ class HomeScreen extends GetView<HomeController> {
               children: [
                 // 1. Top bar: request a part · plans · notifications · profile
                 const SpurgoTopBar(padding: EdgeInsets.zero),
-                const SizedBox(height: 12),
+                if (!isDesktopWeb(context)) const SizedBox(height: 12),
 
-                // 2. Reserved promo banner
-                const PromoBanner(),
-                const SizedBox(height: 12),
-
-                // 3. Service tiles
-                _buildServiceTiles(context),
-                const SizedBox(height: 12),
-
-                // 4. Trial / upgrade / choose-plan banner (single non-repeating banner)
-                _buildPlanBanner(),
-
-                // 5. Active request
-                Obx(() {
-                  if (requestsController.myRequests.isEmpty) {
-                    return _buildEmptyState(dashboardController);
-                  }
-                  final activeRequest =
-                      requestsController.myRequests.firstWhereOrNull(
-                            (r) => r.status.toLowerCase() != 'completed',
-                          ) ??
-                          requestsController.myRequests.first;
-                  return _buildActiveRequestCard(activeRequest);
-                }),
-                const SizedBox(height: 12),
+                // 2. Promo banner + Plan banner (balanced height), 3. Service tiles, 4. Active request.
+                if (isDesktopWeb(context)) ...[
+                  Obx(() {
+                    final user = Get.find<AuthController>().currentUser.value;
+                    final hasPlanBanner = planBannerFor(user) != PlanBanner.none;
+                    if (!hasPlanBanner) {
+                      return const PromoBanner();
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Expanded(flex: 3, child: PromoBanner()),
+                          const SizedBox(width: 16),
+                          Expanded(flex: 2, child: _buildPlanBanner(bottomMargin: 0)),
+                        ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  _buildServiceTiles(context),
+                  const SizedBox(height: 16),
+                  activeRequest,
+                ] else ...[
+                  const PromoBanner(),
+                  const SizedBox(height: 12),
+                  _buildServiceTiles(context),
+                  const SizedBox(height: 12),
+                  _buildPlanBanner(),
+                  activeRequest,
+                ],
+                const SizedBox(height: 16),
 
                 // 6. Recent requests (unified card shell matching Plans & Active Request)
                 _buildRecentRequestsSection(
+                  context,
                   requestsController,
                   offersController,
                 ),
@@ -130,23 +148,21 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildServiceTiles(BuildContext context) {
-    const gold = Color(0xFFD97706);
     const green = Color(0xFF10B981);
-    final wallet = _serviceTile(
-      icon: Icons.account_balance_wallet_outlined,
-      color: gold,
-      title: _tr('tile_wallet', 'Wallet & points', 'المحفظة والنقاط'),
-      subtitle: _tr('tile_wallet_desc', 'Points balance and plans',
-          'رصيد النقاط والباقات'),
-      onTap: () => Get.to(() => const PointsHistoryScreen()),
-    );
     final support = _serviceTile(
       icon: Icons.headset_mic_outlined,
       color: green,
       title: _tr('tile_support', 'Help & support', 'الدعم والمساعدة'),
       subtitle: _tr('tile_support_desc', 'Help center and FAQs',
           'مركز المساعدة والأسئلة'),
-      onTap: () => Get.to(() => const SupportScreen()),
+      onTap: () => Get.toNamed(AppRoutes.support),
+    );
+    final history = _serviceTile(
+      icon: Icons.history_rounded,
+      color: const Color(0xFF2563EB),
+      title: _tr('requests_history', 'Requests history', 'سجل الطلبات'),
+      subtitle: _isArabic ? 'طلباتك السابقة وحالتها' : 'Your past requests',
+      onTap: () => Get.toNamed(AppRoutes.requestHistory),
     );
     final workshops = _serviceTile(
       icon: Icons.handyman_rounded,
@@ -154,7 +170,7 @@ class HomeScreen extends GetView<HomeController> {
       title: _tr('tile_workshops', 'Workshops directory', 'قائمة الورش'),
       subtitle: _tr('tile_workshops_desc',
           'Find and message nearby workshops', 'تصفح ورش الصيانة وتواصل معها'),
-      onTap: () => Get.to(() => const WorkshopsDirectoryScreen()),
+      onTap: () => Get.toNamed(AppRoutes.workshops),
     );
     final scrapyards = _serviceTile(
       icon: Icons.car_repair_rounded,
@@ -162,28 +178,31 @@ class HomeScreen extends GetView<HomeController> {
       title: _tr('tile_scrapyards', 'Scrapyards', 'قائمة الروابش'),
       subtitle: _tr('tile_scrapyards_desc', 'Browse scrapyard cars and parts',
           'تصفح سيارات التشليح وقطعها'),
-      onTap: () => Get.to(() => const ScrapyardsDirectoryScreen()),
+      onTap: () => Get.toNamed(AppRoutes.scrapyards),
     );
     // Equal heights per row, and large accessibility fonts can't push a tile out of shape.
-    Widget row(Widget a, Widget b) => IntrinsicHeight(
+    Widget row(List<Widget> tiles) => IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: a),
-              const SizedBox(width: 10),
-              Expanded(child: b)
+              for (final tile in tiles) ...[
+                if (tile != tiles.first) const SizedBox(width: 10),
+                Expanded(child: tile),
+              ],
             ],
           ),
         );
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
-      child: Column(
-        children: [
-          row(wallet, support),
-          const SizedBox(height: 10),
-          row(workshops, scrapyards),
-        ],
-      ),
+      child: isDesktopWeb(context)
+          ? row([history, support, workshops, scrapyards])
+          : Column(
+              children: [
+                row([history, support]),
+                const SizedBox(height: 10),
+                row([workshops, scrapyards]),
+              ],
+            ),
     );
   }
 
@@ -297,7 +316,7 @@ class HomeScreen extends GetView<HomeController> {
     return PlanBanner.choosePlan;
   }
 
-  Widget _buildPlanBanner() {
+  Widget _buildPlanBanner({double bottomMargin = 12}) {
     return Obx(() {
       final user = Get.find<AuthController>().currentUser.value;
       final banner = planBannerFor(user);
@@ -306,18 +325,18 @@ class HomeScreen extends GetView<HomeController> {
       }
       if (banner == PlanBanner.trial) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: bottomMargin),
           child: _buildTrialStatus(user!),
         );
       }
       if (banner == PlanBanner.choosePlan) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: _buildChoosePlanBanner(),
+          padding: EdgeInsets.only(bottom: bottomMargin),
+          child: _buildChoosePlanBanner(fill: bottomMargin == 0),
         );
       }
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: EdgeInsets.only(bottom: bottomMargin),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -332,9 +351,10 @@ class HomeScreen extends GetView<HomeController> {
     });
   }
 
-  // "Choose the right plan": one tappable card in the service-tile style
+  // "See the offer": one tappable card in the service-tile style
   // (orange top stripe · icon · title/subtitle · price), with an action strip at the bottom.
-  Widget _buildChoosePlanBanner() {
+  // [fill]: on desktop it is as tall as the picture next to it, so the strip stays at the bottom.
+  Widget _buildChoosePlanBanner({required bool fill}) {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.08,
       child: Material(
@@ -345,8 +365,7 @@ class HomeScreen extends GetView<HomeController> {
           side: const BorderSide(color: _line, width: 1.2),
         ),
         child: InkWell(
-          onTap: () => Get.toNamed(AppRoutes.choosePlan,
-              arguments: {'planId': 'search_normal'}),
+          onTap: () => Get.toNamed(AppRoutes.choosePlan),
           splashColor: _orange.withOpacity(0.08),
           highlightColor: _orange.withOpacity(0.04),
           child: Column(
@@ -354,6 +373,7 @@ class HomeScreen extends GetView<HomeController> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(height: 3, color: _orange),
+              if (fill) const Spacer(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 child: Row(
@@ -375,8 +395,7 @@ class HomeScreen extends GetView<HomeController> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _tr('choose_right_plan', 'Choose the right plan',
-                                'اختر الباقة المناسبة'),
+                            _isArabic ? 'اكشف بيانات العرض' : 'See the store behind the offer',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(
@@ -388,8 +407,8 @@ class HomeScreen extends GetView<HomeController> {
                           ),
                           Text(
                             _isArabic
-                                ? 'بحث عادي • بحث مباشر في شبكة المتاجر'
-                                : 'Normal search • direct store network search',
+                                ? 'اسم المتجر ورقم هاتفه فور الدفع'
+                                : 'Store name and phone number right after paying',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(
@@ -462,6 +481,7 @@ class HomeScreen extends GetView<HomeController> {
                   ],
                 ),
               ),
+              if (fill) const Spacer(),
               Container(
                 height: 40,
                 decoration: const BoxDecoration(
@@ -472,7 +492,7 @@ class HomeScreen extends GetView<HomeController> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      _isArabic ? 'عرض الباقات وشحن النقاط' : 'View plans & points',
+                      _isArabic ? 'اعرف التفاصيل وادفع' : 'See how it works',
                       style: GoogleFonts.cairo(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
@@ -522,11 +542,11 @@ class HomeScreen extends GetView<HomeController> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.workspace_premium_rounded,
+                const Icon(Icons.lock_open_rounded,
                     color: _orange, size: 16),
                 const SizedBox(width: 4),
                 Text(
-                  _tr('upgrade_account', 'Upgrade account', 'ترقية الحساب'),
+                  'unlock_offer'.tr,
                   style: GoogleFonts.cairo(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -964,6 +984,7 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   Widget _buildRecentRequestsSection(
+    BuildContext context,
     RequestsController requestsController,
     OffersController offersController,
   ) {
@@ -1029,6 +1050,29 @@ class HomeScreen extends GetView<HomeController> {
                       );
                     }
                     final items = requestsController.recentRequests;
+                    if (isDesktopWeb(context)) {
+                      return Column(
+                        children: [
+                          for (int i = 0; i < items.length; i += 2) ...[
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: _buildRecentRequestItem(items[i])),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: i + 1 < items.length
+                                        ? _buildRecentRequestItem(items[i + 1])
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (i + 2 < items.length) const SizedBox(height: 10),
+                          ],
+                        ],
+                      );
+                    }
                     return Column(
                       children: [
                         for (int i = 0; i < items.length; i++) ...[

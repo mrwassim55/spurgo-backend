@@ -10,6 +10,8 @@ import '../../../core/utils/phone_validator.dart';
 import '../../../core/models/libya_location_model.dart';
 import '../../../core/widgets/libya_location_picker.dart';
 import '../../../core/widgets/country_code_picker_dialog.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/web/web_shell.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
 
 class RegisterSupplierScreen extends StatefulWidget {
@@ -134,14 +136,15 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
       textDirection: TextDirection.ltr,
       child: Obx(() {
         final isFocused = rxFocused.value;
+        final look = AuthLook.of(context);
         return AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(6),
+            color: look.fill,
+            borderRadius: BorderRadius.circular(look.radius),
             border: Border.all(
-              color: isFocused ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
+              color: isFocused ? look.accent : look.line,
               width: isFocused ? 1.5 : 1,
             ),
           ),
@@ -157,9 +160,9 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                   child: Container(
                     height: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.horizontal(left: Radius.circular(5)),
+                    decoration: BoxDecoration(
+                      color: look.minimal ? const Color(0xFFF6F2EB) : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.horizontal(left: Radius.circular(look.radius - 1)),
                     ),
                     child: Obx(() {
                       final selectedCountry = countriesList.firstWhere(
@@ -206,15 +209,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
   }
 
   void _showError(String title, String message) {
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFFEF4444),
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 8,
-    );
+    AppSnackbar.error(message, title: title);
   }
 
   bool get _isAr => (Get.locale?.languageCode ?? 'ar').startsWith('ar');
@@ -319,13 +314,14 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final look = AuthLook.of(context);
     final isRtl = Get.locale?.languageCode == 'ar';
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: AppBar(
+        backgroundColor: look.page,
+        appBar: look.minimal ? null : AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -350,18 +346,18 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
           ),
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
+          child: look.withPhoto('signup_supplier.jpg', SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+            padding: look.formPadding(const EdgeInsets.fromLTRB(16, 18, 16, 28)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header Summary Card
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+                  padding: look.minimal ? const EdgeInsets.only(bottom: 10) : const EdgeInsets.all(16),
+                  decoration: look.minimal ? null : BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -369,7 +365,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
+                      if (!look.minimal) Container(
                         height: 28,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
@@ -395,11 +391,11 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      if (!look.minimal) const SizedBox(height: 10),
                       Text(
                         'join_as_supplier'.tr,
                         style: GoogleFonts.cairo(
-                          fontSize: 21,
+                          fontSize: look.minimal ? 32 : 21,
                           fontWeight: FontWeight.w900,
                           color: const Color(0xFF0F172A),
                           height: 1.2,
@@ -409,7 +405,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                       Text(
                         'supplier_onboarding_desc'.tr,
                         style: GoogleFonts.cairo(
-                          fontSize: 12.5,
+                          fontSize: look.minimal ? 15 : 12.5,
                           color: const Color(0xFF64748B),
                           height: 1.45,
                         ),
@@ -567,21 +563,22 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                               height: 26,
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF7A00),
+                                color: look.minimal ? Colors.white : const Color(0xFFFF7A00),
+                                border: look.minimal ? Border.all(color: look.line) : null,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.copy_rounded, size: 11, color: Colors.white),
+                                  Icon(Icons.copy_rounded, size: 11, color: look.minimal ? look.accent : Colors.white),
                                   const SizedBox(width: 4),
                                   Text(
                                     'same_as_phone'.tr,
                                     strutStyle: const StrutStyle(fontSize: 10.5, height: 1.0, forceStrutHeight: true),
                                     style: GoogleFonts.cairo(
                                       fontSize: 10.5,
-                                      color: Colors.white,
+                                      color: look.minimal ? look.accent : Colors.white,
                                       fontWeight: FontWeight.bold,
                                       height: 1.0,
                                     ),
@@ -665,7 +662,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(look.minimal ? 28 : 8),
                         ),
                       ),
                       child: busy
@@ -719,7 +716,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                           child: Text(
                             'sign_in'.tr,
                             style: GoogleFonts.cairo(
-                              color: const Color(0xFFFF7A00),
+                              color: look.accent,
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
                             ),
@@ -733,7 +730,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 const SizedBox(height: 18),
 
                 // Secure Registration Guarantee Card
-                Container(
+                if (!look.minimal) Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
@@ -794,7 +791,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                     child: Text.rich(
                       TextSpan(
                         style: GoogleFonts.cairo(
-                          fontSize: 10.5,
+                          fontSize: look.minimal ? 12 : 10.5,
                           color: const Color(0xFF64748B),
                           height: 1.5,
                         ),
@@ -804,7 +801,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                             text: 'terms_of_service'.tr,
                             recognizer: _termsTap,
                             style: GoogleFonts.cairo(
-                              fontSize: 10.5,
+                              fontSize: look.minimal ? 12 : 10.5,
                               color: const Color(0xFF0F172A),
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
@@ -816,7 +813,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                             text: 'privacy_policy'.tr,
                             recognizer: _privacyTap,
                             style: GoogleFonts.cairo(
-                              fontSize: 10.5,
+                              fontSize: look.minimal ? 12 : 10.5,
                               color: const Color(0xFF0F172A),
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
@@ -831,7 +828,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 ),
               ],
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -845,6 +842,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
+    final look = AuthLook.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
@@ -852,11 +850,11 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(6),
+          color: selected ? look.tint : look.fill,
+          borderRadius: BorderRadius.circular(look.radius),
           border: Border.all(
-            color: selected ? const Color(0xFFFF7A00) : const Color(0xFFE2E8F0),
-            width: selected ? 1.5 : 1.2,
+            color: selected ? look.picked : look.line,
+            width: selected || look.minimal ? 1.5 : 1.2,
           ),
         ),
         child: Column(
@@ -869,7 +867,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 color: selected
                     ? const Color(0xFFFF7A00)
                     : const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(look.minimal ? 10 : 5),
               ),
               child: Icon(
                 icon,
@@ -886,7 +884,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: selected
-                    ? const Color(0xFFFF7A00)
+                    ? look.accent
                     : const Color(0xFF0F172A),
                 height: 1.15,
               ),
@@ -971,6 +969,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
     required List<String> options,
     required RxList<String> selectedList,
   }) {
+    final look = AuthLook.of(context);
     return _buildSection(
       title: title,
       icon: icon,
@@ -980,16 +979,16 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
+                color: look.tint,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
+                border: Border.all(color: look.minimal ? look.line : const Color(0xFFFFEDD5)),
               ),
               child: Text(
                 '${selectedList.length} ${_t('محدد', 'selected')}',
                 style: GoogleFonts.cairo(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFFFF7A00),
+                  color: look.accent,
                 ),
               ),
             )),
@@ -1021,14 +1020,14 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFFFFF7ED)
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(6),
+                      ? look.tint
+                      : look.fill,
+                  borderRadius: BorderRadius.circular(look.radius),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFFFF7A00)
-                        : const Color(0xFFE2E8F0),
-                    width: isSelected ? 1.5 : 1,
+                        ? look.picked
+                        : look.line,
+                    width: isSelected || look.minimal ? 1.5 : 1,
                   ),
                 ),
                 child: Row(
@@ -1050,7 +1049,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
                           color: isSelected
-                              ? const Color(0xFFC2410C)
+                              ? look.minimal ? look.accent : const Color(0xFFC2410C)
                               : const Color(0xFF334155),
                           fontWeight:
                               isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -1096,10 +1095,11 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
     bool isRequired = false,
     Widget? trailing,
   }) {
+    final look = AuthLook.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      padding: look.minimal ? const EdgeInsets.all(28) : const EdgeInsets.all(16),
+      decoration: look.minimal ? AuthLook.webCard : BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -1116,7 +1116,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
         children: [
           Row(
             children: [
-              Container(
+              if (!look.minimal) ...[Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF7A00),
@@ -1124,7 +1124,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                 ),
                 child: Icon(icon, color: Colors.white, size: 16),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 10)],
               Expanded(
                 child: Row(
                   children: [
@@ -1132,7 +1132,7 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
                       child: Text(
                         title,
                         style: GoogleFonts.cairo(
-                          fontSize: 14,
+                          fontSize: look.minimal ? 17 : 14,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF0F172A),
                           height: 1.2,
@@ -1153,9 +1153,8 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
               if (trailing != null) trailing,
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 14),
+          SizedBox(height: look.minimal ? 18 : 12),
+          if (!look.minimal) ...const [Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)), SizedBox(height: 14)],
           ...children,
         ],
       ),
@@ -1199,27 +1198,29 @@ class _RegisterSupplierScreenState extends State<RegisterSupplierScreen> {
     Widget? prefixIcon,
     Widget? suffixIcon,
   }) {
+    final look = AuthLook.of(context);
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.cairo(color: const Color(0xFF94A3B8), fontSize: 12.5),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: look.fill,
+      hoverColor: look.minimal ? Colors.transparent : null,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: look.minimal ? 17 : 13),
       prefixIcon: prefixIcon,
       prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(look.radius),
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(look.radius),
+        borderSide: BorderSide(color: look.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFFFF7A00), width: 1.5),
+        borderRadius: BorderRadius.circular(look.radius),
+        borderSide: BorderSide(color: look.accent, width: 1.5),
       ),
     );
   }

@@ -280,6 +280,8 @@ class FcmService extends GetxService {
 
   /// Stop this phone receiving the account's pushes (call while still signed in, before logout).
   Future<void> unregister() async {
+    // An account has one push token: a browser that never registered must not clear its owner's phone.
+    if (kIsWeb && _fcmToken == null) return;
     try {
       if (!Get.isRegistered<DioClient>()) return;
       await Get.find<DioClient>().post('/users/fcm-token', data: {'fcmToken': ''});

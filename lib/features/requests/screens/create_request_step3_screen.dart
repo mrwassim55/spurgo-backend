@@ -1,10 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_request_controller.dart';
+import '../../../core/web/web_shell.dart';
+import 'create_request_web.dart';
 import '../../../core/services/libya_location_repository.dart';
 import '../../../../core/widgets/common_widgets.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class CreateRequestStep3Screen extends GetView<CreateRequestController> {
   const CreateRequestStep3Screen({super.key});
@@ -20,6 +22,7 @@ class CreateRequestStep3Screen extends GetView<CreateRequestController> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopWeb(context)) return _web();
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: _buildAppBar(),
@@ -68,182 +71,20 @@ class CreateRequestStep3Screen extends GetView<CreateRequestController> {
                   const SizedBox(height: 18),
 
                   // Summary Cards
-                  Obx(() => _buildSummaryCard(
-                        icon: Icons.directions_car_filled_rounded,
-                        title: _tr('vehicle_details', 'Vehicle Details',
-                            'تفاصيل السيارة'),
-                        onEdit: () => controller.previousStep(),
-                        content: Column(
-                          children: [
-                            IntrinsicHeight(
-                                child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _buildInfoColumn(
-                                    _tr('brand_model_label', 'Car / Model',
-                                        'السيارة والموديل'),
-                                    '${controller.vehicleBrand.value} ${controller.modelName.value}',
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildInfoColumn(
-                                    _tr('year_no_star', 'Year', 'سنة الصنع'),
-                                    controller.manufactureYear.value,
-                                  ),
-                                ),
-                              ],
-                            )),
-                            const SizedBox(height: 10),
-                            IntrinsicHeight(
-                                child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _buildInfoColumn(
-                                    _tr('engine_size_no_star', 'Engine Size',
-                                        'حجم المحرك'),
-                                    controller.engineSize.value,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildInfoColumn(
-                                    _tr('fuel_type_label', 'Fuel Type',
-                                        'نوع الوقود'),
-                                    controller.selectedFuelType.value ==
-                                            'Petrol'
-                                        ? _tr('petrol', 'Petrol', 'بنزين')
-                                        : (controller.selectedFuelType.value ==
-                                                'Diesel'
-                                            ? _tr('diesel', 'Diesel', 'ديزل')
-                                            : _tr('hybrid_ev', 'Hybrid/EV',
-                                                'هجين/كهربائي')),
-                                  ),
-                                ),
-                              ],
-                            )),
-                          ],
-                        ),
-                      )),
+                  _vehicleSummary(),
 
                   const SizedBox(height: 12),
                   // Part Photo Summary
-                  Obx(() {
-                    final hasPartPhoto = controller.selectedImages.isNotEmpty;
-                    return _buildSummaryCard(
-                      icon: Icons.image_rounded,
-                      title: _tr(
-                          'part_photos', 'Part Photo', 'صورة القطعة المطلوبة'),
-                      onEdit: () => Get.back(),
-                      content: hasPartPhoto
-                          ? _photoPreview(
-                              controller.selectedImages.first,
-                              _tr(
-                                  'photo_uploaded_success',
-                                  'Part photo attached successfully',
-                                  'تم إرفاق صورة القطعة بنجاح'),
-                              Icons.build_circle_rounded,
-                            )
-                          : Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(6),
-                                    color: const Color(0xFFF1F5F9),
-                                  ),
-                                  child: const Icon(Icons.image_outlined,
-                                      color: Color(0xFF94A3B8), size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  _tr(
-                                      'no_photos_uploaded',
-                                      'No part photo attached',
-                                      'لم يتم إرفاق صورة للقطعة'),
-                                  style: GoogleFonts.cairo(
-                                      color: const Color(0xFF64748B),
-                                      fontSize: 12),
-                                ),
-                              ],
-                            ),
-                    );
-                  }),
+                  _partPhotoSummary(),
 
                   // Car Photo Summary
-                  Obx(() {
-                    final hasCarPhoto = controller.selectedCarImages.isNotEmpty;
-                    if (!hasCarPhoto) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: _buildSummaryCard(
-                        icon: Icons.directions_car_rounded,
-                        title: _tr('car_photo', 'Car Photo', 'صورة السيارة'),
-                        onEdit: () => controller.previousStep(),
-                        content: _photoPreview(
-                          controller.selectedCarImages.first,
-                          _tr(
-                              'car_photo_uploaded_success',
-                              'Car photo attached successfully',
-                              'تم إرفاق صورة السيارة بنجاح'),
-                          Icons.directions_car_rounded,
-                        ),
-                      ),
-                    );
-                  }),
+                  _carPhotoSummary(),
 
                   const SizedBox(height: 12),
-                  Obx(() => _buildSummaryCard(
-                        icon: Icons.description_rounded,
-                        title: _tr('service_memo', 'Part Description',
-                            'وصف وطلب القطعة'),
-                        onEdit: () => controller.previousStep(),
-                        content: Text(
-                          controller.partDescription.value.isNotEmpty
-                              ? '"${controller.partDescription.value}"'
-                              : _tr(
-                                  'no_description_provided',
-                                  'No additional description provided',
-                                  'لا يوجد وصف إضافي'),
-                          style: GoogleFonts.cairo(
-                              fontSize: 12.5,
-                              color: const Color(0xFF334155),
-                              height: 1.4),
-                        ),
-                      )),
+                  _descriptionSummary(),
 
                   const SizedBox(height: 12),
-                  Obx(() => _buildSummaryCard(
-                        icon: Icons.location_on_rounded,
-                        title: _tr('delivery_location', 'Delivery & Contact',
-                            'التسليم والتواصل'),
-                        onEdit: () => controller.previousStep(),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              // City and region by name («بئر الشعيب، الزاوية»), never the raw id.
-                              _placeName(controller.selectedRegion.value, controller.selectedCity.value),
-                              style: GoogleFonts.cairo(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13.5,
-                                  color: const Color(0xFF0F172A)),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              controller.phoneNumber.value.isNotEmpty
-                                  ? '${controller.rxPhoneCode.value} ${controller.phoneNumber.value}'
-                                  : '',
-                              textDirection: TextDirection.ltr, // +218 912345678, not reversed in RTL
-                              style: GoogleFonts.cairo(
-                                  fontSize: 12, color: const Color(0xFF64748B)),
-                            ),
-                          ],
-                        ),
-                      )),
+                  _deliverySummary(),
 
                   const SizedBox(height: 16),
                   _buildMatchingInfoBox(),
@@ -258,6 +99,209 @@ class CreateRequestStep3Screen extends GetView<CreateRequestController> {
       ),
     );
   }
+
+  Widget _web() {
+    final main = [
+      _buildReadinessBannerCard(),
+      RequestColumns(
+        first: [_vehicleSummary(), _descriptionSummary()],
+        second: [Column(children: [_partPhotoSummary(), _carPhotoSummary()]), _deliverySummary()],
+      ),
+    ];
+    final side = [_buildMatchingInfoBox(), _buildFeatureMicroBadges()];
+    return Obx(() {
+      final sending = controller.isSubmitting.value;
+      return RequestStepWeb(
+        step: 3,
+        title: _tr('review_request', 'Review Request Summary', 'مراجعة ملخص الطلب'),
+        subtitle: _tr('review_request_desc', 'Check your vehicle details and part request before posting.',
+            'تأكد من تفاصيل السيارة والطلب قبل النشر المباشر.'),
+        main: main,
+        side: side,
+        backLabel: _tr('back', 'Back', 'رجوع'),
+        onBack: controller.previousStep,
+        nextLabel: sending
+            ? _tr('sending', 'Posting Request...', 'جاري إرسال الطلب...')
+            : _tr('send_request', 'Submit Request', 'إرسال الطلب الآن'),
+        onNext: controller.submitRequest,
+        busy: sending,
+        note: _tr('agreement_footer', 'By clicking submit, you agree to Spurgo Terms of Service & Privacy Policy.',
+            'بالضغط على إرسال، فإنك توافق على شروط خدمة وسياست الخصوصية في Spurgo.'),
+      );
+    });
+  }
+
+  Widget _vehicleSummary() => Obx(() => _buildSummaryCard(
+        icon: Icons.directions_car_filled_rounded,
+        title: _tr('vehicle_details', 'Vehicle Details',
+            'تفاصيل السيارة'),
+        onEdit: () => controller.previousStep(),
+        content: Column(
+          children: [
+            IntrinsicHeight(
+                child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildInfoColumn(
+                    _tr('brand_model_label', 'Car / Model',
+                        'السيارة والموديل'),
+                    '${controller.vehicleBrand.value} ${controller.modelName.value}',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildInfoColumn(
+                    _tr('year_no_star', 'Year', 'سنة الصنع'),
+                    controller.manufactureYear.value,
+                  ),
+                ),
+              ],
+            )),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+                child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildInfoColumn(
+                    _tr('engine_size_no_star', 'Engine Size',
+                        'حجم المحرك'),
+                    controller.engineSize.value,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildInfoColumn(
+                    _tr('fuel_type_label', 'Fuel Type',
+                        'نوع الوقود'),
+                    controller.selectedFuelType.value ==
+                            'Petrol'
+                        ? _tr('petrol', 'Petrol', 'بنزين')
+                        : (controller.selectedFuelType.value ==
+                                'Diesel'
+                            ? _tr('diesel', 'Diesel', 'ديزل')
+                            : _tr('hybrid_ev', 'Hybrid/EV',
+                                'هجين/كهربائي')),
+                  ),
+                ),
+              ],
+            )),
+          ],
+        ),
+      ));
+
+  Widget _partPhotoSummary() => Obx(() {
+    final hasPartPhoto = controller.selectedImages.isNotEmpty;
+    return _buildSummaryCard(
+      icon: Icons.image_rounded,
+      title: _tr(
+          'part_photos', 'Part Photo', 'صورة القطعة المطلوبة'),
+      onEdit: () => Get.back(),
+      content: hasPartPhoto
+          ? _photoPreview(
+              controller.selectedImages.first,
+              _tr(
+                  'photo_uploaded_success',
+                  'Part photo attached successfully',
+                  'تم إرفاق صورة القطعة بنجاح'),
+              Icons.build_circle_rounded,
+            )
+          : Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    color: const Color(0xFFF1F5F9),
+                  ),
+                  child: const Icon(Icons.image_outlined,
+                      color: Color(0xFF94A3B8), size: 22),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  _tr(
+                      'no_photos_uploaded',
+                      'No part photo attached',
+                      'لم يتم إرفاق صورة للقطعة'),
+                  style: GoogleFonts.cairo(
+                      color: const Color(0xFF64748B),
+                      fontSize: 12),
+                ),
+              ],
+            ),
+    );
+  });
+
+  Widget _carPhotoSummary() => Obx(() {
+    final hasCarPhoto = controller.selectedCarImages.isNotEmpty;
+    if (!hasCarPhoto) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _buildSummaryCard(
+        icon: Icons.directions_car_rounded,
+        title: _tr('car_photo', 'Car Photo', 'صورة السيارة'),
+        onEdit: () => controller.previousStep(),
+        content: _photoPreview(
+          controller.selectedCarImages.first,
+          _tr(
+              'car_photo_uploaded_success',
+              'Car photo attached successfully',
+              'تم إرفاق صورة السيارة بنجاح'),
+          Icons.directions_car_rounded,
+        ),
+      ),
+    );
+  });
+
+  Widget _descriptionSummary() => Obx(() => _buildSummaryCard(
+        icon: Icons.description_rounded,
+        title: _tr('service_memo', 'Part Description',
+            'وصف وطلب القطعة'),
+        onEdit: () => controller.previousStep(),
+        content: Text(
+          controller.partDescription.value.isNotEmpty
+              ? '"${controller.partDescription.value}"'
+              : _tr(
+                  'no_description_provided',
+                  'No additional description provided',
+                  'لا يوجد وصف إضافي'),
+          style: GoogleFonts.cairo(
+              fontSize: 12.5,
+              color: const Color(0xFF334155),
+              height: 1.4),
+        ),
+      ));
+
+  Widget _deliverySummary() => Obx(() => _buildSummaryCard(
+        icon: Icons.location_on_rounded,
+        title: _tr('delivery_location', 'Delivery & Contact',
+            'التسليم والتواصل'),
+        onEdit: () => controller.previousStep(),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              // City and region by name («بئر الشعيب، الزاوية»), never the raw id.
+              _placeName(controller.selectedRegion.value, controller.selectedCity.value),
+              style: GoogleFonts.cairo(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13.5,
+                  color: const Color(0xFF0F172A)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              controller.phoneNumber.value.isNotEmpty
+                  ? '${controller.rxPhoneCode.value} ${controller.phoneNumber.value}'
+                  : '',
+              textDirection: TextDirection.ltr, // +218 912345678, not reversed in RTL
+              style: GoogleFonts.cairo(
+                  fontSize: 12, color: const Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      ));
 
   Widget _buildReadinessBannerCard() {
     return Container(
@@ -561,7 +605,7 @@ class CreateRequestStep3Screen extends GetView<CreateRequestController> {
   Widget _photoPreview(String path, String caption, IconData fallback) {
     final isLocal = !path.startsWith('http') &&
         !path.startsWith('/uploads/') &&
-        File(path).existsSync();
+        isLocalPhoto(path);
     final radius = BorderRadius.circular(6);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -571,7 +615,7 @@ class CreateRequestStep3Screen extends GetView<CreateRequestController> {
           child: AspectRatio(
             aspectRatio: 16 / 9,
             child: isLocal
-                ? Image.file(File(path),
+                ? Image(image: localPhoto(path),
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) =>
                         Icon(fallback, color: const Color(0xFF94A3B8)))

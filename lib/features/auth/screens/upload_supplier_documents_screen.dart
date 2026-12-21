@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/auth_api_service.dart';
 import 'supplier_pending_approval_screen.dart';
 import '../../../core/utils/app_snackbar.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class UploadSupplierDocumentsScreen extends StatefulWidget {
   const UploadSupplierDocumentsScreen({super.key});
@@ -14,7 +14,7 @@ class UploadSupplierDocumentsScreen extends StatefulWidget {
 }
 
 class _UploadSupplierDocumentsScreenState extends State<UploadSupplierDocumentsScreen> {
-  final List<File> _selectedFiles = [];
+  final List<XFile> _selectedFiles = [];
   final ImagePicker _picker = ImagePicker();
   bool _isUploading = false;
 
@@ -32,7 +32,7 @@ class _UploadSupplierDocumentsScreenState extends State<UploadSupplierDocumentsS
       );
       if (picked != null) {
         setState(() {
-          _selectedFiles.add(File(picked.path));
+          _selectedFiles.add(picked);
         });
       }
     } catch (e) {
@@ -56,7 +56,7 @@ class _UploadSupplierDocumentsScreenState extends State<UploadSupplierDocumentsS
 
     try {
       final authApiService = Get.find<AuthApiService>();
-      final result = await authApiService.uploadSupplierDocuments(_selectedFiles);
+      final result = await authApiService.uploadSupplierDocuments([for (final f in _selectedFiles) f.path]);
 
       setState(() => _isUploading = false);
 
@@ -232,8 +232,8 @@ class _UploadSupplierDocumentsScreenState extends State<UploadSupplierDocumentsS
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.file(
-                            file,
+                          child: Image(
+                            image: localPhoto(file.path),
                             width: 54,
                             height: 54,
                             fit: BoxFit.cover,
@@ -256,7 +256,7 @@ class _UploadSupplierDocumentsScreenState extends State<UploadSupplierDocumentsS
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                file.path.split(Platform.pathSeparator).last,
+                                file.name,
                                 style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

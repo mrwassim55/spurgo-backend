@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spurgo/core/web/web_shell.dart';
+import 'package:spurgo/core/web/card_rows.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../requests/controllers/requests_controller.dart';
 import '../../requests/screens/supplier_requests_search_screen.dart';
@@ -13,9 +15,6 @@ import '../../../core/widgets/spurgo_top_bar.dart';
 import '../../../core/widgets/promo_banner.dart';
 import '../../../core/services/libya_location_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
-import 'supplier_workspace_setup_screen.dart';
-import 'workshop_share_screen.dart';
-import 'workshop_messages_screen.dart';
 
 class SupplierHomeScreen extends StatelessWidget {
   const SupplierHomeScreen({super.key});
@@ -66,6 +65,65 @@ class SupplierHomeScreen extends StatelessWidget {
         ? Get.find<OffersController>()
         : Get.put(OffersController());
 
+    final banner = PromoBanner(
+      assetPath: PromoBanner.supplierAsset,
+      onTap: () {
+        if (Get.isRegistered<DashboardController>()) {
+          Get.find<DashboardController>().changeIndex(1);
+        } else {
+          Get.toNamed(AppRoutes.myStore);
+        }
+      },
+    );
+    final kpis = Obx(() {
+      final totalAvailable = requestsController.totalAvailableCount;
+      final todaysRequests = requestsController.todaysRequestsCount;
+      final activeOffers = offersController.activeOffersCount;
+      final completedThisMonth = offersController.completedThisMonthCount;
+
+      return Column(
+        children: [
+          _buildTodayRequestsCard(
+            totalAvailable,
+            todaysCount: todaysRequests,
+          ),
+          const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildKpiTile(
+                    title: 'active_offers'.tr,
+                    value: '$activeOffers',
+                    caption: _isArabic ? 'قيد المتابعة' : 'In progress',
+                    icon: Icons.local_offer_outlined,
+                    color: _purple,
+                    onTap: () {
+                      if (Get.isRegistered<DashboardController>()) {
+                        Get.find<DashboardController>().changeIndex(2);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildKpiTile(
+                    title: 'completed'.tr,
+                    value: '$completedThisMonth',
+                    caption: 'this_month'.tr,
+                    icon: Icons.check_circle_outline_rounded,
+                    color: _green,
+                    onTap: () => Get.toNamed(AppRoutes.manageOffers),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    });
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -97,17 +155,18 @@ class SupplierHomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Supplier Dark Promo Banner
-                    PromoBanner(
-                      assetPath: PromoBanner.supplierAsset,
-                      onTap: () {
-                        if (Get.isRegistered<DashboardController>()) {
-                          Get.find<DashboardController>().changeIndex(1);
-                        } else {
-                          Get.toNamed(AppRoutes.myStore);
-                        }
-                      },
-                    ),
+                    // 1. Supplier Dark Promo Banner (on desktop, next to the KPIs)
+                    if (isDesktopWeb(context))
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 3, child: banner),
+                          const SizedBox(width: 16),
+                          Expanded(flex: 2, child: kpis),
+                        ],
+                      )
+                    else
+                      banner,
                     const SizedBox(height: 14),
 
                     // 1b. Connected Workshop / Scrapyard setup prompt (shown if incomplete)
@@ -134,7 +193,7 @@ class SupplierHomeScreen extends StatelessWidget {
                             side: const BorderSide(color: Color(0xFFFED7AA), width: 1.2),
                           ),
                           child: InkWell(
-                            onTap: () => Get.to(() => const SupplierWorkspaceSetupScreen()),
+                            onTap: () => Get.toNamed(AppRoutes.workspaceSetup),
                             borderRadius: BorderRadius.circular(6),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -214,7 +273,7 @@ class SupplierHomeScreen extends StatelessWidget {
                                   side: const BorderSide(color: Color(0xFFFFEDD5), width: 1.2),
                                 ),
                                 child: InkWell(
-                                  onTap: () => Get.to(() => const WorkshopShareScreen()),
+                                  onTap: () => Get.toNamed(AppRoutes.workshopShare),
                                   borderRadius: BorderRadius.circular(6),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -257,7 +316,7 @@ class SupplierHomeScreen extends StatelessWidget {
                                   side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
                                 ),
                                 child: InkWell(
-                                  onTap: () => Get.to(() => const WorkshopMessagesScreen()),
+                                  onTap: () => Get.toNamed(AppRoutes.workshopMessages),
                                   borderRadius: BorderRadius.circular(6),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -297,59 +356,12 @@ class SupplierHomeScreen extends StatelessWidget {
                     }),
 
                     // 2. Symmetrical KPI Overview
-                    Obx(() {
-                      final totalAvailable = requestsController.totalAvailableCount;
-                      final todaysRequests = requestsController.todaysRequestsCount;
-                      final activeOffers = offersController.activeOffersCount;
-                      final completedThisMonth = offersController.completedThisMonthCount;
-
-                      return Column(
-                        children: [
-                          _buildTodayRequestsCard(
-                            totalAvailable,
-                            todaysCount: todaysRequests,
-                          ),
-                          const SizedBox(height: 10),
-                          IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _buildKpiTile(
-                                    title: 'active_offers'.tr,
-                                    value: '$activeOffers',
-                                    caption: _isArabic ? 'قيد المتابعة' : 'In progress',
-                                    icon: Icons.local_offer_outlined,
-                                    color: _purple,
-                                    onTap: () {
-                                      if (Get.isRegistered<DashboardController>()) {
-                                        Get.find<DashboardController>().changeIndex(2);
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildKpiTile(
-                                    title: 'completed'.tr,
-                                    value: '$completedThisMonth',
-                                    caption: 'this_month'.tr,
-                                    icon: Icons.check_circle_outline_rounded,
-                                    color: _green,
-                                    onTap: () => Get.toNamed(AppRoutes.manageOffers),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    }),
+                    if (!isDesktopWeb(context)) kpis,
 
                     const SizedBox(height: 18),
 
                     // 3. New Customer Requests Feed
-                    _buildNewRequestsSection(requestsController),
+                    _buildNewRequestsSection(context, requestsController),
                   ],
                 ),
               ),
@@ -599,7 +611,7 @@ class SupplierHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNewRequestsSection(RequestsController requestsController) {
+  Widget _buildNewRequestsSection(BuildContext context, RequestsController requestsController) {
     return Obx(() {
       if (requestsController.isLoading.value &&
           requestsController.availableRequests.isEmpty) {
@@ -612,7 +624,8 @@ class SupplierHomeScreen extends StatelessWidget {
       }
 
       final requests = requestsController.availableRequests;
-      final displayRequests = requests.take(4).toList();
+      final displayRequests = requests.take(isDesktopWeb(context) ? 6 : 4).toList();
+      final rows = CardRows(context, displayRequests.length);
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,9 +747,9 @@ class SupplierHomeScreen extends StatelessWidget {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: displayRequests.length,
+              itemCount: rows.length,
               separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) => _buildRequestCard(displayRequests[index]),
+              itemBuilder: rows.builder((context, index) => _buildRequestCard(displayRequests[index])),
             ),
         ],
       );

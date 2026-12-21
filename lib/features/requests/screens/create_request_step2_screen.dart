@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_request_controller.dart';
+import '../../../core/web/web_shell.dart';
+import 'create_request_web.dart';
 import '../../../../core/models/libya_location_model.dart';
 import '../../../../core/widgets/libya_location_picker.dart';
 import '../../../../core/widgets/searchable_dropdown_field.dart';
@@ -23,6 +25,7 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopWeb(context)) return _web();
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: _buildAppBar(),
@@ -86,6 +89,42 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
         ],
       ),
     );
+  }
+
+  Widget _web() {
+    Widget part(String title, Widget card) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [_buildFormHeader(title), card],
+        );
+    final main = [
+      RequestColumns(
+        first: [part('1. ${_tr('vehicle_specs', 'Vehicle Specifications', 'مواصفات السيارة')}', _buildVehicleSpecsCard())],
+        second: [
+          part('2. ${_tr('spare_part_req', 'Part Details', 'تفاصيل قطعة الغيار')}', _buildPartSpecsCard()),
+          part('3. ${_tr('delivery_location', 'Delivery Location & Phone', 'موقع التوصيل ورقم الهاتف')}', _buildDeliveryCard()),
+        ],
+      ),
+    ];
+    final side = [
+      part('4. ${_tr('car_photo', 'Car Photo', 'صورة السيارة')} (${_tr('optional', 'Optional', 'اختياري')})',
+          _buildPhotoUploadCard()),
+      _buildProTipBannerCard(),
+    ];
+    return Obx(() => RequestStepWeb(
+          step: 2,
+          title: _tr('review_edit_details', 'Review & Edit Details', 'تعديل وتفاصيل الطلب'),
+          subtitle: controller.hasAcceptedSuggestions.value
+              ? _tr('suggestions_verify_desc', 'Verify AI suggestions below before continuing.', 'تحقق من بيانات الذكاء الاصطناعي أدناه قبل المتابعة.')
+              : _tr('fill_form_manually_desc', 'Fill vehicle and part details manually below.', 'قم بتعبئة تفاصيل السيارة والقطعة أدناه.'),
+          main: main,
+          side: side,
+          backLabel: _tr('back', 'Back', 'رجوع'),
+          onBack: controller.previousStep,
+          nextLabel: _tr('next_step', 'Next Step', 'الخطوة التالية'),
+          onNext: _next,
+          ready: controller.isStep2Valid,
+        ));
   }
 
   Widget _buildWizardStepsHeader() {
@@ -205,12 +244,14 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
       color: const Color(0xFFE2E8F0),
       child: Stack(
         children: [
-          Container(
-            width: Get.width * 0.66,
-            height: 3.5,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+          FractionallySizedBox(
+            widthFactor: 0.66,
+            child: Container(
+              height: 3.5,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFFFF7A00), Color(0xFFEA580C)],
+                ),
               ),
             ),
           ),
@@ -522,7 +563,6 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
                   )
                 : null;
             return LibyaLocationPicker(
-              key: ValueKey('${controller.selectedRegion.value}_${controller.selectedCity.value}'),
               initialValue: initialLoc,
               isRequired: true,
               onChanged: (loc) {
@@ -611,6 +651,7 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
           onTap: () => controller.pickCarPhoto(),
           borderRadius: BorderRadius.circular(6),
           child: Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
               color: const Color(0xFFEFF6FF),
@@ -1021,6 +1062,24 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
         ));
   }
 
+  /// Says what is missing instead of a silent grey button.
+  void _next() {
+    final missing = controller.step2Missing;
+    if (missing == null) {
+      controller.nextStep();
+    } else {
+      Get.snackbar(
+        _tr('incomplete_form', 'Incomplete form', 'بيانات ناقصة'),
+        missing,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF0F172A),
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 3),
+      );
+    }
+  }
+
   Widget _buildBottomActions() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -1058,22 +1117,7 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
                   height: 44,
                   child: ElevatedButton(
                     // Always tappable: when something is missing, say what instead of a silent grey button.
-                    onPressed: () {
-                      final missing = controller.step2Missing;
-                      if (missing == null) {
-                        controller.nextStep();
-                      } else {
-                        Get.snackbar(
-                          _tr('incomplete_form', 'Incomplete form', 'بيانات ناقصة'),
-                          missing,
-                          snackPosition: SnackPosition.BOTTOM,
-                          backgroundColor: const Color(0xFF0F172A),
-                          colorText: Colors.white,
-                          margin: const EdgeInsets.all(12),
-                          duration: const Duration(seconds: 3),
-                        );
-                      }
-                    },
+                    onPressed: _next,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: isValid ? const Color(0xFFFF7A00) : const Color(0xFFCBD5E1),
                       foregroundColor: Colors.white,

@@ -1,9 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_offer_controller.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
+import 'package:spurgo/core/utils/local_photo.dart';
 
 class CreateOfferStep1Screen extends GetView<CreateOfferController> {
   const CreateOfferStep1Screen({super.key});
@@ -138,14 +138,16 @@ class CreateOfferStep1Screen extends GetView<CreateOfferController> {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              width: Get.width * 0.25,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFF7A00),
-                borderRadius: BorderRadius.only(
-                  topRight: Radius.circular(2),
-                  bottomRight: Radius.circular(2),
+            child: FractionallySizedBox(
+              widthFactor: 0.25,
+              child: Container(
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF7A00),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(2),
+                    bottomRight: Radius.circular(2),
+                  ),
                 ),
               ),
             ),
@@ -310,7 +312,7 @@ class CreateOfferStep1Screen extends GetView<CreateOfferController> {
               ),
             ],
             image: DecorationImage(
-              image: FileImage(File(controller.selectedImages.first)),
+              image: localPhoto(controller.selectedImages.first),
               fit: BoxFit.cover,
             ),
           ),
