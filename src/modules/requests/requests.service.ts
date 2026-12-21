@@ -235,7 +235,6 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
     target.status = status;
     target.respondedAt = new Date();
     await this.targetsRepository.save(target);
-    await this.usersService.award(supplierId, 'decline', { requestId });
 
     // Every store declined and nobody offered: an agent has to add stores.
     const remaining = await this.targetsRepository.count({
@@ -263,7 +262,6 @@ export class RequestsService implements OnModuleInit, OnModuleDestroy {
     target.status = TargetStatus.OFFERED;
     target.respondedAt = new Date();
     await this.targetsRepository.save(target);
-    await this.usersService.award(supplierId, 'offer', { requestId });
     // Trigger immediate incentive nudge to other pending stores (client doc §5)
     void this.nudgeTick();
   }

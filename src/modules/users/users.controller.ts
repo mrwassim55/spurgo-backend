@@ -96,21 +96,6 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles(UserRole.ADMIN)
-  @Post('points/add')
-  async addPoints(@Request() req, @Body('amount') amount: number) {
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('Invalid token payload');
-    }
-    if (amount === undefined || amount <= 0) {
-      throw new BadRequestException('Valid amount is required');
-    }
-    const user = await this.usersService.addPoints(req.user.id, amount);
-    const { password: _, ...userWithoutPassword } = user;
-    return userWithoutPassword;
-  }
-
-  @UseGuards(AuthGuard('jwt'), RolesGuard)
   @RequirePermissions('users', 'staff', 'permissions', 'reports', 'requests')
   @Get('admin/users')
   async getAllUsers(
@@ -189,15 +174,15 @@ export class UsersController {
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @RequirePermissions('settings')
-  @Get('admin/points-config')
-  async getPointsConfig() {
+  @Get('admin/points-config') // old name: holds every admin setting (trial, shop hours, nudges)
+  async getSettings() {
     return this.usersService.getSettings();
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @RequirePermissions('settings')
   @Post('admin/points-config')
-  async updatePointsConfig(@Body() body: Record<string, any>) {
+  async updateSettings(@Body() body: Record<string, any>) {
     return this.usersService.updateSettings(body);
   }
 
@@ -228,18 +213,6 @@ export class UsersController {
   @Post('admin/custom-texts/reset')
   async resetCustomTexts(@Query('lang') lang?: string) {
     return this.usersService.resetCustomTexts(lang || 'ar');
-  }
-
-  @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @RequirePermissions('users')
-  @Post('admin/users/:id/points')
-  async updatePoints(@Param('id') id: string, @Body('points') points: number) {
-    if (points === undefined || points < 0) {
-      throw new BadRequestException('Points must be a positive number');
-    }
-    const user = await this.usersService.updatePoints(id, points);
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)

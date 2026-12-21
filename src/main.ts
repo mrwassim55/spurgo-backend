@@ -32,6 +32,7 @@ async function bootstrap() {
     next();
   });
   app.useBodyParser('json', { limit: '10mb' }); // base64 photos for /ai/analyze-part
+  app.use(require('compression')()); // the proxy in front doesn't compress; the web app alone goes from 5.5 MB to ~1.5 MB
   // Serve static uploaded files locally
   const express = require('express');
   app.use('/uploads', express.static(uploadsDir));
@@ -47,6 +48,16 @@ async function bootstrap() {
   }
   if (hasAdmin) {
     app.use(express.static(adminDistDir, { index: !hasLanding }));
+  }
+
+  // Flutter web app (built by front/tool/build_web.sh) at /app. It routes with "#", so its static files are enough.
+  // Before the landing's catch-all below, which would otherwise answer /app/* with the landing page.
+  const webAppDir = path.join(process.cwd(), 'web-dist');
+  if (fs.existsSync(webAppDir)) {
+    // dotfiles: Flutter loads its (public) config from assets/.env.prod.
+    app.use('/app', express.static(webAppDir, { dotfiles: 'allow' }));
+    // A missing asset must be a 404 (never the landing's HTML); a mistyped page goes back to the app.
+    app.use('/app', (req: any, res: any) => (path.extname(req.path) ? res.sendStatus(404) : res.redirect(302, '/app/')));
   }
 
   app.setGlobalPrefix('api');

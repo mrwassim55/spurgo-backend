@@ -106,7 +106,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
     group: 'users',
     groupLabelAr: 'المستخدمون والصلاحيات',
     labelAr: 'دليل المستخدمين',
-    descriptionAr: 'استعراض جميع المستخدمين وإدارة نقاطهم وحالاتهم.',
+    descriptionAr: 'استعراض جميع المستخدمين وإدارة حالاتهم.',
   },
   {
     key: 'verify_suppliers',
@@ -143,7 +143,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
     group: 'finance',
     groupLabelAr: 'المالية',
     labelAr: 'الأسعار والباقات',
-    descriptionAr: 'إنشاء وتعديل باقات النقاط والاشتراكات.',
+    descriptionAr: 'إنشاء وتعديل أسعار البحث والباقات.',
   },
   {
     key: 'payment_gateway',
@@ -187,7 +187,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
     group: 'system',
     groupLabelAr: 'النظام',
     labelAr: 'إعدادات النظام',
-    descriptionAr: 'ضبط قواعد النقاط، فترات التجربة، وساعات العمل.',
+    descriptionAr: 'ضبط فترات التجربة وساعات العمل.',
   },
   {
     key: 'texts',

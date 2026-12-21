@@ -43,13 +43,16 @@ describe('PaymentsService', () => {
       findOne: jest.fn(async () => ({ id: 'u-1', email: 'u@x.y', phoneNumber: '+218912345678' })),
       update: jest.fn(),
     };
-    users = { addLedger: jest.fn(), award: jest.fn() };
+    users = { addLedger: jest.fn() };
     notifications = { notify: jest.fn(async () => ({})) };
     fetchMock = jest.fn();
     global.fetch = fetchMock as any;
     const planRepo: any = {
       findOne: async ({ where }: any) =>
-        where.planId === 'search_smart' ? { planId: 'search_smart', price: 20, points: 50, isActive: true } : null,
+        ({
+          search_smart: { planId: 'search_smart', price: 20, points: 50, isActive: true },
+          basic: { planId: 'basic', price: 25, points: 50, isActive: true },
+        })[where.planId as string] ?? null,
     };
     service = new PaymentsService(
       txRepo, planRepo, userRepo, notifications, { get: (k: string) => env[k] } as any, users,
@@ -63,17 +66,19 @@ describe('PaymentsService', () => {
     expect(tx.status).toBe(PaymentStatus.COMPLETED);
     expect(users.addLedger).toHaveBeenCalledTimes(1);
     expect(users.addLedger).toHaveBeenCalledWith('u-1', 50, 'purchase', { ref: REF });
-    expect(users.award).toHaveBeenCalledWith('u-1', 'paid', { ref: REF });
   };
   const expectNotPaid = () => {
     expect(tx.status).not.toBe(PaymentStatus.COMPLETED);
     expect(users.addLedger).not.toHaveBeenCalled();
-    expect(users.award).not.toHaveBeenCalled();
   };
 
   describe('initiate', () => {
     it('rejects an unknown plan', async () => {
       await expect(service.initiatePayment('u-1', 'nope')).rejects.toThrow(/not found/);
+    });
+
+    it('refuses a retired points package', async () => {
+      await expect(service.initiatePayment('u-1', 'basic')).rejects.toThrow(/not found/);
     });
 
     it('sandbox: returns the test page, under /api', async () => {
@@ -237,7 +242,7 @@ describe('PaymentsService', () => {
     });
 
     it('reopens the payment if crediting fails, so it can be retried', async () => {
-      users.award.mockRejectedValueOnce(new Error('db down'));
+      users.addLedger.mockRejectedValueOnce(new Error('db down'));
       await expect(service.verifyTransaction(REF, 'u-1', CARD)).rejects.toThrow('db down');
       expect(tx.status).toBe(PaymentStatus.PENDING);
     });

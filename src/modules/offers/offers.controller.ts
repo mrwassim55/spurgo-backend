@@ -42,10 +42,10 @@ export class OffersController {
     return this.offersService.findByRequest(requestId, req.user);
   }
 
-  // 200 = store contact visible; 402 = { plans, pointsCost } to pay or spend points.
+  // 200 = store contact visible; 402 = { plans } to pay for.
   @Post(':id/unlock')
-  unlock(@Param('id') id: string, @Body('method') method: string, @Request() req) {
-    return this.offersService.unlock(id, req.user, method);
+  unlock(@Param('id') id: string, @Request() req) {
+    return this.offersService.unlock(id, req.user);
   }
 
   @Post(':id/complete')

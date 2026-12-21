@@ -3,6 +3,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { InAppPopup, PopupTargetPage, PopupTargetRole } from './entities/popup.entity';
 
+const STORE_ALERT = {
+  titleAr: 'تنبيه للمتاجر: سارع بالرد لتكسب العميل! ⭐',
+  titleEn: 'Store Alert: Reply quickly to win the customer! ⭐',
+  messageAr: 'كل رد سريع على الطلب يزيد فرصتك في إتمام البيع.',
+  messageEn: 'Every fast reply to a request raises your chance of closing the sale.',
+};
+
 @Injectable()
 export class PopupsService {
   constructor(
@@ -12,6 +19,11 @@ export class PopupsService {
 
   async onModuleInit() {
     await this.seedDefaultPopupsIfEmpty();
+    // Databases seeded before points were removed still carry the old text (a title the admin changed is left alone).
+    await this.popupsRepo.update(
+      { titleAr: 'تنبيه للمتاجر: سارع بالرد لكسب النقاط! ⭐' },
+      { titleAr: STORE_ALERT.titleAr, titleEn: STORE_ALERT.titleEn, messageAr: STORE_ALERT.messageAr, messageEn: STORE_ALERT.messageEn },
+    );
   }
 
   private async seedDefaultPopupsIfEmpty() {
@@ -50,10 +62,7 @@ export class PopupsService {
         isActive: true,
       },
       {
-        titleAr: 'تنبيه للمتاجر: سارع بالرد لكسب النقاط! ⭐',
-        titleEn: 'Store Alert: Respond quickly to earn points! ⭐',
-        messageAr: 'كل رد سريع أو قبول للطلب يمنح متجرك نقاطاً ومكافآت لرفع تصنيفك وأولويتك في شبكة سبورجو.',
-        messageEn: 'Every fast quote or acceptance awards points that boost your store priority in the Spurgo network.',
+        ...STORE_ALERT,
         targetPage: 'all',
         targetRole: 'supplier',
         type: 'alert',

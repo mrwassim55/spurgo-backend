@@ -27,6 +27,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/landing-dist ./landing-dist
 COPY --from=builder /app/admin-dist ./admin-dist
+COPY --from=builder /app/web-dist ./web-dist
 COPY --from=builder /app/uploads ./uploads
 
 RUN mkdir -p /app/data /app/uploads

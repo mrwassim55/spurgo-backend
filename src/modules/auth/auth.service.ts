@@ -133,7 +133,7 @@ export class AuthService implements OnApplicationBootstrap {
         'avatar',
       ]),
       role: role === UserRole.SUPPLIER ? UserRole.SUPPLIER : UserRole.CUSTOMER,
-      points: 0, // signup points are awarded through the ledger on verification
+      points: 0,
     };
 
     // Generate 6-digit OTP
@@ -342,8 +342,6 @@ export class AuthService implements OnApplicationBootstrap {
       user.trialEndsAt = new Date(Date.now() + trialHours * 3600_000);
     }
     const savedUser = await this.usersRepository.save(user);
-    await this.usersService.award(savedUser.id, 'signup');
-    savedUser.points = (await this.usersService.findById(savedUser.id)).points;
 
     // Clean up verification record
     await this.emailVerificationRepository.delete({ email: normalizedEmail });

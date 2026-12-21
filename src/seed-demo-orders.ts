@@ -206,7 +206,7 @@ export async function seedDemoOrders(ds: DataSource, opts: { clean?: boolean; if
             notice(store, NotificationType.SALE_CONFIRMED, 'تم تأكيد البيع',
               `أكد العميل شراء القطعة لطلب ${ref}. يمكنك الآن طلب تقييم من العميل.`, offer.completedAt!, id, offer.id),
             notice(customer, NotificationType.RATE_REQUEST, 'كيف كانت تجربتك؟',
-              `قيّم تجربتك مع ${displayName(store)} لطلب ${ref} واحصل على نقاط.`, offer.ratingRequestedAt!, id, offer.id),
+              `قيّم تجربتك مع ${displayName(store)} لطلب ${ref}.`, offer.ratingRequestedAt!, id, offer.id),
           );
         }
         if (rated) {

@@ -40,6 +40,9 @@ export interface GatewaySettingsInput {
 // T-Lync receipt gateway_name values.
 const GATEWAY_NAMES: Record<string, string> = { edfaly: 'إدفع لي', sadad: 'سداد', tadawul: 'تداول' };
 
+// Points packages are retired: their rows stay in the table but are never listed or sold.
+const isPointsPack = (p: PaymentPlan) => p.points > 0 && !p.planId.startsWith('search_');
+
 const TEST_CARD = { phone: '091-1234567', identityCard: '666666', otp: '6666' };
 const isTestCard = (d?: { otp?: string; identityCard?: string }) =>
   String(d?.otp ?? '').trim() === TEST_CARD.otp && String(d?.identityCard ?? '').trim() === TEST_CARD.identityCard;
@@ -84,7 +87,6 @@ export class PaymentsService implements OnModuleInit {
 
   async onModuleInit() {
     await this.loadGatewaySettings().catch((e) => this.logger.warn(`Gateway settings not loaded: ${e.message}`));
-    await this.seedDefaultPlansIfNeeded();
     await this.seedSearchPlansIfMissing();
     if (this.sandbox) {
       this.logger.warn('Payments are in SANDBOX mode: the test card completes payments without charging anyone');
@@ -166,71 +168,6 @@ export class PaymentsService implements OnModuleInit {
       }
     } catch (e: any) {
       this.logger.warn(`Search plans seed warning: ${e.message}`);
-    }
-  }
-
-  private async seedDefaultPlansIfNeeded() {
-    try {
-      const defaultPointsPlans = [
-        {
-          planId: 'basic',
-          nameEn: '50 Points Package',
-          nameAr: 'باقة 50 نقطة',
-          price: 25,
-          currency: 'LYD',
-          points: 50,
-          isPopular: false,
-          isActive: true,
-          featuresEn: ['50 instant reward points added', 'Enables unlocking 2 store contacts', 'Valid with no expiration date'],
-          featuresAr: ['إضافة 50 نقطة فورية لرصيد المحفظة', 'تتيح فتح بيانات التواصل لمتجرين إضافيين', 'صالحة لجميع الخدمات وبدون تاريخ انتهاء'],
-          sortOrder: 3,
-        },
-        {
-          planId: 'pro',
-          nameEn: '120 Points Package',
-          nameAr: 'باقة 120 نقطة',
-          price: 50,
-          currency: 'LYD',
-          points: 120,
-          isPopular: true,
-          isActive: true,
-          featuresEn: ['120 points added (includes 20 bonus)', 'Enables unlocking 5 store contacts', 'Priority support and store alerts'],
-          featuresAr: ['إضافة 120 نقطة (شاملة 20 نقطة مكافأة)', 'تتيح فتح بيانات التواصل لـ 5 متاجر', 'أولوية الدعم الفني وسرعة الردود'],
-          sortOrder: 4,
-        },
-        {
-          planId: 'elite',
-          nameEn: '300 Points Package',
-          nameAr: 'باقة 300 نقطة',
-          price: 100,
-          currency: 'LYD',
-          points: 300,
-          isPopular: false,
-          isActive: true,
-          featuresEn: ['300 points added (includes 50 bonus)', 'Enables unlocking 12 store contacts', 'Best value for workshops & companies'],
-          featuresAr: ['إضافة 300 نقطة (شاملة 50 نقطة مكافأة)', 'تتيح فتح بيانات التواصل لـ 12 متجراً', 'أفضل توفير وقيمة للورش والمستخدم الدائم'],
-          sortOrder: 5,
-        },
-      ];
-
-      for (const planData of defaultPointsPlans) {
-        const existing = await this.planRepository.findOne({ where: { planId: planData.planId } });
-        if (!existing) {
-          await this.planRepository.save(this.planRepository.create(planData));
-        } else if (existing.currency === 'USD' || !existing.currency || existing.price < 1 || existing.price === 9.99 || existing.price === 19.99 || existing.price === 39.99) {
-          existing.nameAr = planData.nameAr;
-          existing.nameEn = planData.nameEn;
-          existing.price = planData.price;
-          existing.currency = 'LYD';
-          existing.points = planData.points;
-          existing.sortOrder = planData.sortOrder;
-          existing.featuresAr = planData.featuresAr;
-          existing.featuresEn = planData.featuresEn;
-          await this.planRepository.save(existing);
-        }
-      }
-    } catch (e: any) {
-      this.logger.warn(`Default plans seed check warning: ${e.message}`);
     }
   }
 
@@ -346,52 +283,27 @@ export class PaymentsService implements OnModuleInit {
       where: { isActive: true },
       order: { sortOrder: 'ASC', createdAt: 'ASC' },
     });
-    // Sanitize any legacy records to ensure Libyan Dinar (LYD) currency and clean prices
     for (const p of plans) {
-      if (p.currency === 'USD' || !p.currency || p.price === 9.99 || p.price === 19.99 || p.price === 39.99) {
-        p.currency = 'LYD';
-        if (p.planId === 'basic') {
-          p.nameAr = 'باقة 50 نقطة';
-          p.nameEn = '50 Points Package';
-          p.price = 25;
-          p.points = 50;
-          p.sortOrder = 3;
-        } else if (p.planId === 'pro') {
-          p.nameAr = 'باقة 120 نقطة';
-          p.nameEn = '120 Points Package';
-          p.price = 50;
-          p.points = 120;
-          p.sortOrder = 4;
-        } else if (p.planId === 'elite') {
-          p.nameAr = 'باقة 300 نقطة';
-          p.nameEn = '300 Points Package';
-          p.price = 100;
-          p.points = 300;
-          p.sortOrder = 5;
-        }
-        await this.planRepository.save(p).catch(() => {});
-      }
       if (!Array.isArray(p.featuresAr)) p.featuresAr = p.featuresAr ? [p.featuresAr] : [];
       if (!Array.isArray(p.featuresEn)) p.featuresEn = p.featuresEn ? [p.featuresEn] : [];
     }
-    return plans.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return plans.filter((p) => !isPointsPack(p));
   }
 
   async getAllPlansForAdmin(): Promise<PaymentPlan[]> {
-    return this.planRepository.find({
-      order: { sortOrder: 'ASC', createdAt: 'ASC' },
-    });
+    const plans = await this.planRepository.find({ order: { sortOrder: 'ASC', createdAt: 'ASC' } });
+    return plans.filter((p) => !isPointsPack(p));
   }
 
   async createPlan(data: Partial<PaymentPlan>): Promise<PaymentPlan> {
-    if (!data.planId || !data.nameEn || !data.nameAr || data.price === undefined || data.points === undefined) {
-      throw new BadRequestException('planId, nameEn, nameAr, price, and points are required');
+    if (!data.planId || !data.nameEn || !data.nameAr || data.price === undefined) {
+      throw new BadRequestException('planId, nameEn, nameAr, and price are required');
     }
     const existing = await this.planRepository.findOne({ where: { planId: data.planId } });
     if (existing) {
       throw new BadRequestException(`Plan with planId '${data.planId}' already exists`);
     }
-    const plan = this.planRepository.create(data);
+    const plan = this.planRepository.create({ ...data, points: 0 });
     return this.planRepository.save(plan);
   }
 
@@ -431,15 +343,15 @@ export class PaymentsService implements OnModuleInit {
       where: { planId: planId?.toLowerCase() },
     });
 
-    // Price and points always come from the DB plan; client-sent amounts are ignored (they were tamperable).
-    if (!dbPlan || !dbPlan.isActive) {
+    // The price always comes from the DB plan; client-sent amounts are ignored (they were tamperable).
+    if (!dbPlan || !dbPlan.isActive || isPointsPack(dbPlan)) {
       throw new BadRequestException(`Plan '${planId}' not found`);
     }
     await this.ensureFreshGatewaySettings();
     if (!this.payNetToken && !this.sandbox) {
       throw new ServiceUnavailableException('خدمة الدفع غير متاحة حالياً');
     }
-    const { points, price: amountLYD, nameEn: planNameEn, nameAr: planNameAr } = dbPlan;
+    const { price: amountLYD, nameEn: planNameEn, nameAr: planNameAr } = dbPlan;
 
     const rawPhone = (customPhone || user.phoneNumber || (this.sandbox ? TEST_CARD.phone : '')).trim();
     // Normalize Libyan mobile numbers for T-Lync (strip hyphens/spaces/+218 → 09XXXXXXXX)
@@ -458,7 +370,7 @@ export class PaymentsService implements OnModuleInit {
         customRef,
         user,
         amount: amountLYD,
-        pointsCredited: points,
+        pointsCredited: 0,
         planId: dbPlan.planId,
         paymentMethod: chosenMethod,
         status: PaymentStatus.PENDING,
@@ -531,7 +443,7 @@ export class PaymentsService implements OnModuleInit {
       customRef,
       checkoutUrl,
       amount: amountLYD,
-      points,
+      points: 0,
       planNameEn,
       planNameAr,
       paymentMethod: chosenMethod,
@@ -644,7 +556,6 @@ export class PaymentsService implements OnModuleInit {
       if (transaction.pointsCredited > 0) {
         await this.usersService.addLedger(user.id, transaction.pointsCredited, 'purchase', { ref });
       }
-      await this.usersService.award(user.id, 'paid', { ref }); // "10 points after a paid subscription"
       await this.userRepository.update(user.id, {
         activePlan: transaction.planId,
         activePlanStatus: PaymentStatus.COMPLETED,
@@ -661,7 +572,7 @@ export class PaymentsService implements OnModuleInit {
       user.id,
       NotificationType.PAYMENT_SUCCESS,
       'تم الدفع بنجاح',
-      `تم تأكيد دفع ${transaction.amount} د.ل عبر ${GATEWAY_NAMES[String(transaction.paymentMethod).toLowerCase()] || 'بوابة الدفع'}.${transaction.pointsCredited > 0 ? ` أُضيفت ${transaction.pointsCredited} نقطة إلى محفظتك.` : ''}`,
+      `تم تأكيد دفع ${transaction.amount} د.ل عبر ${GATEWAY_NAMES[String(transaction.paymentMethod).toLowerCase()] || 'بوابة الدفع'}.`,
       {
         customRef: ref,
         points: String(transaction.pointsCredited),

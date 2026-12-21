@@ -222,9 +222,9 @@ export class OffersService {
     return this.maskAll(offers, viewer);
   }
 
-  // Unlock (client doc §3, §7.4): trial -> paid search credit -> points -> 402 ----------------
+  // Unlock (client doc §3, §7.4): trial -> paid search (10 LYD) credit -> 402 ----------------
 
-  async unlock(offerId: string, viewer: Viewer, method?: string) {
+  async unlock(offerId: string, viewer: Viewer) {
     const offer = await this.offersRepository.findOne({
       where: { id: offerId },
       relations: ['supplier', 'request'],
@@ -258,26 +258,19 @@ export class OffersService {
       alreadyUnlocked: !!existing,
       trialActive: isTrialActive(user.trialEndsAt, settings),
       hasCredit: !!credit,
-      wantsPoints: method === 'points',
-      points: user.points,
-      cost: settings.consumptionRate,
     });
 
     if (decision === 'payment_required') {
       const plans = await this.plansRepository.find({
-        where: [
-          { planId: In(SEARCH_PLANS), isActive: true },
-          { planId: Like('search_%'), isActive: true },
-        ],
-        order: { sortOrder: 'ASC', createdAt: 'ASC' },
+        where: { planId: 'search_normal', isActive: true },
       });
       throw new HttpException(
         {
           statusCode: HttpStatus.PAYMENT_REQUIRED,
           message: 'PAYMENT_REQUIRED',
           plans,
-          pointsCost: settings.consumptionRate,
-          points: user.points,
+          pointsCost: 0, // zeros hide the points button in app versions that still have it
+          points: 0,
           trialEndsAt: user.trialEndsAt,
           shopOpenHour: settings.shopOpenHour,
           shopCloseHour: settings.shopCloseHour,
@@ -304,11 +297,6 @@ export class OffersService {
             { usedAt: new Date(), usedForOfferId: offerId },
           );
           if (!used.affected) throw new BadRequestException('Search credit already used, try again');
-        } else if (decision === 'points') {
-          await this.usersService.spendPoints(viewer.id, settings.consumptionRate, 'unlock', {
-            ref: offerId,
-            requestId: offer.request?.id,
-          });
         }
       } catch (e) {
         await this.unlocksRepository.remove(unlock);
@@ -363,11 +351,10 @@ export class OffersService {
     // Completing the request also stops store nudges.
     await this.requestsRepository.update(offer.request.id, { status: RequestStatus.COMPLETED });
     offer.request.status = RequestStatus.COMPLETED;
-    const earned = await this.usersService.award(offer.supplier.id, 'sale', { requestId: offer.request.id, ref: offer.id });
     if (isStaff(actor)) {
       await this.requestsService.addLog(offer.request.id, actor, 'system', 'أكد المندوب إتمام البيع');
     }
-    await this.notifySaleConfirmed(offer, isStaff(actor), earned?.amount ?? 0);
+    await this.notifySaleConfirmed(offer, isStaff(actor));
     return { ...offer, locked: false };
   }
 
@@ -384,11 +371,10 @@ export class OffersService {
         offer.request.user.id,
         NotificationType.RATE_REQUEST,
         'كيف كانت تجربتك؟',
-        `قيّم تجربتك مع ${displayName(offer.supplier)} لطلب #${requestRef(offer.request.id)} واحصل على نقاط.`,
+        `قيّم تجربتك مع ${displayName(offer.supplier)} لطلب #${requestRef(offer.request.id)}.`,
         { requestId: offer.request.id, offerId: offer.id },
       );
     }
-    await this.usersService.award(supplierId, 'rating_request', { requestId: offer.request.id, ref: offer.id });
     return offer;
   }
 
@@ -403,9 +389,6 @@ export class OffersService {
     offer.rating = value;
     offer.ratingComment = comment?.trim() || undefined;
     await this.offersRepository.save(offer);
-    const opts = { requestId: offer.request.id, ref: offer.id };
-    await this.usersService.award(customerId, 'customer_rating', opts);
-    await this.usersService.award(offer.supplier.id, 'rated', opts);
     await this.notificationsService.notify(
       offer.supplier.id,
       NotificationType.NEW_RATING,
@@ -416,7 +399,7 @@ export class OffersService {
     return offer;
   }
 
-  private async notifySaleConfirmed(offer: Offer, byAgent: boolean, points: number) {
+  private async notifySaleConfirmed(offer: Offer, byAgent: boolean) {
     const requestId = offer.request.id;
     const ref = `#${requestRef(requestId)}`;
     const data = { requestId, offerId: offer.id };
@@ -431,7 +414,7 @@ export class OffersService {
         offer.supplier.id,
         NotificationType.SALE_CONFIRMED,
         'تم تأكيد البيع',
-        `أكد العميل شراء القطعة لطلب ${ref}${points > 0 ? ` وحصلت على ${points} نقطة` : ''}. يمكنك الآن طلب تقييم من العميل.`,
+        `أكد العميل شراء القطعة لطلب ${ref}. يمكنك الآن طلب تقييم من العميل.`,
         data,
       ),
       byAgent && offer.request.user?.id

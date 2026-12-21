@@ -15,7 +15,7 @@ import { SystemConfig } from './entities/system-config.entity';
 import { AdminNotification } from './entities/admin-notification.entity';
 import { PointsEntry } from './entities/points-entry.entity';
 import { WorkshopMessage } from './entities/workshop-message.entity';
-import { AWARDS, AwardReason, DEFAULT_SETTINGS, SettingKey, Settings, sanitizeScrapyardCars } from './rules';
+import { DEFAULT_SETTINGS, SettingKey, Settings, sanitizeScrapyardCars } from './rules';
 import {
   AccessoryRequest,
   RequestStatus,
@@ -333,6 +333,8 @@ export class UsersService implements OnModuleInit {
     };
   }
 
+  // The points system is retired: nothing earns or spends points any more. Only a points package paid for
+  // before that and confirmed late still lands here, so the money stays on record.
   // Writes a ledger row and moves the balance. Idempotent per (user, reason, ref) when ref is given.
   async addLedger(
     userId: string,
@@ -360,47 +362,6 @@ export class UsersService implements OnModuleInit {
     return entry;
   }
 
-  // Awards the points configured for this reason (client doc §8). Same reason+ref is only paid once.
-  async award(
-    userId: string,
-    reason: AwardReason,
-    opts: { requestId?: string; ref?: string } = {},
-  ): Promise<PointsEntry | null> {
-    const settings = await this.getSettings();
-    const amount = settings[AWARDS[reason]];
-    return this.addLedger(userId, amount, reason, {
-      requestId: opts.requestId,
-      ref: opts.ref ?? opts.requestId ?? reason,
-    });
-  }
-
-  // Atomic spend: fails instead of going negative.
-  async spendPoints(
-    userId: string,
-    amount: number,
-    reason: string,
-    opts: { requestId?: string; ref?: string } = {},
-  ): Promise<void> {
-    const result = await this.usersRepository
-      .createQueryBuilder()
-      .update(User)
-      .set({ points: () => `points - ${Math.floor(amount)}` })
-      .where('id = :id AND points >= :amount', { id: userId, amount })
-      .execute();
-    if (!result.affected) {
-      throw new BadRequestException('Insufficient points');
-    }
-    await this.pointsRepository.save(
-      this.pointsRepository.create({
-        user: { id: userId } as User,
-        amount: -amount,
-        reason,
-        requestId: opts.requestId,
-        ref: opts.ref,
-      }),
-    );
-  }
-
   async getPointsHistory(userId: string): Promise<PointsEntry[]> {
     return this.pointsRepository.find({
       where: { user: { id: userId } },
@@ -419,23 +380,10 @@ export class UsersService implements OnModuleInit {
     return { paidSearches: txs.length, searchCredits: txs.filter((t) => !t.usedAt).length };
   }
 
-  async addPoints(id: string, amount: number): Promise<User> {
-    await this.addLedger(id, amount, 'admin');
-    return this.findById(id);
-  }
-
   async findAll(): Promise<User[]> {
     return this.usersRepository.find({
       order: { createdAt: 'DESC' },
     });
-  }
-
-  async updatePoints(id: string, points: number): Promise<User> {
-    const user = await this.findById(id);
-    const pointsNum =
-      typeof points === 'number' ? points : parseInt(String(points), 10);
-    await this.addLedger(id, pointsNum - user.points, 'admin');
-    return this.findById(id);
   }
 
   async getSystemStats(rangeDays = 14): Promise<any> {
@@ -450,6 +398,7 @@ export class UsersService implements OnModuleInit {
       where: { role: 'admin' as any },
     });
 
+    // Points are retired, but admin dashboards built before that still read these totals (here and in kpiStats).
     const pointsResult = await this.usersRepository
       .createQueryBuilder('user')
       .select('SUM(user.points)', 'totalPoints')
@@ -830,7 +779,6 @@ export class UsersService implements OnModuleInit {
       address: address || null,
       city: city || null,
       phoneNumber: phoneNumber || null,
-      points: 50, // default points
       isEmailVerified: true,
       isApproved: true,
       verificationStatus: 'approved',

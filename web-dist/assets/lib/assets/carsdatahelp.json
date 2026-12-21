@@ -1,0 +1,182 @@
+{
+  "_meta": {
+    "purpose": "Seed dataset for dependent ComboBoxes: Country -> Brand -> Model -> Year range. Approximate ~90% coverage of common brands per country. Year ranges are approximate generation spans, not exact per-trim years. Expand via manual entries and periodic verification (e.g. NHTSA vPIC API for USA).",
+    "year_format": "start-end ('present' = still in production as of 2026)",
+    "last_updated": "2026-07"
+  },
+  "USA": {
+    "brands": {
+      "Ford": {"models": {
+        "F-150": "1975-present", "Mustang": "1964-present", "Explorer": "1990-present",
+        "Escape": "2000-present", "Edge": "2006-present", "Ranger": "1982-present",
+        "Bronco": "1966-present", "Fusion": "2005-2020", "Focus": "1998-2018",
+        "Taurus": "1985-2019", "Expedition": "1996-present"
+      }},
+      "Chevrolet": {"models": {
+        "Silverado": "1998-present", "Malibu": "1964-present", "Equinox": "2004-present",
+        "Traverse": "2008-present", "Camaro": "1966-2024", "Tahoe": "1994-present",
+        "Suburban": "1934-present", "Impala": "1958-2020", "Cruze": "2008-2019",
+        "Blazer": "1969-present", "Corvette": "1953-present"
+      }},
+      "Chrysler": {"models": {
+        "300": "1998-present", "Pacifica": "2016-present", "Voyager": "2019-present",
+        "Town & Country": "1990-2016", "PT Cruiser": "2000-2010", "Sebring": "1995-2010"
+      }},
+      "Dodge": {"models": {
+        "Charger": "1966-present", "Challenger": "1970-present", "Durango": "1997-present",
+        "Journey": "2008-2020", "Grand Caravan": "1984-2020", "Dart": "2012-2016"
+      }},
+      "Jeep": {"models": {
+        "Wrangler": "1986-present", "Grand Cherokee": "1992-present", "Cherokee": "1974-present",
+        "Compass": "2006-present", "Renegade": "2014-present", "Gladiator": "2019-present",
+        "Patriot": "2006-2016"
+      }},
+      "RAM": {"models": {"1500": "2009-present", "2500": "2009-present", "3500": "2009-present", "ProMaster": "2013-present"}},
+      "GMC": {"models": {"Sierra": "1998-present", "Yukon": "1991-present", "Acadia": "2006-present", "Terrain": "2009-present", "Canyon": "2003-present"}},
+      "Cadillac": {"models": {"Escalade": "1998-present", "CTS": "2002-2019", "XT5": "2016-present", "ATS": "2012-2019", "CT5": "2019-present"}},
+      "Buick": {"models": {"Enclave": "2007-present", "Encore": "2012-present", "LaCrosse": "2004-2019", "Regal": "1973-2020"}},
+      "Lincoln": {"models": {"Navigator": "1997-present", "Continental": "1939-2020", "MKZ": "2006-2020", "Aviator": "2002-present", "Corsair": "2019-present"}},
+      "Tesla": {"models": {"Model S": "2012-present", "Model 3": "2017-present", "Model X": "2015-present", "Model Y": "2020-present", "Cybertruck": "2023-present"}},
+      "Rivian": {"models": {"R1T": "2021-present", "R1S": "2022-present"}},
+      "Lucid": {"models": {"Air": "2021-present", "Gravity": "2024-present"}},
+      "Pontiac": {"models": {"Firebird": "1967-2002", "Grand Am": "1973-2005", "G6": "2005-2010"}},
+      "Oldsmobile": {"models": {"Cutlass": "1961-1999", "Alero": "1998-2004"}},
+      "Hummer": {"models": {"H1": "1992-2006", "H2": "2002-2009", "H3": "2005-2010", "EV": "2021-present"}},
+      "Plymouth": {"models": {"Voyager": "1974-2000", "Barracuda": "1964-1974"}}
+    }
+  },
+  "JAPAN": {
+    "brands": {
+      "Toyota": {"models": {
+        "Corolla": "1966-present", "Camry": "1982-present", "RAV4": "1994-present",
+        "Land Cruiser": "1951-present", "Hilux": "1968-present", "Yaris": "1999-present",
+        "Prius": "1997-present", "Highlander": "2000-present", "Fortuner": "2004-present",
+        "Avalon": "1994-2022", "86/GR86": "2012-present", "Supra": "1978-2002 / 2019-present"
+      }},
+      "Honda": {"models": {
+        "Civic": "1972-present", "Accord": "1976-present", "CR-V": "1995-present",
+        "Pilot": "2002-present", "HR-V": "1998-present", "Fit/Jazz": "2001-present",
+        "Odyssey": "1994-present", "City": "1981-present"
+      }},
+      "Nissan": {"models": {
+        "Altima": "1992-present", "Sentra": "1982-present", "Rogue": "2007-present",
+        "Patrol": "1951-present", "Navara/Frontier": "1985-present", "Qashqai": "2006-present",
+        "Micra": "1982-present", "GT-R": "1969-2002 / 2007-present", "Maxima": "1981-2023"
+      }},
+      "Mazda": {"models": {"Mazda2": "1996-present", "Mazda3": "2003-present", "Mazda6": "2002-2021", "CX-5": "2012-present", "CX-9": "2006-present", "MX-5 Miata": "1989-present"}},
+      "Subaru": {"models": {"Impreza": "1992-present", "Outback": "1994-present", "Forester": "1997-present", "Legacy": "1989-present", "XV/Crosstrek": "2012-present", "WRX": "1992-present"}},
+      "Mitsubishi": {"models": {"Lancer": "1973-2017", "Outlander": "2001-present", "Pajero": "1982-2021", "ASX": "2010-present", "Triton/L200": "1978-present", "Eclipse Cross": "2017-present"}},
+      "Suzuki": {"models": {"Swift": "1983-present", "Vitara": "1988-present", "Jimny": "1970-present", "Alto": "1979-present", "Baleno": "1995-present", "Celerio": "2009-present"}},
+      "Lexus": {"models": {"RX": "1998-present", "ES": "1989-present", "IS": "1998-present", "LX": "1996-present", "NX": "2014-present", "GX": "2002-present"}},
+      "Infiniti": {"models": {"Q50": "2013-present", "QX60": "2012-present", "QX80": "2010-present", "G37": "2007-2013"}},
+      "Acura": {"models": {"TLX": "2014-present", "MDX": "2000-present", "RDX": "2006-present", "ILX": "2012-2022"}},
+      "Daihatsu": {"models": {"Terios": "1997-present", "Sirion": "1998-present", "Xenia": "2004-present"}},
+      "Isuzu": {"models": {"D-Max": "2002-present", "MU-X": "2013-present"}},
+      "Datsun": {"models": {"GO": "2013-2022", "redi-GO": "2016-2022"}}
+    }
+  },
+  "GERMANY": {
+    "brands": {
+      "Volkswagen": {"models": {
+        "Golf": "1974-present", "Passat": "1973-present", "Polo": "1975-present",
+        "Tiguan": "2007-present", "Jetta": "1979-present", "Touareg": "2002-present",
+        "Beetle": "1938-2019", "Atlas": "2017-present", "ID.4": "2020-present"
+      }},
+      "BMW": {"models": {
+        "3 Series": "1975-present", "5 Series": "1972-present", "X5": "1999-present",
+        "X3": "2003-present", "7 Series": "1977-present", "1 Series": "2004-present",
+        "X1": "2009-present", "M3": "1986-present", "i4": "2021-present"
+      }},
+      "Mercedes-Benz": {"models": {
+        "C-Class": "1993-present", "E-Class": "1953-present", "S-Class": "1972-present",
+        "GLC": "2015-present", "GLE": "1997-present", "A-Class": "1997-present",
+        "CLA": "2013-present", "G-Class": "1979-present"
+      }},
+      "Audi": {"models": {
+        "A3": "1996-present", "A4": "1994-present", "A6": "1994-present",
+        "Q5": "2008-present", "Q7": "2005-present", "A8": "1994-present", "Q3": "2011-present"
+      }},
+      "Porsche": {"models": {"911": "1963-present", "Cayenne": "2002-present", "Macan": "2014-present", "Panamera": "2009-present", "Taycan": "2019-present", "718 Boxster/Cayman": "1996-present"}},
+      "Opel": {"models": {"Astra": "1991-present", "Corsa": "1982-present", "Insignia": "2008-present", "Mokka": "2012-present"}},
+      "Smart": {"models": {"Fortwo": "1998-present", "Forfour": "2004-present"}}
+    }
+  },
+  "FRANCE": {
+    "brands": {
+      "Renault": {"models": {
+        "Clio": "1990-present", "Megane": "1995-present", "Captur": "2013-present",
+        "Duster": "2010-present", "Kadjar": "2015-2023", "Talisman": "2015-2022",
+        "Twingo": "1992-present", "Symbol/Logan": "1999-present"
+      }},
+      "Peugeot": {"models": {
+        "208": "2012-present", "308": "2007-present", "3008": "2009-present",
+        "508": "2010-present", "2008": "2013-present", "5008": "2009-present", "206/207": "1998-2014"
+      }},
+      "Citroën": {"models": {"C3": "2002-present", "C4": "2004-present", "C5": "2000-present", "Berlingo": "1996-present", "C-Elysee": "2012-present"}},
+      "DS Automobiles": {"models": {"DS3": "2010-present", "DS4": "2011-present", "DS7": "2017-present"}},
+      "Bugatti": {"models": {"Veyron": "2005-2015", "Chiron": "2016-present"}},
+      "Alpine": {"models": {"A110": "1961-1977 / 2017-present"}}
+    }
+  },
+  "SOUTH_KOREA": {
+    "brands": {
+      "Hyundai": {"models": {
+        "Elantra": "1990-present", "Sonata": "1985-present", "Tucson": "2004-present",
+        "Santa Fe": "2000-present", "Accent": "1994-present", "i10": "2007-present",
+        "i20": "2008-present", "Creta": "2014-present", "Palisade": "2018-present"
+      }},
+      "Kia": {"models": {
+        "Sportage": "1993-present", "Sorento": "2002-present", "Cerato/Forte": "1996-present",
+        "Rio": "2000-present", "Optima/K5": "2000-present", "Picanto": "2004-present",
+        "Seltos": "2019-present", "Soul": "2008-present"
+      }},
+      "Genesis": {"models": {"G70": "2017-present", "G80": "2016-present", "G90": "2008-present", "GV70": "2020-present", "GV80": "2020-present"}},
+      "SsangYong": {"models": {"Rexton": "2001-present", "Korando": "1983-present", "Tivoli": "2015-present", "Actyon": "2005-present"}},
+      "Daewoo": {"models": {"Lanos": "1997-2002", "Nubira": "1997-2003", "Matiz": "1998-2015"}}
+    }
+  },
+  "ITALY": {
+    "brands": {
+      "Fiat": {"models": {"500": "1957-1975 / 2007-present", "Panda": "1980-present", "Tipo": "1988-present", "Punto": "1993-2018", "Doblo": "2000-present"}},
+      "Alfa Romeo": {"models": {"Giulia": "1962-1978 / 2015-present", "Stelvio": "2016-present", "Giulietta": "2010-2020", "MiTo": "2008-2018"}},
+      "Lancia": {"models": {"Ypsilon": "1995-present", "Delta": "1979-2014"}},
+      "Ferrari": {"models": {"488": "2015-2019", "F8 Tributo": "2019-2022", "Roma": "2020-present", "SF90": "2019-present", "812 Superfast": "2017-2022"}},
+      "Lamborghini": {"models": {"Huracan": "2014-present", "Aventador": "2011-2022", "Urus": "2018-present"}},
+      "Maserati": {"models": {"Ghibli": "2013-present", "Levante": "2016-present", "Quattroporte": "1963-present", "GranTurismo": "2007-present"}},
+      "Abarth": {"models": {"595": "2007-present", "500": "2008-present"}}
+    }
+  },
+  "UK": {
+    "brands": {
+      "Land Rover": {"models": {"Range Rover": "1970-present", "Discovery": "1989-present", "Defender": "1983-2016 / 2020-present", "Evoque": "2011-present", "Freelander": "1997-2014"}},
+      "Jaguar": {"models": {"XE": "2015-present", "XF": "2007-present", "F-Pace": "2016-present", "F-Type": "2013-present", "E-Pace": "2017-present"}},
+      "Mini": {"models": {"Cooper": "2001-present", "Countryman": "2010-present", "Clubman": "2007-present"}},
+      "Aston Martin": {"models": {"DB11": "2016-present", "Vantage": "1972-present", "DBX": "2020-present"}},
+      "Bentley": {"models": {"Continental GT": "2003-present", "Bentayga": "2015-present", "Flying Spur": "2005-present"}},
+      "Rolls-Royce": {"models": {"Phantom": "1925-present", "Ghost": "2009-present", "Cullinan": "2018-present", "Wraith": "2013-2023"}},
+      "Vauxhall": {"models": {"Corsa": "1982-present", "Astra": "1991-present", "Insignia": "2008-present"}},
+      "MG": {"models": {"MG3": "2011-present", "MG5": "2012-present", "ZS": "2017-present", "HS": "2018-present"}},
+      "Lotus": {"models": {"Elise": "1996-2021", "Evora": "2009-2021", "Emira": "2021-present"}},
+      "McLaren": {"models": {"570S": "2015-2021", "720S": "2017-2022", "GT": "2019-present", "Artura": "2021-present"}}
+    }
+  },
+  "OTHERS": {
+    "brands": {
+      "Volvo": {"country": "Sweden", "models": {"XC90": "2002-present", "XC60": "2008-present", "S60": "2000-present", "V60": "2010-present", "XC40": "2017-present"}},
+      "Saab": {"country": "Sweden", "models": {"9-3": "1998-2012", "9-5": "1997-2012"}},
+      "SEAT": {"country": "Spain", "models": {"Ibiza": "1984-present", "Leon": "1999-present", "Ateca": "2016-present", "Arona": "2017-present"}},
+      "Skoda": {"country": "Czech Republic", "models": {"Octavia": "1996-present", "Fabia": "1999-present", "Superb": "2001-present", "Kodiaq": "2016-present", "Karoq": "2017-present"}},
+      "Dacia": {"country": "Romania", "models": {"Duster": "2010-present", "Sandero": "2007-present", "Logan": "2004-present"}},
+      "Proton": {"country": "Malaysia", "models": {"Saga": "1985-present", "X70": "2018-present", "Persona": "2007-present"}},
+      "Perodua": {"country": "Malaysia", "models": {"Myvi": "2005-present", "Axia": "2014-present", "Bezza": "2016-present"}},
+      "Tata": {"country": "India", "models": {"Nexon": "2017-present", "Harrier": "2019-present", "Tiago": "2016-present", "Safari": "1998-present"}},
+      "Mahindra": {"country": "India", "models": {"Scorpio": "2002-present", "XUV700": "2021-present", "Thar": "2010-present", "Bolero": "2000-present"}},
+      "Geely": {"country": "China", "models": {"Coolray": "2018-present", "Emgrand": "2009-present", "Azkarra": "2019-present"}},
+      "BYD": {"country": "China", "models": {"Atto 3": "2022-present", "Han": "2020-present", "Song": "2018-present", "Dolphin": "2021-present"}},
+      "Great Wall": {"country": "China", "models": {"Haval H6": "2011-present", "Poer": "2020-present"}},
+      "Chery": {"country": "China", "models": {"Tiggo": "2005-present", "Arrizo": "2013-present"}},
+      "Changan": {"country": "China", "models": {"CS35": "2012-present", "CS75": "2014-present"}},
+      "MG (China-owned/global)": {"country": "China/UK", "models": {"MG ZS": "2017-present", "MG5": "2012-present"}}
+    }
+  }
+}

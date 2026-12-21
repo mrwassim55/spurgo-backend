@@ -97,7 +97,6 @@ describe('AuthService - OTP Email Verification', () => {
           provide: UsersService,
           useValue: {
             getSettings: jest.fn().mockResolvedValue({ trialHours: 4 }),
-            award: jest.fn(),
             findById: jest.fn().mockResolvedValue({ points: 10 }),
           },
         },

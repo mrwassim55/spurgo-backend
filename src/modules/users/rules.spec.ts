@@ -15,16 +15,12 @@ describe('isTrialActive', () => {
 });
 
 describe('decideUnlock', () => {
-  const base = { alreadyUnlocked: false, trialActive: false, hasCredit: false, wantsPoints: false, points: 0, cost: 25 };
-  it('order: already > trial > credit > points', () => {
+  const base = { alreadyUnlocked: false, trialActive: false, hasCredit: false };
+  it('order: already > trial > paid search > must pay', () => {
     expect(decideUnlock({ ...base, alreadyUnlocked: true, trialActive: true })).toBe('already');
     expect(decideUnlock({ ...base, trialActive: true, hasCredit: true })).toBe('trial');
-    expect(decideUnlock({ ...base, hasCredit: true, wantsPoints: true, points: 99 })).toBe('credit');
-    expect(decideUnlock({ ...base, wantsPoints: true, points: 25 })).toBe('points');
-  });
-  it('points only when asked and affordable', () => {
-    expect(decideUnlock({ ...base, points: 99 })).toBe('payment_required');
-    expect(decideUnlock({ ...base, wantsPoints: true, points: 24 })).toBe('payment_required');
+    expect(decideUnlock({ ...base, hasCredit: true })).toBe('credit');
+    expect(decideUnlock(base)).toBe('payment_required');
   });
 });
 

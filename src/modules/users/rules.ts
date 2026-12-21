@@ -1,7 +1,5 @@
 // Every admin-tunable value, persisted in SystemConfig (key = setting name).
 export const DEFAULT_SETTINGS = {
-  signupPoints: 10,
-  consumptionRate: 25, // points needed to unlock one store contact
   trialHours: 4,
   shopOpenHour: 10, // Africa/Tripoli local time
   shopCloseHour: 16,
@@ -9,32 +7,10 @@ export const DEFAULT_SETTINGS = {
   nudgeMaxCount: 2,
   nudgeIntervalMinutes: 30,
   maxTargetStores: 0, // 0 = every matching store
-  // Points table (client doc §8 / §8.1)
-  'pts.customer.paid': 10,
-  'pts.customer.rating': 5,
-  'pts.store.decline': 5,
-  'pts.store.offer': 10,
-  'pts.store.sale': 25,
-  'pts.store.ratingRequest': 10,
-  'pts.store.rated': 5,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;
-
-// Ledger reason -> settings key holding its amount.
-export const AWARDS = {
-  signup: 'signupPoints',
-  paid: 'pts.customer.paid',
-  customer_rating: 'pts.customer.rating',
-  decline: 'pts.store.decline',
-  offer: 'pts.store.offer',
-  sale: 'pts.store.sale',
-  rating_request: 'pts.store.ratingRequest',
-  rated: 'pts.store.rated',
-} as const satisfies Record<string, SettingKey>;
-
-export type AwardReason = keyof typeof AWARDS;
 
 export function tripoliHour(now: Date): number {
   return Number(
@@ -57,20 +33,16 @@ export function isTrialActive(
   return h >= s.shopOpenHour && h < s.shopCloseHour;
 }
 
-export type UnlockDecision = 'already' | 'trial' | 'credit' | 'points' | 'payment_required';
+export type UnlockDecision = 'already' | 'trial' | 'credit' | 'payment_required';
 
 export function decideUnlock(o: {
   alreadyUnlocked: boolean;
   trialActive: boolean;
   hasCredit: boolean;
-  wantsPoints: boolean;
-  points: number;
-  cost: number;
 }): UnlockDecision {
   if (o.alreadyUnlocked) return 'already';
   if (o.trialActive) return 'trial';
   if (o.hasCredit) return 'credit';
-  if (o.wantsPoints && o.points >= o.cost) return 'points';
   return 'payment_required';
 }
 
