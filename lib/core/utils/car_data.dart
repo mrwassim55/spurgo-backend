@@ -1,6 +1,38 @@
 import 'package:get/get.dart';
 export 'vehicle_specs_data.dart';
 
+const List<String> allManufactureCountries = [
+  'Germany (European)',
+  'Japan (Asian)',
+  'USA (American)',
+  'South Korea (Asian)',
+  'Italy (European)',
+  'France (European)',
+  'UK (British)',
+  'China (Chinese)',
+  'Sweden (European)',
+  'Spain (European)',
+  'Czech Republic (European)',
+  'India (Asian)',
+  'Malaysia (Asian)',
+  'Russia (European)',
+  'Other',
+];
+
+const List<String> allPartCategories = [
+  'Engine Parts',
+  'Oils & Lubricants',
+  'Brake System',
+  'Suspension',
+  'Body Parts',
+  'Electrical',
+  'Transmission',
+  'Cooling & AC',
+  'Filters & Fluids',
+  'Accessories',
+  'Wheels & Tires',
+];
+
 final Map<String, List<String>> countryBrands = {
   'Germany (European)': [
     'Volkswagen', 'BMW', 'Mercedes-Benz', 'Audi', 'Porsche', 'Opel', 'Smart', 'Maybach', 'Alpina', 'Brabus',
@@ -55,7 +87,25 @@ final Map<String, List<String>> countryBrands = {
     'Foton', 'Brilliance', 'Soueast', 'Lifan', 'Zotye', 'Landwind', 'Roewe', 'MG', 'Maxus', 'Trumpchi',
     'Aion', 'Denza', 'Yangwang', 'Fang Cheng Bao', 'Avatr', 'Deepal', 'Voyah', 'M-Hero', 'IM Motors', 'Rising Auto',
     'Exeed', 'Jetour', 'iCar', 'Omoda', 'Jaecoo', 'Tank', 'Wey', 'Ora', 'Poer', 'Euler'
-  ]
+  ],
+  'Sweden (European)': [
+    'Volvo', 'Saab', 'Polestar', 'Koenigsegg', 'Lynk & Co'
+  ],
+  'Spain (European)': [
+    'SEAT', 'Cupra', 'Hispano Suiza'
+  ],
+  'Czech Republic (European)': [
+    'Skoda', 'Tatra'
+  ],
+  'India (Asian)': [
+    'Tata', 'Mahindra', 'Maruti Suzuki', 'Force Motors'
+  ],
+  'Malaysia (Asian)': [
+    'Proton', 'Perodua'
+  ],
+  'Russia (European)': [
+    'Lada', 'UAZ', 'GAZ', 'Moskvitch', 'Aurus'
+  ],
 };
 
 final Map<String, List<String>> brandArabicAliases = {
@@ -242,9 +292,33 @@ final Map<String, List<String>> brandModels = {
   'Skoda': ['Octavia', 'Fabia', 'Superb', 'Kodiaq', 'Karoq'],
   'Proton': ['Saga', 'X70', 'Persona'],
   'Perodua': ['Myvi', 'Axia', 'Bezza'],
-  'Tata': ['Nexon', 'Harrier', 'Tiago', 'Safari'],
-  'Mahindra': ['Scorpio', 'XUV700', 'Thar', 'Bolero'],
-  'Great Wall': ['Haval H6', 'Poer'],
+  'Tata': ['Nexon', 'Harrier', 'Tiago', 'Safari', 'Punch', 'Altroz'],
+  'Mahindra': ['Scorpio', 'XUV700', 'Thar', 'Bolero', 'XUV300'],
+  'Maruti Suzuki': ['Swift', 'Baleno', 'Brezza', 'Dzire', 'Ertiga', 'Jimny'],
+  'Great Wall': ['Haval H6', 'Poer', 'Wingle 5', 'Wingle 7', 'Cannon'],
+  'Jetour': ['X70', 'X70 Plus', 'X90', 'X90 Plus', 'Dashing', 'T2', 'Traveller'],
+  'Omoda': ['C5', 'E5', 'Omoda 5'],
+  'Jaecoo': ['J7', 'J8'],
+  'Exeed': ['TXL', 'VX', 'LX', 'RX'],
+  'Tank': ['300', '400', '500', '700'],
+  'GAC': ['GS3', 'GS4', 'GS5', 'GS8', 'GA4', 'GA6', 'GA8', 'Emkoo', 'Empow', 'M8'],
+  'Trumpchi': ['GS3', 'GS4', 'GS8', 'Empow', 'Emkoo', 'M8'],
+  'Dongfeng': ['AX7', 'Shine', 'Shine Max', 'Huge', 'Mage', 'Rich 6', 'S50'],
+  'FAW': ['Bestune T77', 'Bestune T99', 'Bestune B70', 'Bestune T33', 'X40'],
+  'BAIC': ['X35', 'X55', 'X7', 'BJ40', 'BJ80', 'U5 Plus'],
+  'JAC': ['J7', 'JS3', 'JS4', 'JS6', 'T6', 'T8', 'S3', 'S4'],
+  'Maxus': ['D60', 'D90', 'T60', 'T70', 'T90', 'G10', 'G50', 'V80'],
+  'Foton': ['Tunland', 'Sauvana', 'View'],
+  'Soueast': ['DX3', 'DX5', 'DX7', 'DX8', 'A5'],
+  'Brilliance': ['V3', 'V5', 'V6', 'V7', 'H330', 'H530'],
+  'Lifan': ['X50', 'X60', 'X70', '320', '520', '620', '820'],
+  'Zotye': ['T600', 'T700', 'SR7', 'SR9', 'Z300'],
+  'Polestar': ['Polestar 1', 'Polestar 2', 'Polestar 3', 'Polestar 4'],
+  'Cupra': ['Formentor', 'Leon', 'Born', 'Ateca', 'Terramar', 'Tavascan'],
+  'Lada': ['Niva', 'Granta', 'Vesta', 'Largus', 'Priora', '2107', 'Kalina'],
+  'UAZ': ['Patriot', 'Hunter', 'Pickup', 'Profi'],
+  'GAZ': ['Gazelle', 'Sobol', 'Volga'],
+  'Range Rover': ['Range Rover', 'Range Rover Sport', 'Evoque', 'Velar'],
 };
 
 final Map<String, List<String>> bikeCountryBrands = {
@@ -255,7 +329,10 @@ final Map<String, List<String>> bikeCountryBrands = {
   'Italy (European)': ['Ducati', 'Aprilia', 'Moto Guzzi', 'MV Agusta', 'Vespa', 'Benelli', 'Bimota', 'Cagiva', 'Laverda', 'Beta'],
   'France (European)': ['Peugeot Motocycles', 'Sherco', 'Voxan', 'Midual'],
   'UK (British)': ['Triumph', 'Norton', 'Royal Enfield', 'BSA', 'AJS', 'Matchless', 'Ariel', 'Velocette'],
-  'China (Chinese)': ['CFMoto', 'Benelli', 'Zontes', 'Voge', 'Kove', 'Lifan', 'QJMotor', 'Zongshen', 'Shineray']
+  'China (Chinese)': ['CFMoto', 'Benelli', 'Zontes', 'Voge', 'Kove', 'Lifan', 'QJMotor', 'Zongshen', 'Shineray'],
+  'India (Asian)': ['Royal Enfield', 'Bajaj', 'TVS', 'Hero', 'KTM'],
+  'Sweden (European)': ['Husqvarna'],
+  'Spain (European)': ['GasGas', 'Rieju', 'Bultaco'],
 };
 
 final Map<String, List<String>> bikeBrandModels = {
@@ -272,7 +349,18 @@ final Map<String, List<String>> bikeBrandModels = {
   'Triumph': ['Bonneville T120', 'Street Triple', 'Speed Triple', 'Tiger 900', 'Tiger 1200', 'Rocket 3', 'Scrambler 1200'],
   'CFMoto': ['450SR', '650NK', '800MT', '700CL-X', '300NK', 'Papio'],
   'Royal Enfield': ['Classic 350', 'Meteor 350', 'Himalayan', 'Interceptor 650', 'Continental GT 650', 'Bullet 350'],
-  'KTM': ['390 Duke', '890 Duke', '1290 Super Duke R', '390 Adventure', '890 Adventure', '1290 Super Adventure', 'RC 390']
+  'KTM': ['390 Duke', '890 Duke', '1290 Super Duke R', '390 Adventure', '890 Adventure', '1290 Super Adventure', 'RC 390'],
+  'Benelli': ['TRK 502', 'TRK 702', 'TNT 300', 'TNT 600', 'Leoncino 500', '502C'],
+  'Moto Guzzi': ['V7', 'V85 TT', 'V100 Mandello', 'Stelvio'],
+  'MV Agusta': ['F3', 'Brutale 800', 'Dragster', 'Turismo Veloce'],
+  'Voge': ['300R', '500DS', '525DSX', '650DSX', '900DSX'],
+  'Zontes': ['310T', '350E', '350T', '125U'],
+  'QJMotor': ['SRK 600', 'SRT 800', 'SRV 550'],
+  'Bajaj': ['Pulsar NS200', 'Pulsar RS200', 'Dominar 400', 'Boxer 150'],
+  'TVS': ['Apache RR 310', 'Apache RTR 200', 'Jupiter', 'Ntorq'],
+  'Hero': ['XPulse 200', 'Splendor', 'Karizma XMR'],
+  'Husqvarna': ['Svartpilen 401', 'Vitpilen 401', 'Norden 901', 'FE 350'],
+  'Hyosung': ['GT250R', 'GT650R', 'GV300S'],
 };
 
 final Map<String, List<String>> truckCountryBrands = {
@@ -283,7 +371,11 @@ final Map<String, List<String>> truckCountryBrands = {
   'Italy (European)': ['Iveco', 'Astra'],
   'France (European)': ['Renault Trucks'],
   'UK (British)': ['Foden', 'Leyland', 'Dennis', 'ERF'],
-  'China (Chinese)': ['Dongfeng Trucks', 'FAW Jiefang', 'Sinotruk', 'Foton Motor', 'Shacman', 'JAC Motors']
+  'China (Chinese)': ['Dongfeng Trucks', 'FAW Jiefang', 'Sinotruk', 'Foton Motor', 'Shacman', 'JAC Motors'],
+  'Sweden (European)': ['Volvo Trucks', 'Scania'],
+  'Czech Republic (European)': ['Tatra'],
+  'India (Asian)': ['Tata', 'Ashok Leyland', 'Mahindra'],
+  'Russia (European)': ['KamAZ', 'GAZ', 'Ural'],
 };
 
 final Map<String, List<String>> truckBrandModels = {
@@ -305,18 +397,35 @@ final Map<String, List<String>> truckBrandModels = {
   'Dongfeng Trucks': ['Tianlong', 'Chenglong', 'Tianjin', 'DuoLika'],
   'FAW Jiefang': ['J7', 'J6P', 'JH6', 'J6M', 'Tiger V'],
   'Sinotruk': ['Howo', 'Sitrax', 'Howo-7', 'A7'],
-  'Hyundai Trucks': ['Xcient', 'Mighty', 'Pavise', 'HD Series']
+  'Hyundai Trucks': ['Xcient', 'Mighty', 'Pavise', 'HD Series'],
+  'UD Trucks': ['Quon', 'Croner', 'Kuzer', 'Condor'],
+  'Foton Motor': ['Auman', 'Aumark', 'Ollin', 'Tunland'],
+  'Shacman': ['X3000', 'X5000', 'F3000', 'H3000', 'L3000'],
+  'JAC Motors': ['N-Series', 'Gallop', 'K7'],
+  'Western Star': ['47X', '49X', '57X', '4900'],
+  'KamAZ': ['54901', '5490', '43118', '65115', '6520'],
+  'Tatra': ['Phoenix', 'Force', 'Terra'],
 };
 
 List<String> getBrandsForCountry(String country, [String vehicleType = 'Car']) {
   final type = vehicleType.trim().toLowerCase();
+  final Map<String, List<String>> map;
   if (type == 'bike' || type == 'motorcycle') {
-    return bikeCountryBrands[country] ?? [];
+    map = bikeCountryBrands;
   } else if (type == 'truck') {
-    return truckCountryBrands[country] ?? [];
+    map = truckCountryBrands;
   } else {
-    return countryBrands[country] ?? [];
+    map = countryBrands;
   }
+
+  if (country.trim().isEmpty || country == 'Other') {
+    final all = <String>{};
+    for (final list in map.values) {
+      all.addAll(list);
+    }
+    return all.toList()..sort();
+  }
+  return map[country] ?? [];
 }
 
 List<String> getModelsForBrand(String brandName, [String vehicleType = 'Car']) {

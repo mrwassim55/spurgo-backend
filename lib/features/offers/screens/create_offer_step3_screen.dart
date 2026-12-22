@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../controllers/create_offer_controller.dart';
 import '../../../core/widgets/spurgo_back_button.dart';
+import '../../../core/utils/car_data.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../../core/models/libya_location_model.dart';
 import '../../../../core/widgets/libya_location_picker.dart';
@@ -280,16 +281,11 @@ class CreateOfferStep3Screen extends GetView<CreateOfferController> {
   }
 
   Widget _buildCategoryDropdown() {
-    final categories = [
-      'Engine Parts',
-      'Body Parts',
-      'Brake System',
-      'Suspension',
-      'Electrical',
-      'Accessories'
-    ];
+    const categories = allPartCategories;
     return Obx(() {
-      final selected = controller.selectedCategory.value;
+      final selected = categories.contains(controller.selectedCategory.value)
+          ? controller.selectedCategory.value
+          : categories.first;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         decoration: BoxDecoration(

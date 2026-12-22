@@ -11,6 +11,7 @@ import '../../auth/controllers/auth_controller.dart';
 import '../../../core/utils/phone_validator.dart';
 import './offers_controller.dart';
 import '../../requests/controllers/requests_controller.dart';
+import '../../../core/utils/car_data.dart';
 
 class CreateOfferController extends GetxController {
   final OfferApiService _apiService = Get.find<OfferApiService>();
@@ -31,18 +32,9 @@ class CreateOfferController extends GetxController {
   final selectedVehicleType = 'Car'.obs;
   final selectedCountry = 'Germany (European)'.obs;
   final brandOriginCountry = 'Germany (European)'.obs;
+  final showSeparateBrandOrigin = false.obs;
   final manufactureCountryOther = ''.obs;
-  final manufactureCountries = [
-    'Germany (European)',
-    'Japan (Asian)',
-    'USA (American)',
-    'South Korea (Asian)',
-    'Italy (European)',
-    'France (European)',
-    'UK (British)',
-    'China (Chinese)',
-    'Other'
-  ];
+  final manufactureCountries = allManufactureCountries;
   final vehicleBrand = ''.obs;
   final modelName = ''.obs;
   final manufactureYear = ''.obs;
@@ -489,6 +481,7 @@ class CreateOfferController extends GetxController {
     selectedVehicleType.value = _sanitizeVehicleType(aiResults['vehicleType']);
     selectedCountry.value = _sanitizeCountry(aiResults['manufactureCountry']);
     brandOriginCountry.value = _sanitizeCountry(aiResults['brandOriginCountry']);
+    showSeparateBrandOrigin.value = brandOriginCountry.value != selectedCountry.value;
     
     _safeSetControllerText(vehicleBrandCtrl, (aiResults['vehicleBrand'] ?? '').toString());
     _safeSetControllerText(modelNameCtrl, (aiResults['modelName'] ?? '').toString());

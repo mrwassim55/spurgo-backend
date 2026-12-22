@@ -179,10 +179,54 @@ class CreateOfferStep2Screen extends GetView<CreateOfferController> {
                 ],
               )
             : const SizedBox.shrink()),
-          const SizedBox(height: 20),
-          _buildSectionTitle('brand_origin_headquarters'.tr),
-          const SizedBox(height: 10),
-          _buildOriginDropdownField(),
+          const SizedBox(height: 12),
+          Obx(() => InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () {
+                  final next = !controller.showSeparateBrandOrigin.value;
+                  controller.showSeparateBrandOrigin.value = next;
+                  if (!next) {
+                    controller.brandOriginCountry.value = controller.selectedCountry.value;
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        controller.showSeparateBrandOrigin.value
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        size: 18,
+                        color: controller.showSeparateBrandOrigin.value
+                            ? const Color(0xFFFF7A00)
+                            : const Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'different_brand_origin'.tr,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )),
+          Obx(() => controller.showSeparateBrandOrigin.value
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    _buildSectionTitle('brand_origin_headquarters'.tr),
+                    const SizedBox(height: 10),
+                    _buildOriginDropdownField(),
+                  ],
+                )
+              : const SizedBox.shrink()),
           
           const SizedBox(height: 20),
           _buildSectionTitle('vehicle_brand_label'.tr),
@@ -449,6 +493,9 @@ class CreateOfferStep2Screen extends GetView<CreateOfferController> {
             onChanged: (String? newValue) {
               if (newValue != null) {
                 controller.selectedCountry.value = newValue;
+                if (!controller.showSeparateBrandOrigin.value) {
+                  controller.brandOriginCountry.value = newValue;
+                }
               }
             },
             items: controller.manufactureCountries

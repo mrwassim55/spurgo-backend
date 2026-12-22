@@ -315,10 +315,58 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
               )
             : const SizedBox.shrink()),
 
-          const SizedBox(height: 18),
-          _buildSectionTitle(_tr('brand_origin_headquarters', 'Brand Origin Headquarters', 'بلد منشأ الماركة')),
-          const SizedBox(height: 10),
-          _buildOriginDropdownField(),
+          const SizedBox(height: 12),
+          Obx(() => InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () {
+                  final next = !controller.showSeparateBrandOrigin.value;
+                  controller.showSeparateBrandOrigin.value = next;
+                  if (!next) {
+                    controller.brandOriginCountry.value = controller.selectedCountry.value;
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        controller.showSeparateBrandOrigin.value
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        size: 18,
+                        color: controller.showSeparateBrandOrigin.value
+                            ? const Color(0xFFFF7A00)
+                            : const Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _tr(
+                          'different_brand_origin',
+                          'Brand headquarters is in a different country',
+                          'بلد منشأ العلامة التجارية مختلف عن بلد الصنع',
+                        ),
+                        style: GoogleFonts.cairo(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )),
+          Obx(() => controller.showSeparateBrandOrigin.value
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    _buildSectionTitle(_tr('brand_origin_headquarters', 'Brand Origin Headquarters', 'بلد منشأ الماركة')),
+                    const SizedBox(height: 10),
+                    _buildOriginDropdownField(),
+                  ],
+                )
+              : const SizedBox.shrink()),
 
           const SizedBox(height: 18),
           _buildSectionTitle(_tr('vehicle_brand_label', 'Vehicle Brand', 'ماركة السيارة')),
@@ -885,6 +933,24 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
       case 'الصين (صيني)':
       case 'China (Chinese)':
         return '🇨🇳  ${_tr('China', 'China (Chinese)', 'الصين (صيني)')}';
+      case 'Sweden':
+      case 'Sweden (European)':
+        return '🇸🇪  ${_tr('Sweden', 'Sweden (European)', 'السويد (أوروبي)')}';
+      case 'Spain':
+      case 'Spain (European)':
+        return '🇪🇸  ${_tr('Spain', 'Spain (European)', 'إسبانيا (أوروبي)')}';
+      case 'Czech Republic':
+      case 'Czech Republic (European)':
+        return '🇨🇿  ${_tr('Czech Republic', 'Czech Republic (European)', 'التشيك (أوروبي)')}';
+      case 'India':
+      case 'India (Asian)':
+        return '🇮🇳  ${_tr('India', 'India (Asian)', 'الهند (آسيوي)')}';
+      case 'Malaysia':
+      case 'Malaysia (Asian)':
+        return '🇲🇾  ${_tr('Malaysia', 'Malaysia (Asian)', 'ماليزيا (آسيوي)')}';
+      case 'Russia':
+      case 'Russia (European)':
+        return '🇷🇺  ${_tr('Russia', 'Russia (European)', 'روسيا (أوروبي)')}';
       case 'Other':
       case 'آخر':
         return '🌐  ${_tr('Other', 'Other', 'آخر')}';
@@ -913,6 +979,8 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
         return '❄️  ${_tr('Cooling & AC', 'Cooling & AC', 'نظام التبريد والتكييف')}';
       case 'Filters & Fluids':
         return '🛢️  ${_tr('Filters & Fluids', 'Filters & Fluids', 'فلاتر وزيوت وسوائل')}';
+      case 'Oils & Lubricants':
+        return '🛢️  ${_tr('Oils & Lubricants', 'Oils & Lubricants', 'الزيوت ومواد التشحيم')}';
       case 'Wheels & Tires':
         return '🔘  ${_tr('Wheels & Tires', 'Wheels & Tires', 'إطارات وجنوط')}';
       default:
@@ -987,6 +1055,9 @@ class CreateRequestStep2Screen extends GetView<CreateRequestController> {
       onChanged: (String? newValue) {
         if (newValue != null) {
           controller.selectedCountry.value = newValue;
+          if (!controller.showSeparateBrandOrigin.value) {
+            controller.brandOriginCountry.value = newValue;
+          }
         }
       },
     ));

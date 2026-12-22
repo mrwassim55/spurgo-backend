@@ -14,6 +14,7 @@ import '../../../core/services/in_app_popup_service.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/config/api_endpoints.dart';
 import '../../../core/utils/app_storage.dart';
+import '../../../core/utils/car_data.dart';
 
 class CreateRequestController extends GetxController {
   // Step 1: Scan State
@@ -27,18 +28,9 @@ class CreateRequestController extends GetxController {
   final selectedVehicleType = 'Car'.obs;
   final selectedCountry = 'Germany (European)'.obs;
   final brandOriginCountry = 'Germany (European)'.obs;
+  final showSeparateBrandOrigin = false.obs;
   final manufactureCountryOther = ''.obs;
-  final manufactureCountries = [
-    'Germany (European)',
-    'Japan (Asian)',
-    'USA (American)',
-    'South Korea (Asian)',
-    'Italy (European)',
-    'France (European)',
-    'UK (British)',
-    'China (Chinese)',
-    'Other'
-  ];
+  final manufactureCountries = allManufactureCountries;
   final vehicleBrand = ''.obs;
   final modelName = ''.obs;
   final manufactureYear = ''.obs;
@@ -46,18 +38,7 @@ class CreateRequestController extends GetxController {
   final selectedFuelType = 'Petrol'.obs;
 
   final selectedCategory = 'Accessories'.obs;
-  final availableCategories = <String>[
-    'Accessories',
-    'Engine Parts',
-    'Body Parts',
-    'Brake System',
-    'Suspension',
-    'Electrical',
-    'Transmission',
-    'Cooling & AC',
-    'Filters & Fluids',
-    'Wheels & Tires',
-  ].obs;
+  final availableCategories = List<String>.from(allPartCategories).obs;
   final partDescription = ''.obs;
   final selectedRegion = ''.obs;
   final selectedCity = ''.obs;
@@ -591,6 +572,7 @@ class CreateRequestController extends GetxController {
     selectedVehicleType.value = _sanitizeVehicleType(aiResults['vehicleType']);
     selectedCountry.value = _sanitizeCountry(aiResults['manufactureCountry']);
     brandOriginCountry.value = _sanitizeCountry(aiResults['brandOriginCountry']);
+    showSeparateBrandOrigin.value = brandOriginCountry.value != selectedCountry.value;
 
     _safeSetControllerText(vehicleBrandCtrl, (aiResults['vehicleBrand'] ?? '').toString());
     _safeSetControllerText(modelNameCtrl, (aiResults['modelName'] ?? '').toString());

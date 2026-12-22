@@ -66,6 +66,12 @@ const _authPages = {
   AppRoutes.otpVerification,
 };
 
+/// Text-heavy pages that use a comfortable reading width on desktop web.
+const _readingWidthPages = {
+  AppRoutes.terms,
+  AppRoutes.privacy,
+};
+
 /// Lists and grids use the width; every other page (forms, details, text) stays a readable column.
 const _widePages = {
   AppRoutes.dashboard,
@@ -263,7 +269,9 @@ class WebPageTransition extends CustomTransition {
         ? double.infinity // AuthLook.padding sets the width, so the whole page scrolls
         : _widePages.contains(name) || _wideSteps.contains(name)
             ? 1600.0
-            : 920.0;
+            : _readingWidthPages.contains(name)
+                ? 760.0
+                : 540.0;
     return FadeTransition(
       opacity: animation,
       child: ColoredBox(
