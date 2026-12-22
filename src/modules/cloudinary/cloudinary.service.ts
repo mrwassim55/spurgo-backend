@@ -7,6 +7,19 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 
+const MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
+  'application/pdf': '.pdf',
+};
+
+export const ALLOWED_UPLOAD_MIME_TYPES = new Set(Object.keys(MIME_TO_EXT));
+
 @Injectable()
 export class CloudinaryService {
   async uploadFile(
@@ -31,13 +44,17 @@ export class CloudinaryService {
   }
 
   async saveFileLocally(file: Express.Multer.File): Promise<string> {
+    const safeExt = MIME_TO_EXT[file.mimetype];
+    if (!safeExt) {
+      throw new BadRequestException('Unsupported file type');
+    }
+
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
-    const fileExt = path.extname(file.originalname || '') || '.jpg';
-    const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${fileExt}`;
+    const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${safeExt}`;
     const filePath = path.join(uploadsDir, filename);
 
     await fs.promises.writeFile(filePath, file.buffer);

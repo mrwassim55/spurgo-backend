@@ -21,6 +21,7 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.enableShutdownHooks();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // TLS ends at the proxy: keeps req.protocol 'https' in payment callback URLs
   app.use((req: any, res: any, next: any) => {
@@ -31,11 +32,54 @@ async function bootstrap() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+
+  // Lightweight sliding-window rate limiter on public auth endpoints to block brute-force & OTP abuse.
+  const authHits = new Map<string, { count: number; resetAt: number }>();
+  const authRatePaths = new Set([
+    '/api/auth/login',
+    '/api/auth/register',
+    '/api/auth/forgot-password',
+    '/api/auth/resend-otp',
+    '/api/auth/verify-otp',
+    '/api/auth/verify-reset-otp',
+    '/api/auth/reset-password',
+  ]);
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of authHits) {
+      if (v.resetAt <= now) authHits.delete(k);
+    }
+  }, 60_000).unref();
+  app.use((req: any, res: any, next: any) => {
+    if (req.method === 'POST' && authRatePaths.has(req.path)) {
+      const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+      const key = `${ip}:${req.path}`;
+      const now = Date.now();
+      const entry = authHits.get(key);
+      if (!entry || entry.resetAt <= now) {
+        authHits.set(key, { count: 1, resetAt: now + 60_000 });
+      } else {
+        entry.count += 1;
+        if (entry.count > 20) {
+          return res.status(429).json({
+            statusCode: 429,
+            message: 'Too many requests. Please wait a minute and try again.',
+          });
+        }
+      }
+    }
+    next();
+  });
+
   app.useBodyParser('json', { limit: '10mb' }); // base64 photos for /ai/analyze-part
   app.use(require('compression')()); // the proxy in front doesn't compress; the web app alone goes from 5.5 MB to ~1.5 MB
-  // Serve static uploaded files locally
+  // Serve static uploaded files locally (sandboxed so uploaded files cannot execute scripts)
   const express = require('express');
-  app.use('/uploads', express.static(uploadsDir));
+  app.use('/uploads', (_req: any, res: any, next: any) => {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  }, express.static(uploadsDir));
 
   // Serve the compiled Angular Landing Page at root (/) and Admin Dashboard at /admin & /login
   const landingDistDir = path.join(process.cwd(), 'landing-dist');
@@ -112,4 +156,12 @@ async function bootstrap() {
     );
   }
 }
+process.on('unhandledRejection', (reason) => {
+  console.error('[FATAL] Unhandled Promise Rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[FATAL] Uncaught Exception:', err);
+});
+
 bootstrap();
