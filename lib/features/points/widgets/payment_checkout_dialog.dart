@@ -280,33 +280,50 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> with Widg
               ),
               const SizedBox(height: 8),
 
-              Row(
+              Column(
                 children: [
-                  _buildMethodCard(
-                    id: 'edfaly',
-                    title: 'إدفع لي',
-                    subtitle: 'Edfaly',
-                    isPopular: true,
-                    activeColor: const Color(0xFF009E60),
-                    icon: Icons.payments_rounded,
+                  Row(
+                    children: [
+                      _buildMethodCard(
+                        id: 'edfaly',
+                        title: 'إدفع لي',
+                        subtitle: 'Edfaly',
+                        isPopular: true,
+                        activeColor: const Color(0xFF009E60),
+                        icon: Icons.payments_rounded,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildMethodCard(
+                        id: 'ezonepay',
+                        title: 'Ezone Pay',
+                        subtitle: isArabic ? 'بوابة إيزون' : 'Online Pay',
+                        isPopular: false,
+                        activeColor: const Color(0xFF4F46E5),
+                        icon: Icons.account_balance_rounded,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  _buildMethodCard(
-                    id: 'sadad',
-                    title: 'سداد',
-                    subtitle: 'Sadad',
-                    isPopular: false,
-                    activeColor: const Color(0xFF0284C7),
-                    icon: Icons.phone_android_rounded,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildMethodCard(
-                    id: 'tadawul',
-                    title: 'تداول',
-                    subtitle: 'Cards',
-                    isPopular: false,
-                    activeColor: const Color(0xFFFF7A00),
-                    icon: Icons.credit_card_rounded,
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _buildMethodCard(
+                        id: 'sadad',
+                        title: 'سداد',
+                        subtitle: 'Sadad',
+                        isPopular: false,
+                        activeColor: const Color(0xFF0284C7),
+                        icon: Icons.phone_android_rounded,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildMethodCard(
+                        id: 'tadawul',
+                        title: 'تداول',
+                        subtitle: 'Cards',
+                        isPopular: false,
+                        activeColor: const Color(0xFFFF7A00),
+                        icon: Icons.credit_card_rounded,
+                      ),
+                    ],
                   ),
                 ],
               ),
