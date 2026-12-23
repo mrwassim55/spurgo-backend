@@ -71,7 +71,12 @@ async function bootstrap() {
     next();
   });
 
-  app.useBodyParser('json', { limit: '10mb' }); // base64 photos for /ai/analyze-part
+  app.useBodyParser('json', {
+    limit: '10mb', // base64 photos for /ai/analyze-part
+    verify: (req: any, _res: any, buf: Buffer) => {
+      req.rawBody = buf;
+    },
+  });
   app.use(require('compression')()); // the proxy in front doesn't compress; the web app alone goes from 5.5 MB to ~1.5 MB
   // Serve static uploaded files locally (sandboxed so uploaded files cannot execute scripts)
   const express = require('express');

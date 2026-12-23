@@ -10,6 +10,7 @@ import {
   UseGuards,
   Request,
   Header,
+  Headers,
   HttpCode,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -127,6 +128,16 @@ export class PaymentsController {
   @Post('tlync/webhook')
   async handleTlyncWebhook(@Body() body: any) {
     return this.paymentsService.handleWebhook(body);
+  }
+
+  @HttpCode(200)
+  @Post('ezone/webhook')
+  async handleEzoneWebhook(
+    @Request() req: any,
+    @Body() body: any,
+    @Headers('x-signature') signature?: string,
+  ) {
+    return this.paymentsService.handleEzoneWebhook(body, signature, req?.rawBody);
   }
 
   @Get('edfaly/checkout/:customRef')

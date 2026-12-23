@@ -4,13 +4,14 @@ import {
   BadRequestException,
   BadGatewayException,
   ServiceUnavailableException,
+  UnauthorizedException,
   Logger,
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
-import { randomBytes } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import {
   PaymentTransaction,
@@ -26,19 +27,36 @@ import { resultPage, sandboxCheckoutPage } from './payment-pages';
 
 const TLYNC_TEST_URL = 'https://uat-api.tlync.ly/api/v3';
 const TLYNC_LIVE_URL = 'https://api.tlync.ly/api/v3';
+const EZONE_DEFAULT_TEST_URL = 'https://test.ezonepay.ly';
 
 // Gateway settings editable from the admin dashboard (system_configs); env vars are the fallback.
-const GW = { token: 'tlync.token', storeId: 'tlync.storeId', env: 'tlync.env', sandbox: 'payments.sandbox' } as const;
+const GW = {
+  token: 'tlync.token',
+  storeId: 'tlync.storeId',
+  env: 'tlync.env',
+  sandbox: 'payments.sandbox',
+  ezoneApiKey: 'ezone.apiKey',
+  ezoneApiUrl: 'ezone.apiUrl',
+  ezoneWebhookSecret: 'ezone.webhookSecret',
+} as const;
 
 export interface GatewaySettingsInput {
   sandbox?: boolean;
   env?: 'test' | 'live';
   token?: string;
   storeId?: string;
+  ezoneApiKey?: string;
+  ezoneApiUrl?: string;
+  ezoneWebhookSecret?: string;
 }
 
-// T-Lync receipt gateway_name values.
-const GATEWAY_NAMES: Record<string, string> = { edfaly: 'إدفع لي', sadad: 'سداد', tadawul: 'تداول' };
+// T-Lync & Ezone Pay receipt gateway_name values.
+const GATEWAY_NAMES: Record<string, string> = {
+  edfaly: 'إدفع لي',
+  sadad: 'سداد',
+  tadawul: 'تداول',
+  ezonepay: 'Ezone Pay',
+};
 
 // Points packages are retired: their rows stay in the table but are never listed or sold.
 const isPointsPack = (p: PaymentPlan) => p.points > 0 && !p.planId.startsWith('search_');
@@ -190,10 +208,23 @@ export class PaymentsService implements OnModuleInit {
     return this.setting(GW.token, 'TLYNC_BEARER_TOKEN', 'PAY_NET_BEARER_TOKEN');
   }
 
+  private get ezoneApiKey(): string {
+    return this.setting(GW.ezoneApiKey, 'EZONE_PAY_API_KEY');
+  }
+
+  private get ezoneApiUrl(): string {
+    const raw = this.setting(GW.ezoneApiUrl, 'EZONE_PAY_API_URL') || EZONE_DEFAULT_TEST_URL;
+    return raw.replace(/\/+$/, '');
+  }
+
+  private get ezoneWebhookSecret(): string {
+    return this.setting(GW.ezoneWebhookSecret, 'EZONE_PAY_WEBHOOK_SECRET');
+  }
+
   // Test card accepted, no real money. Never on by default in production: it would hand out paid searches for free.
   private get sandbox(): boolean {
     const flag = this.setting(GW.sandbox, 'PAYMENTS_SANDBOX');
-    return flag ? flag === 'true' : !this.payNetToken && process.env.NODE_ENV !== 'production';
+    return flag ? flag === 'true' : !this.payNetToken && !this.ezoneApiKey && process.env.NODE_ENV !== 'production';
   }
 
   // --- Admin: payment gateway settings ---
@@ -203,6 +234,8 @@ export class PaymentsService implements OnModuleInit {
     const apiUrl = this.payNetApiUrl;
     const storeId = this.payNetStoreId;
     const ready = !!token && !!storeId;
+    const ezoneKey = this.ezoneApiKey;
+    const ezoneReady = !!ezoneKey;
     const base = this.apiBase(requestOrigin);
     return {
       sandbox: this.sandbox,
@@ -212,7 +245,12 @@ export class PaymentsService implements OnModuleInit {
       tokenSet: !!token,
       tokenHint: token ? `••••${token.slice(-6)}` : '',
       ready,
-      status: this.sandbox ? 'sandbox' : ready ? 'active' : 'disabled',
+      ezoneReady,
+      ezoneApiUrl: this.ezoneApiUrl,
+      ezoneKeySet: ezoneReady,
+      ezoneKeyHint: ezoneKey ? `${ezoneKey.slice(0, 12)}••••` : '',
+      ezoneWebhookUrl: `${base}/payments/ezone/webhook`,
+      status: this.sandbox ? 'sandbox' : ready || ezoneReady ? 'active' : 'disabled',
       source: Object.keys(this.stored).length ? 'admin' : 'env',
       callbackUrl: `${base}/payments/webhook`,
       returnUrl: `${base}/payments/redirect`,
@@ -229,6 +267,11 @@ export class PaymentsService implements OnModuleInit {
     if (input.sandbox !== undefined) await save(GW.sandbox, String(input.sandbox === true));
     if (typeof input.token === 'string' && input.token.trim()) await save(GW.token, input.token.trim());
     if (typeof input.storeId === 'string') await save(GW.storeId, input.storeId.trim()); // empty = back to env
+    if (typeof input.ezoneApiKey === 'string' && input.ezoneApiKey.trim()) await save(GW.ezoneApiKey, input.ezoneApiKey.trim());
+    if (typeof input.ezoneApiUrl === 'string' && input.ezoneApiUrl.trim()) await save(GW.ezoneApiUrl, input.ezoneApiUrl.trim());
+    if (typeof input.ezoneWebhookSecret === 'string' && input.ezoneWebhookSecret.trim()) {
+      await save(GW.ezoneWebhookSecret, input.ezoneWebhookSecret.trim());
+    }
     await this.loadGatewaySettings();
     this.logger.log(`Payment gateway settings updated from admin: ${JSON.stringify({ ...this.getGatewaySettingsView(), callbackUrl: undefined, returnUrl: undefined })}`);
     return this.getGatewaySettingsView(requestOrigin);
@@ -259,6 +302,26 @@ export class PaymentsService implements OnModuleInit {
   private apiBase(requestOrigin?: string): string {
     const raw = (this.configService.get<string>('APP_BACKEND_URL') || requestOrigin || '').replace(/\/+$/, '');
     return /\/api$/.test(raw) ? raw : `${raw}/api`;
+  }
+
+  private callEzonePay(path: string, method: 'GET' | 'POST' = 'GET', body?: Record<string, any>): Promise<Response> {
+    return fetch(`${this.ezoneApiUrl}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        'X-API-Key': this.ezoneApiKey,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(15_000),
+    });
+  }
+
+  private splitCustomerName(fullName?: string): { firstName: string; lastName: string } {
+    const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return { firstName: 'Spurgo', lastName: 'Customer' };
+    if (parts.length === 1) return { firstName: parts[0], lastName: 'Customer' };
+    return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
   }
 
   // T-Lync expects form fields (application/x-www-form-urlencoded) and Accept: application/json on every call.
@@ -347,8 +410,13 @@ export class PaymentsService implements OnModuleInit {
     if (!dbPlan || !dbPlan.isActive || isPointsPack(dbPlan)) {
       throw new BadRequestException(`Plan '${planId}' not found`);
     }
+    const chosenMethod = (paymentMethod || 'edfaly').toLowerCase();
     await this.ensureFreshGatewaySettings();
-    if (!this.payNetToken && !this.sandbox) {
+    if (chosenMethod === 'ezonepay') {
+      if (!this.ezoneApiKey) {
+        throw new ServiceUnavailableException('بوابة Ezone Pay غير مفعلة حالياً');
+      }
+    } else if (!this.payNetToken && !this.sandbox) {
       throw new ServiceUnavailableException('خدمة الدفع غير متاحة حالياً');
     }
     const { price: amountLYD, nameEn: planNameEn, nameAr: planNameAr } = dbPlan;
@@ -364,7 +432,6 @@ export class PaymentsService implements OnModuleInit {
     }
 
     const customRef = `PAY-${Date.now()}-${randomBytes(5).toString('hex').toUpperCase()}`;
-    const chosenMethod = paymentMethod || 'edfaly';
     const transaction = await this.transactionRepository.save(
       this.transactionRepository.create({
         customRef,
@@ -387,6 +454,72 @@ export class PaymentsService implements OnModuleInit {
     const base = this.apiBase(requestOrigin);
     let checkoutUrl: string | undefined;
     let gatewayReason = '';
+
+    if (chosenMethod === 'ezonepay') {
+      try {
+        const { firstName, lastName } = this.splitCustomerName(user.fullName);
+        const res = await this.callEzonePay('/payment-link/new', 'POST', {
+          Title: `Spurgo - ${planNameEn}`,
+          OrderReference: customRef,
+          IsUniqueOrderReference: true,
+          Amount: Number(amountLYD),
+          Currency: 'LYD',
+          MaxUsageCount: 1,
+          Customer: {
+            FirstName: firstName,
+            LastName: lastName,
+            PhoneNumber: phone,
+          },
+          RedirectUrl: `${base}/payments/redirect?customRef=${customRef}`,
+        });
+        const bodyText = await res.text();
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(bodyText);
+        } catch {}
+        const linkUrl = parsed?.link ?? parsed?.Link ?? parsed?.data?.link ?? parsed?.data?.Link;
+        const linkId = parsed?.id ?? parsed?.Id ?? parsed?.data?.id ?? parsed?.data?.Id;
+        if (res.ok && typeof linkUrl === 'string' && linkUrl.trim()) {
+          checkoutUrl = linkUrl.trim();
+          if (linkId != null) {
+            await this.transactionRepository.update(transaction.id, {
+              gatewayRef: String(linkId),
+              rawWebhookPayload: { ezoneLinkId: linkId, ezoneLinkUrl: checkoutUrl } as any,
+            });
+          }
+        } else {
+          const msg = parsed?.message || parsed?.Message || parsed?.title || '';
+          gatewayReason = msg ? String(msg).slice(0, 180) : `HTTP ${res.status}`;
+          this.logger.error(`Ezone Pay initiate ${customRef}: HTTP ${res.status} ${bodyText.slice(0, 300)}`);
+        }
+      } catch (e: any) {
+        gatewayReason = e?.message ? String(e.message).slice(0, 180) : '';
+        this.logger.error(`Ezone Pay initiate ${customRef}: ${e.message}`);
+      }
+      if (!checkoutUrl) {
+        await this.transactionRepository.update(
+          { id: transaction.id, status: PaymentStatus.PENDING },
+          { status: PaymentStatus.FAILED },
+        );
+        throw new BadGatewayException(
+          gatewayReason
+            ? `تعذر الاتصال ببوابة Ezone Pay: ${gatewayReason}`
+            : 'تعذر الاتصال ببوابة Ezone Pay، حاول مرة أخرى بعد قليل',
+        );
+      }
+      return {
+        success: true,
+        customRef,
+        checkoutUrl,
+        amount: amountLYD,
+        points: 0,
+        planNameEn,
+        planNameAr,
+        paymentMethod: 'ezonepay',
+        sandbox: false,
+      };
+    }
+
     if (this.payNetToken) {
       try {
         const res = await this.callGateway('/payment/initiate', {
@@ -494,8 +627,11 @@ export class PaymentsService implements OnModuleInit {
     return { status: 'processed', customRef, transactionStatus: PaymentStatus.FAILED };
   }
 
-  // Asks T-Lync whether this payment was really made, for the full amount; completes it if so.
+  // Asks the configured gateway (T-Lync or Ezone Pay) whether this payment was really made; completes it if so.
   private async confirmWithGateway(transaction: PaymentTransaction): Promise<boolean> {
+    if (String(transaction.paymentMethod || '').toLowerCase() === 'ezonepay') {
+      return this.confirmWithEzonePay(transaction);
+    }
     if (!this.payNetToken) return false;
     let receipt: any = null;
     try {
@@ -535,6 +671,78 @@ export class PaymentsService implements OnModuleInit {
     transaction.gatewayRef = gateway_ref || reference || transaction.gatewayRef;
     await this.completeTransaction(transaction);
     return true;
+  }
+
+  private async confirmWithEzonePay(transaction: PaymentTransaction): Promise<boolean> {
+    if (!this.ezoneApiKey) return false;
+    const linkId = transaction.gatewayRef || transaction.rawWebhookPayload?.ezoneLinkId;
+    if (!linkId) {
+      this.logger.warn(`Ezone Pay confirm ${transaction.customRef}: missing payment link ID`);
+      return false;
+    }
+    try {
+      const res = await this.callEzonePay(`/payment-link/${encodeURIComponent(String(linkId))}`, 'GET');
+      if (!res.ok) {
+        this.logger.warn(`Ezone Pay link lookup ${transaction.customRef}: HTTP ${res.status}`);
+        return false;
+      }
+      const detail: any = await res.json();
+      const totalPaid = Number(detail?.totalAmountPaid ?? detail?.TotalAmountPaid ?? 0);
+      const usageCount = Number(detail?.currentUsageCount ?? detail?.CurrentUsageCount ?? 0);
+      if (totalPaid < transaction.amount - 0.001 || usageCount < 1) {
+        return false;
+      }
+      transaction.rawWebhookPayload = { ...(transaction.rawWebhookPayload || {}), ezoneDetail: detail };
+      transaction.paymentMethod = 'ezonepay';
+      transaction.gatewayRef = String(linkId);
+      await this.completeTransaction(transaction);
+      return true;
+    } catch (e: any) {
+      this.logger.warn(`Ezone Pay confirm ${transaction.customRef}: ${e.message}`);
+      return false;
+    }
+  }
+
+  async handleEzoneWebhook(body: any, signature?: string, rawBody?: Buffer): Promise<any> {
+    await this.ensureFreshGatewaySettings();
+    const secret = this.ezoneWebhookSecret;
+    if (secret) {
+      const payload = rawBody ? rawBody.toString('utf8') : JSON.stringify(body ?? {});
+      const expected = createHmac('sha256', secret).update(payload).digest('base64');
+      const sigBuf = Buffer.from(String(signature || ''), 'utf8');
+      const expBuf = Buffer.from(expected, 'utf8');
+      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+        this.logger.warn('Ezone Pay webhook rejected: invalid X-Signature');
+        throw new UnauthorizedException('Invalid webhook signature');
+      }
+    }
+
+    const event = Number(body?.event ?? body?.Event);
+    if (event !== 2) {
+      return { status: 'ignored', reason: `Unhandled event ${event}` };
+    }
+    const orderRef = body?.orderReference ?? body?.OrderReference;
+    if (!orderRef) {
+      return { status: 'ignored', reason: 'Missing orderReference' };
+    }
+
+    const transaction = await this.transactionRepository.findOne({
+      where: { customRef: String(orderRef) },
+      relations: ['user'],
+    });
+    if (!transaction) {
+      this.logger.warn(`Ezone Pay webhook transaction not found for ref: ${orderRef}`);
+      return { status: 'ignored', reason: 'Transaction not found' };
+    }
+    if (transaction.status === PaymentStatus.COMPLETED) {
+      return { status: 'already_completed', customRef: orderRef };
+    }
+
+    transaction.rawWebhookPayload = { ...(transaction.rawWebhookPayload || {}), ezoneWebhook: body };
+    if (await this.confirmWithEzonePay(transaction)) {
+      return { status: 'processed', customRef: orderRef, transactionStatus: transaction.status };
+    }
+    return { status: 'unverified', customRef: orderRef };
   }
 
   // Webhook, redirect and the app can all confirm the same payment at once: only the call that flips the status credits it.

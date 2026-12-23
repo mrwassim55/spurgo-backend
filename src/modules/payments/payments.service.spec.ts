@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import { PaymentsService } from './payments.service';
 import { PaymentStatus } from './entities/payment-transaction.entity';
 
@@ -342,6 +343,67 @@ describe('PaymentsService', () => {
       fetchMock.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
       expect(await service.testGatewayConnection()).toMatchObject({ ok: false, httpStatus: 0 });
       expect(txRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Ezone Pay integration', () => {
+    it('creates a single-use payment link with X-API-Key and returns Link', async () => {
+      Object.assign(env, { EZONE_PAY_API_KEY: 'epk_test.secret', EZONE_PAY_API_URL: 'https://test.ezonepay.ly' });
+      userRepo.findOne.mockResolvedValueOnce({
+        id: 'u-1',
+        fullName: 'Wassim Benchaoua',
+        email: 'u@x.y',
+        phoneNumber: '+218912345678',
+      });
+      gateway({ id: 777, link: 'https://test.ezonepay.ly/pay/abc' });
+
+      const out = await service.initiatePayment('u-1', 'search_smart', undefined, 'ezonepay');
+
+      expect(out.checkoutUrl).toBe('https://test.ezonepay.ly/pay/abc');
+      expect(out.paymentMethod).toBe('ezonepay');
+      expect(out.sandbox).toBe(false);
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://test.ezonepay.ly/payment-link/new',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({ 'X-API-Key': 'epk_test.secret' }),
+        }),
+      );
+      const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sentBody.MaxUsageCount).toBe(1);
+      expect(sentBody.Currency).toBe('LYD');
+      expect(sentBody.Customer.FirstName).toBe('Wassim');
+      expect(sentBody.Customer.LastName).toBe('Benchaoua');
+    });
+
+    it('confirms Ezone Pay payment via /payment-link/{id} lookup', async () => {
+      Object.assign(env, { EZONE_PAY_API_KEY: 'epk_test.secret' });
+      tx.paymentMethod = 'ezonepay';
+      tx.gatewayRef = '777';
+      gateway({ id: 777, totalAmountPaid: 20, currentUsageCount: 1 });
+
+      const status = await service.getTransactionStatus(REF, 'u-1');
+      expect(status.status).toBe(PaymentStatus.COMPLETED);
+      expectCreditedOnce();
+    });
+
+    it('verifies X-Signature HMAC-SHA256 on Ezone Pay webhook and rejects bad signatures', async () => {
+      Object.assign(env, {
+        EZONE_PAY_API_KEY: 'epk_test.secret',
+        EZONE_PAY_WEBHOOK_SECRET: 'wh-secret-base64',
+      });
+      tx.paymentMethod = 'ezonepay';
+      tx.gatewayRef = '777';
+      const payload = { event: 2, transactionId: 99, transactionType: 'online', orderReference: REF };
+      const raw = Buffer.from(JSON.stringify(payload), 'utf8');
+      const goodSig = createHmac('sha256', 'wh-secret-base64').update(raw).digest('base64');
+
+      await expect(service.handleEzoneWebhook(payload, 'bad-sig', raw)).rejects.toThrow(/Invalid webhook signature/);
+
+      gateway({ id: 777, totalAmountPaid: 20, currentUsageCount: 1 });
+      const res = await service.handleEzoneWebhook(payload, goodSig, raw);
+      expect(res).toEqual({ status: 'processed', customRef: REF, transactionStatus: PaymentStatus.COMPLETED });
+      expectCreditedOnce();
     });
   });
 });
